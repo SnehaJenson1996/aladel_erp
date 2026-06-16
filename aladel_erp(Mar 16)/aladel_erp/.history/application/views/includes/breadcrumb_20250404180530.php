@@ -1,0 +1,41 @@
+<div class="right_col" role="main">
+    <div class="">
+        <div class="page-title">
+        <div class="title_left">
+            <h3><?php echo $title; ?></h3>
+        </div>
+        <?php
+						$r_add_page=get_add_menu_pageaccess($page_name,'add');
+						$add_page='';$link_status='';
+						foreach($r_add_page as $result_add_page)
+						{
+							$add_page=$result_add_page->page_url;
+							$link_status=$result_add_page->link_status;
+						}
+						$list_page='';$link_status_list='';
+						$r_list_page= get_add_menu_pageaccess($page_name,'list');
+						foreach($r_list_page as $result_list_page)
+								{
+								$list_page=$result_list_page->page_url;
+								$link_status_list=$result_list_page->link_status;
+						}
+
+						?>
+
+        <div class="title_right">
+                <div class="col-md-6 form-group row pull-right top_search" style='text-align:center'>
+                  <div class="input-group">
+                    <?php if(!empty($r_add_page)){?>
+                        <?php if(has_access($user,$page_name,'A')){ ?>
+                    <span class="input-group-btn">
+                      <button class="btn btn-default" type="button">Add Record</button>
+                    </span>
+                        <?php } ?>
+                    <?php } ?>
+                    <span class="input-group-btn">
+                      <button class="btn btn-default" type="button">List Records</button>
+                    </span>
+                  </div>
+                </div>
+        </div>
+       

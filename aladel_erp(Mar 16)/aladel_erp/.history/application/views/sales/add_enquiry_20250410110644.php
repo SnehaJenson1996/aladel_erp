@@ -1,0 +1,68 @@
+<div class="clearfix"></div>
+<div class="row">
+    <div class="col-md-12 col-sm-12 ">
+        <div class="x_panel">
+            <div class="x_content">
+                <br />
+
+                <form action="<?php echo base_url().'index.php/'; ?>Item/add_brand_data" method="post" autocomplete='off'>
+                    <div class="item form-group">
+                        <label class="col-form-label col-md-1 col-sm-1 label-align" for="enquiry_code">Enq Code <span class="required">*</span></label>
+                        <div class="col-md-5 col-sm-5 ">
+                            <input type="text" id="enquiry_code" name="enquiry_code" required="required"  class="form-control ">
+                        </div>
+
+                        <label class="col-form-label col-md-1 col-sm-1 label-align" for="enquiry_date">Date <span class="required">*</span></label>
+                        <div class="col-md-5 col-sm-5 ">
+                            <input type="text" id="enquiry_date" name="enquiry_date" required="required"  class="form-control ">
+                        </div>
+                    </div> 
+                    <div class="item form-group">
+                        <label class="col-form-label col-md-1 col-sm-1 label-align" for="enquiry_code">Customer <span class="required">*</span></label>
+                        <div class="col-md-11 col-sm-11 ">
+                            <select id="enquiry_customer" name="enquiry_customer" required="required"  class="form-control ">
+                                <option value=''>Select</option>
+                            </select>
+                        </div>
+                       
+                    </div> 
+                    <div class="item form-group">
+                        <label class="col-form-label col-md-1 col-sm-1 label-align" for="enquiry_code">Scope</label>
+                        <div class="col-md-11 col-sm-11 ">
+                            <textarea  id="enquiry_scope" name="enquiry_scope" required="required"  class="form-control "></textarea>
+                        </div>
+                       
+                    </div>  
+                    <div class="item form-group">
+                        <label class="col-form-label col-md-1 col-sm-1 label-align" for="enquiry_code">Attachments</label>
+                        <div class="col-md-11 col-sm-11 ">
+                            <table>  
+                                
+                                <tr>
+                                    <td><input type="text" id="file_title0" name="file_title[]"  placeholder='Enter file title'  class="form-control "></td>
+                                    <td><input type="file" id="enquiry_file0" name="enquiry_file[]" class="form-control "></td>
+                                    <td><a href='javascript:add_row()' title='Add row'><span class="glyphicon glyphicon-plus" aria-hidden="true"></span></a></td>
+                                </tr>
+                            </table>
+                        </div>
+                       
+                    </div>                       
+                    
+                    <div class="ln_solid"></div>
+                    <div class="item form-group">
+                        <div class="col-md-6 col-sm-6 offset-md-3">
+                            <button class="btn btn-primary" type="reset">Reset</button>
+                            <button type="submit" class="btn btn-success">Submit</button>
+                        </div>
+                    </div>  
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function add_row(){
+        alert(123);
+    }
+</script>

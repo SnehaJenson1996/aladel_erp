@@ -1,0 +1,29 @@
+<div class="row">
+  <div class="col-md-12 col-sm-12 ">
+    <div class="x_panel">
+      <div class="x_content">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Enq Code</th>
+              <th>Date</th>
+              <th>Customer</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php $i=1;foreach($all_enquiries as $enquiry){ ?>
+                <tr>
+                    <th scope="row"><?php echo $i; ?></th>
+                    <td><?php echo $enquiry->enquiry_code; ?></td>
+                    <td><?php echo $enquiry->enquiry_date; ?></td>
+                    <td><?php echo $enquiry->customer_name; ?></td>
+                    <td><a href='<?php echo base_url().'index.php/Sales/edit_enquiry/'.$enquiry->enquiry_id; ?>' title='Edit'><span class="glyphicon glyphicon-pencil" aria-hidden="true"></span></a></td>
+                </tr>
+              <?php $i++;} ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
