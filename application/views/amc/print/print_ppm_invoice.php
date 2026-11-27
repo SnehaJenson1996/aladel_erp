@@ -4,6 +4,9 @@
 
 <style>
 body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    padding-bottom: 130px; /* keeps content clear of the fixed footer */
     font-family: Arial;
     font-size: 13px;
     margin: 5px;
@@ -32,6 +35,7 @@ body {
 }
 
 .items-table th {
+    font-weight: bold;
     background: #2e6da4;
     color: #fff;
     text-align: center;
@@ -88,65 +92,86 @@ body {
 
 <div class="title">PPM INVOICE</div>
 
-<!-- CUSTOMER INFO -->
+<?php
+$h   = function ($v) { return htmlspecialchars((string)$v); };
+$d   = function ($v) { return (!empty($v) && $v !== '0000-00-00') ? date('d-M-Y', strtotime($v)) : '-'; };
+$qty = 0;
+foreach (($sites ?? array()) as $x) $qty += (int)$x->ppm_acnum;
+$qty = $qty ?: 1;   // no equipment count recorded: bill it as one visit
+?>
+<!-- CUSTOMER AND INVOICE DETAILS -->
 <table class="items-table">
 <tr>
-    <td>
-        <b>Customer:</b><br>
-        <?= $invoice->project_name ?><br>
-        Customer ID: <?= $invoice->customer_id ?>
+    <td style="width:55%; vertical-align:top;">
+        <b>Customer:</b> <?= $h($invoice->customer_name) ?> <?= $invoice->customer_code ? '('.$h($invoice->customer_code).')' : '' ?><br>
+        <b>Address:</b> <?= nl2br($h($invoice->customer_address)) ?><br>
+        <b>Phone:</b> <?= $h($invoice->contact_number) ?><br>
+        <b>Email:</b> <?= $h($invoice->customer_email) ?><br>
+        <b>TRN:</b> <?= $h($invoice->customer_TR_no) ?>
     </td>
-
-    <td>
-        <b>PPM Code:</b><br>
-        <?= $ppm_details->ppm_code ?>
-    </td>
-
-    <td>
-        <b>Status:</b><br>
-        <?= $invoice->status ?>
+    <td style="vertical-align:top;">
+        <b>Project:</b> <?= $h($invoice->project_name) ?><br>
+        <b>Location:</b> <?= $h($invoice->project_location) ?><br>
+        <b>Quotation Ref:</b> <?= $h($invoice->quotation_code) ?><br>
+        <b>PPM Code:</b> <?= $h($ppm_details->ppm_code ?? '') ?><br>
+        <b>PPM No:</b> <?= $h($ppm_details->ppm_num ?? '') ?><br>
+        <b>Scheduled Date:</b> <?= $d($ppm_details->ppm_sch_date ?? '') ?><br>
+        <b>Completed Date:</b> <?= $d($ppm_details->completed_date ?? '') ?>
     </td>
 </tr>
 </table>
 
-<!-- PPM DETAILS -->
+<!-- INVOICE LINE -->
 <table class="items-table">
 <thead>
 <tr>
     <th>#</th>
-    <th>PPM No</th>
-    <th>Schedule Date</th>
-    <th>Completed Date</th>
-    <th>Status</th>
+    <th>Description</th>
+    <th>Quantity</th>
     <th>Amount</th>
 </tr>
 </thead>
-
 <tbody>
-
-<?php $i=1; ?>
 <tr>
-    <td><?= $i++; ?></td>
-    <td><?= $ppm_details->ppm_num ?></td>
-    <td><?= date('d-M-Y', strtotime($ppm_details->ppm_sch_date)) ?></td>
+    <td>1</td>
     <td>
-        <?= !empty($ppm_details->completed_date) 
-            ? date('d-M-Y', strtotime($ppm_details->completed_date)) 
-            : '-' ?>
+        Planned preventive maintenance, <?= $h($ppm_details->ppm_num ?? '') ?> &ndash; <?= $h($invoice->project_name) ?>
+        <?php if (!empty($ppm_details->ppm_remarks)) echo '<br><small>'.nl2br($h($ppm_details->ppm_remarks)).'</small>'; ?>
     </td>
-    <td><?= $ppm_details->ppm_status ?></td>
-    <td style="text-align:right;">
-        <?= number_format($invoice->amount, 2) ?>
-    </td>
+    <td style="text-align:center;"><?= $qty ?></td>
+    <td style="text-align:right;"><?= number_format($invoice->amount, 2) ?></td>
 </tr>
-
 </tbody>
 </table>
+
+<?php if (!empty($sites)) { ?>
+<!-- SITES COVERED -->
+<table class="items-table">
+<thead>
+<tr>
+    <th>Building</th>
+    <th>Flat</th>
+    <th>Visit Date</th>
+    <th>No. of Equipments</th>
+</tr>
+</thead>
+<tbody>
+<?php foreach ($sites as $x) { ?>
+<tr>
+    <td><?= $h($x->ppm_building) ?></td>
+    <td><?= $h($x->ppm_flat) ?></td>
+    <td><?= $d($x->ppm_visit_date) ?></td>
+    <td style="text-align:center;"><?= (int)$x->ppm_acnum ?></td>
+</tr>
+<?php } ?>
+</tbody>
+</table>
+<?php } ?>
 
 <!-- TOTAL -->
 <table class="summary-table">
 <tr>
-    <td width="80%"><b>Total Amount</b></td>
+    <td width="80%"><b>Total Amount (<?= $qty ?> item<?= $qty == 1 ? '' : 's' ?>)</b></td>
     <td width="20%" style="text-align:right;">
         <b><?= number_format($invoice->amount, 2) ?></b>
     </td>

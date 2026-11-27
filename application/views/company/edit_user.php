@@ -34,12 +34,12 @@
 
                     <!-- Gender -->
                     <div class="item form-group">
-                            <label class="col-form-label col-md-3 col-sm-3 label-align">Gender</label>
+                            <label class="col-form-label col-md-3 col-sm-3 label-align">Gender <span class="required">*</span></label>
                             <div class="col-md-6 col-sm-6 ">
-                                <div id="gender" class="btn-group" data-toggle="buttons">
-                                    <label class="btn btn-secondary" data-toggle-class="btn-primary" data-toggle-passive-class="btn-default"><input type="radio" name="gender" value="M" class="join-btn" <?php if($user['gender'] == 'M') echo 'checked'; ?>> &nbsp; Male &nbsp;</label>
-                                    <label class="btn btn-primary" data-toggle-class="btn-primary" data-toggle-passive-class="btn-default"><input type="radio" name="gender" value="F" class="join-btn" <?php if($user['gender'] == 'F') echo 'checked'; ?>> Female</label>
-                                </div>
+                                <div id="gender">
+								<label class="radio-inline"><input type="radio" name="gender" value="M" required <?php if($user['gender'] == 'M') echo 'checked'; ?>> Male</label>
+								<label class="radio-inline"><input type="radio" name="gender" value="F" required <?php if($user['gender'] == 'F') echo 'checked'; ?>> Female</label>
+							</div>
                             </div>
                         </div>
                     <!-- DOB -->
@@ -48,11 +48,7 @@
                             Date Of Birth <span class="required">*</span>
                         </label>
                         <div class="col-md-6 col-sm-6">
-                            <input name="dob" class="form-control"
-                                   required value="<?php echo $user['dob']; ?>"
-                                   type="text"
-                                   onfocus="this.type='date'"
-                                   onblur="this.type='text'">
+                            <input id="dob" name="dob" type="text" class="form-control" placeholder="dd-mm-yyyy" autocomplete="off" value="<?= ($user['dob'] && $user['dob'] !== '0000-00-00') ? date('d-m-Y', strtotime($user['dob'])) : '' ?>">
                         </div>
                     </div>
 
@@ -113,21 +109,5 @@
         </div>
     </div>
 </div>
-<script>
-document.querySelector('form').addEventListener('submit', function(e) {
-    let pwd = document.querySelector('input[name="new_password"]').value;
-    let cpwd = document.querySelector('input[name="confirm_password"]').value;
 
-    if (pwd !== '' && pwd.length < 6) {
-        alert('Password must be at least 6 characters long.');
-        e.preventDefault();
-        return;
-    }
-
-    if (pwd !== '' && pwd !== cpwd) {
-        alert('Reset password and confirm password do not match.');
-        e.preventDefault();
-        return;
-    }
-});
-</script>
+<?php $this->load->view('includes/user_form_js'); ?>

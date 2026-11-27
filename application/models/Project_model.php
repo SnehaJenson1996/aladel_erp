@@ -256,13 +256,18 @@ public function update_mr($mr_id, $data)
 
 public function get_mr_by_id($mr_id)
 {
-    return $this->db->select('mr.*, p.project_name, p.project_code, u.user_name as initiated_by_name')
-                    ->from('material_requests mr')
-                    ->join('project_master p', 'mr.project_id = p.project_id', 'left')
-                    ->join('users u', 'mr.initiated_by = u.user_id', 'left')
-                    ->where('mr.mr_id', $mr_id)
-                    ->get()
-                    ->row_array();
+    return $this->db->select('
+            mr.*,
+            p.project_name,
+            p.project_code,
+            u.user_name as initiated_by_name
+        ')
+        ->from('material_requests mr')
+        ->join('project_master p', 'mr.project_id = p.project_id', 'left')
+        ->join('users u', 'mr.initiated_by = u.user_id', 'left')
+        ->where('mr.mr_id', $mr_id)
+        ->get()
+        ->row_array();
 }
 
 public function get_mr_items($mr_id)

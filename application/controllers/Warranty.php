@@ -8,7 +8,7 @@ class Warranty extends CI_Controller {
 		parent::__construct();
 
 		if (!$this->session->userdata('is_logged_in')) {
-			redirect('Login/login');
+			redirect('Login');
 		}
 	
 		// Prevent browser caching

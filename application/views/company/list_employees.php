@@ -1,5 +1,5 @@
 <?php 
-	$page_name=$this->uri->segment(1).'/'.$this->uri->segment(2);
+	$page_name='Company/list_employee'; // permission key, independent of URL spelling
 	$user = $this->session->userdata('user_id');
 ?>
 <style>
@@ -10,6 +10,107 @@
 #filter_list li:hover {
   background: #f0f0f0;
 }
+
+ .action-dropdown {
+        display: inline-block;
+        margin: 0 !important;
+    }
+
+    .action-dropdown .dropdown-toggle {
+        color: black !important;
+        background-color: white !important;
+        border: 1px solid #ccc !important;
+        padding: 2px 5px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        min-height: auto !important;
+    }
+
+    .action-dropdown .dropdown-toggle .caret {
+        border-top-color: black !important;
+        margin-left: 3px !important;
+    }
+
+    .action-dropdown .dropdown-menu {
+        min-width: 100px !important;
+        padding: 3px 0 !important;
+    }
+
+    .action-dropdown .dropdown-menu li a {
+        color: black !important;
+        padding: 5px 10px !important;
+        font-size: 12px !important;
+        display: block;
+        white-space: nowrap;
+    }
+
+    .action-dropdown .dropdown-menu li a i {
+        color: black !important;
+        width: 16px !important;
+        margin-right: 3px !important;
+        text-align: center;
+    }
+
+    .action-dropdown .dropdown-menu li a:hover {
+        color: black !important;
+        background-color: #f5f5f5 !important;
+    }
+
+    /* Keep employee table full width */
+.table.table-bordered.table-striped {
+    width: 100% !important;
+    table-layout: fixed;
+}
+
+/* Reduce spacing and row height */
+.table.table-bordered.table-striped th,
+.table.table-bordered.table-striped td {
+    padding: 5px 6px !important;
+    vertical-align: middle !important;
+}
+
+/* # column */
+.table.table-bordered.table-striped th:nth-child(1),
+.table.table-bordered.table-striped td:nth-child(1) {
+    width: 5%;
+}
+
+/* Photo column */
+.table.table-bordered.table-striped th:nth-child(2),
+.table.table-bordered.table-striped td:nth-child(2) {
+    width: 8%;
+}
+
+/* Name column */
+.table.table-bordered.table-striped th:nth-child(3),
+.table.table-bordered.table-striped td:nth-child(3) {
+    width: 20%;
+}
+
+/* Branch column */
+.table.table-bordered.table-striped th:nth-child(4),
+.table.table-bordered.table-striped td:nth-child(4) {
+    width: 18%;
+}
+
+/* Mobile column */
+.table.table-bordered.table-striped th:nth-child(5),
+.table.table-bordered.table-striped td:nth-child(5) {
+    width: 15%;
+}
+
+/* Joining Date column */
+.table.table-bordered.table-striped th:nth-child(6),
+.table.table-bordered.table-striped td:nth-child(6) {
+    width: 15%;
+}
+
+/* Action column */
+.table.table-bordered.table-striped th:nth-child(7),
+.table.table-bordered.table-striped td:nth-child(7) {
+    width: 19%;
+    white-space: nowrap;
+}
 </style>
 <div class="x_panel">
     <div class="x_title">
@@ -17,7 +118,7 @@
         <div class="clearfix">
         <form action="<?= base_url()?>index.php/Company/list_employee" method="post">
             <div class="col-md-4"  >
-                <input type="text" id="smart_filter" name="filter" class="form-control" placeholder="Type filter..." style="width: 400px;">
+                <input type="text" id="smart_filter" name="filter" class="form-control" placeholder="Name, code, designation or UID..." value="<?= html_escape(isset($filter) ? $filter : '') ?>" autocomplete="off" style="width: 400px;">
                 <ul id="filter_list" style="border: 1px solid #ccc; list-style: none; margin: 0; padding: 5px; position: absolute; display: none; background: #fff; width: 400px; z-index: 10;">
                         <li data-key="employee_name">Employee Name</li>
                         <li data-key="employee_code">Employee Code</li>
@@ -42,7 +143,7 @@
             <?php echo $this->session->flashdata('success'); ?>
           </div>
         <?php endif; ?>
-        <table class="table table-bordered table-striped">
+        <table id="employee-datatable" class="table table-bordered table-striped">
             <thead>
                 <tr>
                     <th>#</th>
@@ -52,7 +153,7 @@
                     <!-- <th>Designation</th> -->
                     <th>Mobile</th>
                     <th>Joining Date</th>
-                    <th>Actions</th>
+                    <th>Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -70,19 +171,21 @@
                         <td><?= $emp->branch_name ?></td>
                         <!-- <td><?= $emp->designation_name ?></td> -->
                         <td><?= $emp->mobile ?></td>
-                        <td><?= date('d-M-Y', strtotime($emp->joining_date)) ?></td>
                         <td>
+                            <?= (!empty($emp->joining_date) && $emp->joining_date != '0000-00-00')
+                                ? date('d-M-Y', strtotime($emp->joining_date))
+                                : '' ?>
+                        </td>                   
+                        <td class="action-column">
                             <?php if (has_access($user, $page_name, 'E')): ?>
-                                <a href="<?= base_url('index.php/Company/edit_employee/' . $emp->employee_id ); ?>" title="Edit">
-                                <span class="glyphicon glyphicon-pencil" aria-hidden="true"></span>
+                                <a href="<?= base_url('index.php/Company/edit_employee/' . $emp->employee_id); ?>" title="Edit">
+                                    <i class="fa fa-pencil"></i>
                                 </a>
                             <?php endif; ?>
-
-                            &nbsp;&nbsp;&nbsp;
-
+                            &nbsp;
                             <?php if (has_access($user, $page_name, 'D')): ?>
-                                <a href="javascript:void(0);" onclick="confirmDeleteemployee(<?= $emp->employee_id  ?>)" title="Delete">
-                                <span class="glyphicon glyphicon-trash" aria-hidden="true"></span>
+                                <a href="javascript:void(0);" onclick="confirmDeleteemployee(<?= (int) $emp->employee_id ?>)" title="Delete">
+                                    <i class="fa fa-trash"></i>
                                 </a>
                             <?php endif; ?>
                         </td>
@@ -97,7 +200,7 @@
 
 function confirmDeleteemployee(tid) {
      if (event) event.preventDefault();
-    if (confirm("Are you sure you want to delete this branch?")) {
+    if (confirm("Are you sure you want to delete this employee?")) {
         $.ajax({
             url: "<?= base_url('index.php/Company/delete_employee') ?>",
             type: "POST",
@@ -140,5 +243,25 @@ Array.from(list.children).forEach(item => {
     input.focus();
     list.style.display = 'none';
   });
+});
+
+$(document).ready(function () {
+
+    $('#employee-datatable').DataTable({
+        searching: false,       
+        lengthChange: true,     
+        pageLength: 10,        
+        ordering: true,         
+        info: true,             
+        paging: true,          
+
+        columnDefs: [
+            {
+                orderable: false,
+                targets: [1, 6]  
+            }
+        ]
+    });
+
 });
 </script>

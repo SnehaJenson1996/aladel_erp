@@ -407,7 +407,7 @@
             
             <div class="x_title" style="border-bottom:2px solid #dc3545;">
                 <h2 style="color:#dc3545;">
-                    <i class="fa fa-exclamation-triangle"></i> PPM Overdue
+                    <a href="<?= base_url('index.php/Ppm_portal/visits?tab=overdue&days=7') ?>" style="color:inherit;"><i class="fa fa-exclamation-triangle"></i> PPM Overdue (<?= count($ppm_alerts['overdue'] ?? array()) ?>) <i class="fa fa-external-link"></i></a>
                 </h2>
                 <div class="clearfix"></div>
             </div>
@@ -415,13 +415,13 @@
             <div class="x_content" style="max-height:220px; overflow:auto;">
                 <?php if (!empty($ppm_alerts['overdue'])) { ?>
                     <?php foreach ($ppm_alerts['overdue'] as $p) { ?>
-                        <div style="padding:6px 0; border-bottom:1px dashed #ddd;">
+                        <a href="<?= base_url('index.php/Ppm_portal/visits?tab=overdue&days=7') ?>" style="display:block; color:inherit; padding:6px 0; border-bottom:1px dashed #ddd;">
                            <b><?= $p->ppm_code ?></b><br>
                             <b><?= $p->project_name ?></b><br>
                             <small style="color:#dc3545;">
                                 <?= date('d-M-Y', strtotime($p->ppm_sch_date)) ?>
                             </small>
-                        </div>
+                        </a>
                     <?php } ?>
                 <?php } else { ?>
                     <p class="text-muted">No overdue PPM</p>
@@ -437,7 +437,7 @@
             
             <div class="x_title" style="border-bottom:2px solid #ffc107;">
                 <h2 style="color:#b8860b;">
-                    <i class="fa fa-clock-o"></i> PPM Due Soon (7 Days)
+                    <a href="<?= base_url('index.php/Ppm_portal/visits?tab=due&days=7') ?>" style="color:inherit;"><i class="fa fa-clock-o"></i> PPM Due Soon (7 Days) (<?= count($ppm_alerts['due_soon'] ?? array()) ?>) <i class="fa fa-external-link"></i></a>
                 </h2>
                 <div class="clearfix"></div>
             </div>
@@ -445,13 +445,13 @@
             <div class="x_content" style="max-height:220px; overflow:auto;">
                 <?php if (!empty($ppm_alerts['due_soon'])) { ?>
                     <?php foreach ($ppm_alerts['due_soon'] as $p) { ?>
-                        <div style="padding:6px 0; border-bottom:1px dashed #ddd;">
+                        <a href="<?= base_url('index.php/Ppm_portal/visits?tab=due&days=7') ?>" style="display:block; color:inherit; padding:6px 0; border-bottom:1px dashed #ddd;">
                           <b><?= $p->ppm_code ?></b><br>
                             <b><?= $p->project_name ?></b><br>
                             <small style="color:#b8860b;">
                                 <?= date('d-M-Y', strtotime($p->ppm_sch_date)) ?>
                             </small>
-                        </div>
+                        </a>
                     <?php } ?>
                 <?php } else { ?>
                     <p class="text-muted">No upcoming PPM in 7 days</p>
@@ -467,7 +467,7 @@
             
             <div class="x_title" style="border-bottom:2px solid #17a2b8;">
                 <h2 style="color:#17a2b8;">
-                    <i class="fa fa-calendar"></i> PPM Upcoming
+                    <a href="<?= base_url('index.php/Ppm_portal/visits?tab=upcoming&days=7') ?>" style="color:inherit;"><i class="fa fa-calendar"></i> PPM Upcoming (<?= count($ppm_alerts['upcoming'] ?? array()) ?>) <i class="fa fa-external-link"></i></a>
                 </h2>
                 <div class="clearfix"></div>
             </div>
@@ -475,13 +475,13 @@
             <div class="x_content" style="max-height:220px; overflow:auto;">
                 <?php if (!empty($ppm_alerts['upcoming'])) { ?>
                     <?php foreach ($ppm_alerts['upcoming'] as $p) { ?>
-                        <div style="padding:6px 0; border-bottom:1px dashed #ddd;">
+                        <a href="<?= base_url('index.php/Ppm_portal/visits?tab=upcoming&days=7') ?>" style="display:block; color:inherit; padding:6px 0; border-bottom:1px dashed #ddd;">
                           <b><?= $p->ppm_code ?></b><br>
                             <b><?= $p->project_name ?></b><br>
                             <small style="color:#17a2b8;">
                                 <?= date('d-M-Y', strtotime($p->ppm_sch_date)) ?>
                             </small>
-                        </div>
+                        </a>
                     <?php } ?>
                 <?php } else { ?>
                     <p class="text-muted">No upcoming PPM</p>

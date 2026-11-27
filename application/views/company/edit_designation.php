@@ -2,10 +2,10 @@
 <div class="row">
 	<div class="col-md-12 col-sm-12 ">
 		<div class="x_panel">
-			<div class="x_title">
+			<!-- <div class="x_title">
 				<h2>Edit Designation</h2>
 				<div class="clearfix"></div>
-			</div>
+			</div> -->
 			<div class="x_content">
 				<form action="<?= base_url('index.php/Company/update_designation/'.$designation->id) ?>" method="post" autocomplete="off">
                     <input type="hidden" name="designation_id" value="<?=$designation_id?>">

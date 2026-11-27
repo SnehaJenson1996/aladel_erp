@@ -12,7 +12,7 @@
 
 <div class="card-body">
 <?php foreach($records1 as $row) { ?>	
-<form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Purchase/update_stock_adjustment" id="addform" autocomplete="off" enctype="multipart/form-data" onSubmit="formsubmit();">
+<form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Stock/update_stock_adjustment_records" id="addform" autocomplete="off" enctype="multipart/form-data" onSubmit="formsubmit();">
 	<div class="form-group row">	
               <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Warehouse <span style="color: red;"> * </span></label>
               <div class="col-xs-12 col-sm-2 col-md-3 col-lg-3">	     
@@ -42,12 +42,36 @@
 			<option <?php if($row->stock_type=='OUT') echo 'selected';?> value="OUT">Stock Outward</option>
 	        </select>
 	    </div> 
+
 		<!-- <label class="col-xs-12 col-sm-2 col-md-2 col-lg-1 col-form-label">Stock Code</label>
 	    <div class="col-xs-12 col-sm-10 col-md-2 col-lg-1">
 	    	<input type="text" name="stock_code" readonly id="stock_code" tabindex='9' class="form-control form-control-sm bg-soft-gray" value="<?php echo $row->model_code;?>" ><br>
 	    	
 	    </div>    -->
 	</div>
+
+<div class="form-group row">
+	    <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Item</label>
+
+		<select tabindex="5"
+        class="form-select form-control-sm select2"
+        required
+        id="product_id"
+        name="product_id">
+
+    <option value="">Select Code</option>
+
+    <?php foreach($products as $s) { ?>
+        <option value="<?php echo $s->item_id; ?>"
+            <?php echo ($row->product_id == $s->item_id) ? 'selected' : ''; ?>>
+            <?php echo $s->item_code . ' ' . $s->item_name; ?>
+        </option>
+    <?php } ?>
+
+</select>
+ </div> 
+  </div> 
+
 	<!-- <div class="form-group row">
 	    <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Order code</label>
 	    <div class="col-xs-12 col-sm-10 col-md-3 col-lg-3">
@@ -106,8 +130,9 @@
 					Price <input type="number" step='0.01' name="price" id="price0" tabindex='14' class="form-control form-control-sm" value="<?php echo $r->price;?>"></td>
 					
 					<td>
-						<textarea name="item_remark" id="item_remark0" tabindex='16' class="form-control form-control-sm" value="<?php echo $r->item_remark;?>"></textarea>
-						<br>
+<textarea name="item_remark" id="item_remark0" 
+ class="form-control form-control-sm" tabindex="16"><?php echo $r->item_remark;?></textarea>
+ 						<br>
 						Storage Location
 						<textarea rows='5' cols='30'  name="storage_location" id="valve_serial_no" style="font-size:11px; font-weight:bold;" class="form-control form-control-sm" placeholder="Enter Rack shell bin details"><?php echo $r->storage_location;?> </textarea></td>
 						
@@ -123,7 +148,7 @@
 	 <div class="form-group row">
 		<label class="col-sm-2"></label>
 		<div class="col-sm-10">
-			<input type="hidden" name="product_id"  value='<?php echo $row->product_id;?>'>
+			<!-- <input type="hidden" name="product_id"  value='<?php echo $row->product_id;?>'> -->
 			<input type="hidden" name="sno"  value='<?php echo $row->sno;?>'>
 			<button type="submit" id='add' class="btn btn-primary m-b-0">Update</button>
 			<button type="reset"  id='reset' class="btn btn-primary m-b-0">Reset</button>
@@ -139,6 +164,13 @@
 </div>
 
 <script>
+$(document).ready(function () {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+});
 
 function confirmcancel(id)
 {   var r= confirm("Are you sure you want to Delete this row?");

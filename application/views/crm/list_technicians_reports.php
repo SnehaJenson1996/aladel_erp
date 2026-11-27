@@ -18,8 +18,9 @@
             <div class="x_title">
 
             </div>
+            <?php $this->load->view('crm/include/survey_report_filters', ['col' => ['date' => 8, 'branch' => 1, 'surveyor' => 5, 'visit' => 11, 'payment' => 12], 'export_cols' => [0,1,2,3,4,5,6,7,8,9,10,11,12,14,15], 'report_title' => 'Survey Report']); ?>
             <div class="table-responsive">
-                <table id="datatable-responsive"
+                <table id="survey-report-table"
                     class="table table-striped table-bordered dt-responsive"
                     cellspacing="0" width="100%">
                     <thead class="thead-dark">
@@ -35,6 +36,8 @@
                             <th>Actual Date</th>
                             <th>Actual Hours</th>
                             <th>Survey Comments</th>
+                            <th>Visit Type</th>
+                            <th>Payment</th>
                             <th>Files</th>
                             <th>Created By</th>
                             <th>Updated On</th>
@@ -57,6 +60,8 @@
                                     <td><?= $survey['actual_date'] ?></td>
                                     <td><?= $survey['actual_hours'] ?></td>
                                     <td><?= $survey['survey_comments'] ?></td>
+                                    <td><?= htmlspecialchars((string)($survey['visit_type'] ?? '')) ?></td>
+                                    <td><?= htmlspecialchars((string)($survey['payment_status'] ?? '')) ?></td>
                                     <td>
                                         <?php if (!empty($survey['file_names'])): ?>
                                             <?php foreach (explode(',', $survey['file_names']) as $file): ?>

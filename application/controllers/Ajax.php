@@ -11,7 +11,7 @@ class Ajax extends CI_Controller
 	{
 		$is_logged_in = $this->session->userdata('is_logged_in');
 		if (!isset($is_logged_in) || $is_logged_in != true) {
-			echo 'You don\'t have permission to access this page. <a href="../login">Login</a>';
+			redirect('Login');
 			die();
 		}
 	}
@@ -324,6 +324,7 @@ public function get_pr_items_for_quote() {
         }else{
             $data['records'] = $this->Purchase_Model->get_po_master_by_id($po_id);
         }
+        $po_supplier = method_exists($this->Purchase_Model, 'get_po_supplier_details') ? $this->Purchase_Model->get_po_supplier_details($po_id) : null;
 		foreach ($data['records'] as $row) {
 			//$value = array('branch_name'=>$row->branch_name,'branch_id'=>$row->branch_id,'supplier_id' => $row->supplier_id,'supplier_contact' => $row->contact_number, 'supplier_name' => $row->supplier_name,'subtotal'=>$row->sub_total,'discount_percent'=>$row->discount_percent,'discount'=>$row->discount,'vat_percent'=>$row->vat_percent,'vat_amt'=>$row->vat_amt,'grand_total'=>$row->grand_total);
             $other_charge = ($row->trans_charge ?? 0) + ($row->cust_charge ?? 0) + ($row->add_charge ?? 0);
@@ -344,7 +345,8 @@ public function get_pr_items_for_quote() {
                     'other_charge'      => $other_charge,       // sum of trans, freight, other
                     'total_beforevat'   => $row->total_beforevat,
                      'conversion_rate'   => $row->conversion_rate,
-                    'base_currency_grand_total'       => $row->base_currency_grand_total    
+                    'base_currency_grand_total'       => $row->base_currency_grand_total,
+                    'currency'          => $po_supplier->currency_abbr ?? ''
                 );
 
         }
@@ -370,97 +372,282 @@ public function get_pr_items_for_quote() {
 		$this->load->model('Company_model');
 		$data['customer_code'] = $this->Company_model->generate_customer_code();
         $data['branch_list']=$this->Company_model->get_all_branches();
+		$this->load->model('Setup_model');
+		$data['location_list'] = $this->Setup_model->get_active_location_list();
 		$this->load->view('ajax/add_customer_modal', $data);
 
 	}
-// 	public function save_customer_ajax() {
-//     $this->load->model('Company_model');
+	public function save_customer_ajax() {
+        $this->load->model('Company_model');
 
-//    $file_type = '';
-//     $licence_file_name = '';
+        $errors = $this->Company_model->customer_errors($this->input->post());
+        if ($errors) {
+            echo json_encode(array('success' => false, 'message' => implode("\n", $errors)));
+            return;
+        }
 
-//     if (!empty($_FILES['trade_license_file']['name'])) {
-//         $config['upload_path']   = './public/customer/';
-//         $config['allowed_types'] = 'pdf|jpg|jpeg|png';
-//         $config['max_size']      = 2048;
-//         $config['encrypt_name']  = TRUE;
+        $file_type = '';
+        $licence_file_name = '';
 
-//         $this->load->library('upload', $config);
-//         if (!$this->upload->do_upload('trade_license_file')) {
-//             $response = [
-//                 'status' => 'error',
-//                 'message' => strip_tags($this->upload->display_errors())
-//             ];
-//             echo json_encode($response);
-//             return;
-//         } else {
-//             $upload_data = $this->upload->data();
-//             $licence_file_name = $upload_data['file_name'];
-//             $ext = strtolower($upload_data['file_ext']);
-//             $file_type = ($ext == '.pdf') ? 'pdf' : 'image';
-//         }
-//     }
+        if (!empty($_FILES['trade_license_file']['name'])) {
+            $config['upload_path']   = './public/customer/';
+            $config['allowed_types'] = 'pdf|jpg|jpeg|png';
+            $config['max_size']      = 2048;
+            $config['encrypt_name']  = TRUE;
 
-//     // Main Customer Data
-//     $data = [
-//         'branch_id'          => $this->input->post('branch'),
-//         'customer_name'      => $this->input->post('customer_name'),
-//         'customer_code'      => $this->input->post('customer_code'),
-//         'customer_email'     => $this->input->post('customer_email'),
-//         'contact_number'     => $this->input->post('customer_number'),
-//         'emirate'            => $this->input->post('emirate'),
-//         'customer_address'   => $this->input->post('customer_address'),
-//         'customer_TR_no'     => $this->input->post('trn_no'),
-//         'customer_TL_no'     => $this->input->post('trade_license_no'),
-//         'licence_issue_date' => $this->input->post('license_issue_date'),
-//         'licence_exp_date'   => $this->input->post('license_expiry_date'),
-//         'file_type'          => $file_type,
-//         'licence_file'       => $licence_file_name
-//     ];
-//     $customer_id = $this->Company_model->insert_customer($data);
+            $this->load->library('upload', $config);
+            if (!$this->upload->do_upload('trade_license_file')) {
+                $response = [
+                    'status' => 'error',
+                    'message' => strip_tags($this->upload->display_errors())
+                ];
+                echo json_encode($response);
+                return;
+            } else {
+                $upload_data = $this->upload->data();
+                $licence_file_name = $upload_data['file_name'];
+                $ext = strtolower($upload_data['file_ext']);
+                $file_type = ($ext == '.pdf') ? 'pdf' : 'image';
+            }
+        }
 
-//     if ($customer_id) {
-//         // Optional: Handle contacts
-//         $contact_names  = $this->input->post('contact_name');
-//         $contact_phones = $this->input->post('contact_phone');
-//         $contact_emails = $this->input->post('contact_email');
+        $location_id = $this->input->post('location_id') ?: null;
 
-//         $contacts = [];
-//         for ($i = 0; $i < count($contact_names); $i++) {
-//             if (!empty($contact_names[$i])) {
-//                 $contacts[] = [
-//                     'customer_id'   => $customer_id,
-//                     'contact_name'  => $contact_names[$i],
-//                     'contact_phone' => $contact_phones[$i] ?? '',
-//                     'contact_email' => $contact_emails[$i] ?? ''
-//                 ];
-//             }
-//         }
+        // The emirate column (used by the VAT return) keeps the location's name
+        $emirate = '';
+        if ($location_id) {
+            $this->load->model('Setup_model');
+            $location = $this->Setup_model->get_location_by_id((int) $location_id);
+            $emirate = !empty($location) ? $location[0]->location_name : '';
+        }
 
-//         if (!empty($contacts)) {
-//             $this->Company_model->insert_customer_contacts($contacts);
-//         }
+        // Main Customer Data
+        $data = [
+            'branch_id'          => $this->input->post('branch'),
+            'customer_name'      => $this->input->post('customer_name'),
+            'customer_code'      => $this->input->post('customer_code'),
+            'customer_email'     => $this->input->post('customer_email'),
+            'contact_number'     => $this->input->post('customer_number'),
+            'emirate'            => $emirate,
+            'location_id'        => $location_id,
+            'customer_address'   => $this->input->post('customer_address'),
+            'customer_TR_no'     => $this->input->post('trn_no'),
+            'customer_TL_no'     => $this->input->post('trade_license_no'),
+            'licence_issue_date' => $this->input->post('license_issue_date'),
+            'licence_exp_date'   => $this->input->post('license_expiry_date'),
+            'file_type'          => $file_type,
+            'licence_file'       => $licence_file_name
+        ];
 
-//         // Respond success with customer data
-//         echo json_encode([
-//             'success' => true,
-//             'customer_id' => $customer_id,
-//             'customer_name' => $this->input->post('customer_name'),
-//             'customer_code' => $this->input->post('customer_code'),
-//             'contact_number' => $this->input->post('customer_number')
-//         ]);
-//     } else {
-//         echo json_encode([
-//             'success' => false,
-//             'errors' => ['general' => 'Failed to save customer.']
-//         ]);
-//     }
-// }
+        $customer_id = $this->Company_model->insert_customer($data);
 
-public function save_customer_ajax() {
+        if ($customer_id) {
+            $grp_no = 30;
+            $customer_name = $this->input->post('customer_name');
+            $customer_code = $this->input->post('customer_code');
+            $branch_id = $this->input->post('branch');
+
+            $ledger_data = [
+                'account_name'     => $customer_name . ' ' . $customer_code,
+                'group_no'         => $grp_no,
+                'customer_id'      => $customer_id,
+                'opening_bal_type' => 'Dr',
+                'branch_id'        => $branch_id
+            ];
+
+            $this->db->insert('general_ledger', $ledger_data);
+            $ledger_id = $this->db->insert_id();
+
+            $contact_names  = $this->input->post('contact_name') ?? [];
+            $contact_phones = $this->input->post('contact_phone') ?? [];
+            $contact_emails = $this->input->post('contact_email') ?? [];
+
+            $contacts = [];
+            for ($i = 0; $i < count($contact_names); $i++) {
+                if (!empty($contact_names[$i])) {
+                    $contacts[] = [
+                        'customer_id'   => $customer_id,
+                        'contact_name'  => $contact_names[$i],
+                        'contact_phone' => $contact_phones[$i] ?? '',
+                        'contact_email' => $contact_emails[$i] ?? ''
+                    ];
+                }
+            }
+
+            if (!empty($contacts)) {
+                $this->Company_model->insert_customer_contacts($contacts);
+            }
+
+            echo json_encode([
+                'success' => true,
+                'customer_id' => $customer_id,
+                'customer_name' => $customer_name,
+                'customer_code' => $customer_code,
+                'contact_number' => $this->input->post('customer_number'),
+                'customer_TR_no' => $this->input->post('trn_no'),
+                'branch_id' => $branch_id,
+                 'ledger_id'      => $ledger_id,
+                  'ledger_name'    => $customer_name . ' ' . $customer_code
+            ]);
+        } else {
+            echo json_encode([
+                'success' => false,
+                'errors' => ['general' => 'Failed to save customer.']
+            ]);
+        }
+    }
+    public function save_supplier_ajax() {
+            // Validate required fields
+            $this->load->library('form_validation');
+            $this->form_validation->set_rules('supplier_name', 'Supplier Name', 'trim|required');
+            $this->form_validation->set_rules('supplier_contact', 'Contact Number', 'trim|required');
+            if ($this->form_validation->run() == FALSE) {
+                $errors = validation_errors();
+                if ($this->input->is_ajax_request()) {
+                    echo json_encode(['success' => false, 'message' => $errors]);
+                    return;
+                }
+                $this->session->set_flashdata('error', $errors);
+                redirect('Company/add_supplier');
+                return;
+            }
+
+            // Ensure Company_model is loaded
+            $this->load->model('Company_model');
+
+            // Handle Trade License File Upload
+            $trade_license_file = '';
+            $trade_license_type = '';
+
+            if (!empty($_FILES['trade_license_file']['name'])) {
+                $config['upload_path']   = './public/supplier/';
+                $config['allowed_types'] = 'pdf|jpg|jpeg|png|doc|docx';
+                $config['max_size']      = 2048; // 2MB
+                $config['encrypt_name']  = TRUE;
+
+                $this->load->library('upload', $config);
+
+                if ($this->upload->do_upload('trade_license_file')) {
+                    $upload_data = $this->upload->data();
+                    $trade_license_file = $upload_data['file_name'];
+                    $trade_license_type = $upload_data['file_type'];
+                } else {
+                    $err = $this->upload->display_errors();
+                    if ($this->input->is_ajax_request()) {
+                        echo json_encode(['success' => false, 'message' => $err]);
+                        return;
+                    }
+                    $this->session->set_flashdata('error', $err);
+                    redirect('Company/add_supplier');
+                }
+            }
+
+            // Build main supplier data array
+            $data = array(
+            'branch_id'             => $this->input->post('branch'),
+            'supplier_code'         => $this->input->post('supplier_code'),
+            'supplier_name'         => $this->input->post('supplier_name'),
+            'supplier_type'         => $this->input->post('supplier_type'),
+            'trn_no'                => $this->input->post('trn_no'),
+            'remarks'               => "Remarks",
+            'website'               => $this->input->post('company_website'),
+            'supplier_email'        => $this->input->post('supplier_email'),
+            'contact_number'        => $this->input->post('supplier_contact'),
+            'billing_address'       => $this->input->post('billing_address'),
+            'billing_city'          => $this->input->post('billing_city'),
+            'billing_state'         => $this->input->post('billing_state'),
+            'billing_country'       => $this->input->post('billing_country'),
+            'billing_po_box'        => $this->input->post('billing_pobox'),
+            'shipping_address'      => $this->input->post('shipping_address'),
+            'shipping_city'         => $this->input->post('shipping_city'),
+            'shipping_state'        => $this->input->post('shipping_state'),
+            'shipping_country'      => $this->input->post('shipping_country'),
+            'shipping_po_box'       => $this->input->post('shipping_pobox'),
+            'active'                => 1,
+            'created_by'            => $this->session->userdata('user_id'),
+            'created_date'          => date('Y-m-d H:i:s'),
+            'bank_name'             => $this->input->post('bank_name'),
+            'bank_account'          => $this->input->post('account_no'),
+            'bank_branch'           => $this->input->post('branch_name'),
+            'bank_IBAN'             => $this->input->post('iban'),
+            'bank_swift'            => $this->input->post('swift'),
+            'intermidiate_Bname'    => $this->input->post('inter_bank_name'),
+            'intermidiate_Bacc'     => $this->input->post('inter_account_no'),
+            'intermidiate_Bbranch'  => $this->input->post('inter_branch'),
+            'intermidiate_IBAN'     => $this->input->post('inter_iban'),
+            'intermidiate_swift'    => $this->input->post('inter_swift'),
+            'trade_licence_no'      => $this->input->post('trade_license_no'),
+            'trl_issued_date'       => $this->input->post('issued_date'),
+            'trl_expire_date'       => $this->input->post('expiry_date'),
+            'tr_file'               => $trade_license_file,
+            'tr_file_type'          => $trade_license_type,
+            'currency_id'           => $this->input->post('currency'),
+            'created_on'            => date('Y-m-d H:i:s')
+        );
+
+        $supplier_id = $this->Company_model->insert_supplier($data);
+
+        // ✅ Create General Ledger Entry for Supplier
+        if ($supplier_id) {
+            $grp_no = 29; // Supplier group number
+            $supplier_name = $this->input->post('supplier_name');
+            $supplier_code = $this->input->post('supplier_code');
+
+            $ledger_data = array(
+                'account_name'     => $supplier_name . ' ' . $supplier_code,
+                'group_no'         => $grp_no,
+                'supplier_id'      => $supplier_id,
+                'opening_bal_type' => 'Dr',
+            );
+
+            $this->db->insert('general_ledger', $ledger_data);
+            $ledger_id = $this->db->insert_id();
+
+            // 🔄 Optional: update supplier with ledger_id if needed
+            // $this->db->update('suppliers', ['ledger_id' => $ledger_id], ['id' => $supplier_id]);
+        }
+
+        // ✅ Insert contact persons if any
+        $contact_names  = $this->input->post('contact_person');
+        $contact_phones = $this->input->post('contact_mobile');
+        $contact_emails = $this->input->post('contact_email');
+
+        if (!empty($contact_names)) {
+            $contacts_data = [];
+            for ($i = 0; $i < count($contact_names); $i++) {
+                if (!empty($contact_names[$i])) {
+                    $contacts_data[] = [
+                        'supplier_id'   => $supplier_id,
+                        'contact_name'  => $contact_names[$i],
+                        'contact_phone' => $contact_phones[$i] ?? '',
+                        'contact_email' => $contact_emails[$i] ?? '',
+                    ];
+                }
+            }
+
+            if (!empty($contacts_data)) {
+                $this->Company_model->insert_supplier_contacts($contacts_data);
+            }
+        }
+
+        $this->session->set_flashdata('success', 'Supplier and ledger saved successfully.');
+        if ($this->input->is_ajax_request()) {
+            echo json_encode(['success' => true, 'supplier_id' => $supplier_id, 'supplier' => [
+                'supplier_id'    => $supplier_id,
+                'supplier_name'  => $data['supplier_name'],
+                'supplier_code'  => $data['supplier_code'],
+                'contact_number' => $data['contact_number'],
+                'trn_no'         => $data['trn_no'],
+            ]]);
+            return;
+        }
+        redirect('Company/list_supplier');
+    }
+
+	public function save_customer_ajax_cp() {
         // Validate required fields
         $this->load->library('form_validation');
-        $this->form_validation->set_rules('supplier_name', 'Supplier Name', 'required');
+
         if ($this->form_validation->run() == FALSE) {
             $errors = validation_errors();
             if ($this->input->is_ajax_request()) {
@@ -597,6 +784,7 @@ public function save_customer_ajax() {
     }
     redirect('Company/list_supplier');
 }
+
 public function load_customer_dropdown_html() {
     $this->load->model('Company_model');
     $customer_list = $this->Company_model->get_all_customer_list();
@@ -892,6 +1080,223 @@ function ajax_get_supplier_info(){
         $data['currency_list']      = $this->Currency_model->get_all_currency_list();
 		$this->load->view('ajax/add_supplier_modal', $data);        
 	}    
+
+    public function load_supplier_dropdown_html() {
+    $this->load->model('Company_model');
+    $supplier_list = $this->Company_model->get_all_supplier_list();
+
+    // Get max supplier_id (assumes higher ID = latest supplier)
+    $last_supplier_id = 0;
+    if (!empty($supplier_list)) {
+        $last_supplier_id = max(array_column($supplier_list, 'supplier_id'));
+    }
+
+    $html = '<select name="supplier_id" class="form-control select2" required>';
+    $html .= '<option value="">-- Select Supplier --</option>';
+
+    foreach ($supplier_list as $s) {
+        $selected = ($s->supplier_id == $last_supplier_id) ? 'selected' : '';
+        $html .= '<option value="' . $s->supplier_id . '" ' . $selected . '>' .
+                 $s->supplier_name . ' (' . $s->supplier_code . ') => ' . $s->contact_number .
+                 '</option>';
+    }
+
+    $html .= '</select>';
+
+    echo $html;
+}
+
+public function ajax_get_supplier_account_id()
+{
+    $supplier_id = $this->input->post('supplier_id');
+
+    $this->load->model('Accounts_model');
+
+    $account_id = $this->Accounts_model->get_supplier_account_id($supplier_id);
+
+    echo json_encode([
+        'account_id' => $account_id
+    ]);
+}
+
+public function get_grn_for_return()
+{
+    $grn_id = $this->input->post('grn_id');
+
+    $grn = $this->db
+    ->select('gm.*, s.supplier_name, w.warehouse_name')
+    ->from('purchase_grn_master gm')
+    ->join(
+        'supplier_master s',
+        's.supplier_id = gm.supplier_id',
+        'left'
+    )
+    ->join(
+        'warehouse_master w',
+        'w.warehouse_id = gm.warehouse_id',
+        'left'
+    )
+    ->where('gm.grn_id', $grn_id)
+    ->get()
+    ->row();
+
+    if(!$grn)
+    {
+        echo "Invalid GRN";
+        return;
+    }
+
+    $items = $this->db
+    ->select('gt.*, p.item_model,p.item_name')
+    ->from('purchase_grn_transaction gt')
+    ->join('item_master p', 'p.item_id = gt.product_id', 'left')
+    ->where('gt.grn_master_id', $grn_id)
+    ->get()
+    ->result();
+
+    ?>
+
+<script>
+
+$("#supplier_name").val("<?php echo $grn->supplier_name;?>");
+$("#supplier_id").val("<?php echo $grn->supplier_id;?>");
+
+$("#warehouse_name").val("<?php echo $grn->warehouse_name;?>");
+$("#warehouse_id").val("<?php echo $grn->warehouse_id;?>");
+
+</script>
+
+<table class="table table-bordered" id="returnTable">
+
+<thead>
+
+<tr>
+
+<th>#</th>
+
+<th>Product</th>
+
+<th>Received</th>
+
+<th>Returned</th>
+
+<th>Balance</th>
+
+<th>Return Qty</th>
+
+<th>Reason</th>
+
+
+</tr>
+
+</thead>
+
+<tbody>
+
+<?php
+
+$i=1;
+
+foreach($items as $row)
+{
+
+    $returned = $this->get_returned_qty($grn_id,$row->product_id);
+
+    $balance = $row->rec_quantity - $returned;
+
+    if($balance<=0)
+        continue;
+
+?>
+
+<tr>
+<td>
+<?php echo $i++;?>
+<input type="hidden" name="product_id[]" value="<?php echo $row->product_id;?>">
+</td>
+<td>
+<?php echo $row->item_name;?>
+</td>
+<td>
+<?php echo $row->rec_quantity;?>
+</td>
+<td>
+<?php echo $returned;?>
+</td>
+<td>
+<?php echo $balance;?>
+<input type="hidden" class="balance_qty" value="<?php echo $balance;?>">
+
+</td>
+
+<td>
+
+<input type="number"
+name="return_qty[]"
+class="form-control return_qty"
+min="0"
+max="<?php echo $balance;?>"
+value="0">
+
+</td>
+
+<td>
+
+<select name="reason[]" class="form-control">
+
+<option value="Damaged">Damaged</option>
+
+<option value="Wrong Item">Wrong Item</option>
+
+<option value="Expired">Expired</option>
+
+<option value="Supplier Error">Supplier Error</option>
+
+<option value="Other">Other</option>
+
+</select>
+
+</td>
+
+</tr>
+
+<?php
+
+}
+
+?>
+
+</tbody>
+
+</table>
+
+<?php
+
+}
+
+public function get_available_serials($grn_id,$product_id)
+{
+
+    return $this->db
+        ->where('trans_id',$grn_id)
+        ->where('product_id',$product_id)
+        ->where('stock_type','IN')
+        ->where('status',0)
+        ->get('stock_details')
+        ->result();
+
+}
+
+public function get_returned_qty($grn_id,$product_id)
+{
+    return $this->db
+            ->select_sum('qty')
+            ->where('grn_id',$grn_id)
+            ->where('product_id',$product_id)
+            ->get('purchase_return_transaction')
+            ->row()
+            ->qty ?? 0;
+}
 
 
 }

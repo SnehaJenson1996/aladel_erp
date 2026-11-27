@@ -1,13 +1,49 @@
 <?php
 
 
-function calculate_opening_bal($from_date1,$account_id)
+function calculate_opening_bal($from_date1, $account_id, $branch_id = null)
 {
-	$CI =& get_instance();
+    $CI =& get_instance();
 
-	$from_date = date('Y-m-d',strtotime($from_date1));
-	$query = $CI->db->query("select coalesce(two1.opening_sum,0)+coalesce(two.opening,0)as opening_bal from (select r.account_id, Case when opening_bal_type ='Dr' THEN opening_balance ELSE -opening_balance END as opening from general_ledger r where r.account_id='$account_id') as two LEFT JOIN (select account_id,SUM(CASE WHEN drcr_type= 'Dr' THEN amount ELSE (-amount) end) AS opening_sum from voucher_transaction v where cancel=0 and date(v.voucher_date) <= '$from_date' and v.account_id='$account_id' group by account_id) as two1 on (two.account_id=two1.account_id);");
-	return $query->row('opening_bal');
+    $from_date = date('Y-m-d', strtotime($from_date1));
+
+    $branch_condition = "";
+    if (!empty($branch_id)) {
+        $branch_condition = " AND v.branch_id = ".$CI->db->escape($branch_id);
+    }
+
+    $query = $CI->db->query("
+        SELECT COALESCE(two1.opening_sum,0) + COALESCE(two.opening,0) AS opening_bal
+        FROM (
+            SELECT 
+                r.account_id,
+                CASE 
+                    WHEN opening_bal_type = 'Dr' THEN opening_balance 
+                    ELSE -opening_balance 
+                END AS opening
+            FROM general_ledger r 
+            WHERE r.account_id = '$account_id'
+        ) AS two
+        LEFT JOIN (
+            SELECT 
+                account_id,
+                SUM(
+                    CASE 
+                        WHEN drcr_type = 'Dr' THEN amount 
+                        ELSE -amount 
+                    END
+                ) AS opening_sum
+            FROM voucher_transaction v
+            WHERE cancel = 0
+            AND DATE(v.voucher_date) <= '$from_date'
+            AND v.account_id = '$account_id'
+            $branch_condition
+            GROUP BY account_id
+        ) AS two1 
+        ON two.account_id = two1.account_id
+    ");
+
+    return $query->row('opening_bal');
 }
 
 /*function calculate_todays_order_wise_opening_bal($from_date1,$account_id, $order_id)

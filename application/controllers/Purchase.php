@@ -1,10 +1,15 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
+use Dompdf\Dompdf;
+use Dompdf\Options;
 class Purchase extends CI_Controller
 {    
     public function __construct()
     {
         parent::__construct();
+        if (!$this->session->userdata('is_logged_in')) {
+            redirect('Login');
+        }
 		$this->output->set_header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 		$this->output->set_header("Cache-Control: post-check=0, pre-check=0", false);
 		$this->output->set_header("Pragma: no-cache");
@@ -14,6 +19,7 @@ class Purchase extends CI_Controller
         $this->load->model('Item_model');
         $this->load->model('Stock_model');
         $this->load->model('Sales_model');
+          $this->load->model('Company_model');
        // $this->load->helper('menu_helper');
         
     }
@@ -43,10 +49,16 @@ class Purchase extends CI_Controller
             $action = $this->input->post('submit_action'); // "save" or "create_quote"
             $this->load->model('Purchase_Model');
 
+            // Check first, so no empty RFQ is created
+            if (!$this->rfq_has_product()) {
+                $this->session->set_flashdata('error', 'Add at least one product.');
+                redirect('Purchase/add_direct_rfq');
+            }
+
             $id = $this->Purchase_Model->add_direct_rfq_records();
 
             if ($id) {
-                $this->session->set_flashdata('success', 'Data Saved Successfully..');
+                $this->session->set_flashdata('success', 'RFQ saved successfully.');
 
                 if ($action === 'create_quote') {
                     // redirect to add_quote_from_supplier with the new rfq id
@@ -104,10 +116,25 @@ class Purchase extends CI_Controller
     // }
     $this->load->view('includes/template.php', $data);
 }
+// Whether the submitted RFQ names at least one product
+private function rfq_has_product()
+{
+    foreach ((array) $this->input->post('item') as $item) {
+        if ($item !== '' && $item !== 'new') {
+            return true;
+        }
+    }
+    return false;
+}
+
 function update_rfq()
-{  
+{
+    if (!$this->rfq_has_product()) {
+        $this->session->set_flashdata('error', 'Add at least one product. RFQ was not updated.');
+        redirect('Purchase/edit_rfq/' . (int) $this->input->post('rfq_id') . '/0');
+    }
     $this->Purchase_Model->update_rfq_records();
-    $this->session->set_flashdata('success', 'Data Saved Successfully..');
+    $this->session->set_flashdata('success', 'RFQ updated successfully.');
     redirect('Purchase/list_direct_rfq');
 }
   
@@ -169,7 +196,7 @@ function purchase_quotation_list()
 function edit_quotation()
 {
 
-    $this->load->model('Setup_model');
+    $this->load->model('Item_model');
     $this->load->model('Company_model');
     $quotation_id           = $this->uri->segment('3');
     $data['view_only']      = $this->uri->segment('4');
@@ -187,10 +214,9 @@ function edit_quotation()
 
 
     $data['records2']           = $this->Purchase_Model->get_pur_qtn_tr_by_id($quotation_id);
-    echo "<pre>";
-    print_r($ $data['records2']);
-    exit;
    
+       $data['units'] = $this->Item_model->get_all_units();
+
     $data['quote_doc']          = $this->Purchase_Model->get_quote_doc($quotation_id,"Quote File");
     $data['main_content']       = 'purchase/quotation_edit.php';
     // }
@@ -597,7 +623,7 @@ function add_grn($po_id = null)
     $this->load->model('Company_model');
 
     $data['title']           = 'Good Received Note';
-    $prifix                  = 'AVE/GRN/';
+    $prifix                  = 'ADL/GRN/';
     $num                     = $this->Setup_model->get_next_code($prifix, 'grn_code', 'purchase_grn_master', 12) + 1;
     $digit                   = sprintf("%1$04d", $num);
     $data['Code']            = $prifix . date("y") . '/' . $digit;
@@ -622,35 +648,118 @@ function add_grn($po_id = null)
     $this->load->view('includes/template.php', $data);
 }
 
+//   function add_grn_records()
+//   {    
+// 	   $this->Purchase_Model->add_grn_records();	    
+// 	   $this->session->set_flashdata('success', 'Data Saved Successfully..');
+// 	   redirect('Purchase/purchase_grn_list');
+//    }
+
+
   function add_grn_records()
   {    
-	   $this->Purchase_Model->add_grn_records();	    
+	   $this->Purchase_Model->add_grn_records('po');	    
 	   $this->session->set_flashdata('success', 'Data Saved Successfully..');
 	   redirect('Purchase/purchase_grn_list');
    }
+
    function purchase_grn_list(){
         $data['title']='Purchase GRN List';
         $data['records']=$this->Purchase_Model->get_grn_list();	    
 	    $data['main_content']='purchase/grn_list.php';
 	    $this->load->view('includes/template.php',$data);
    }
-   function print_grn(){
+   function print_grn()
+{
     $user = $this->session->userdata('user_id');
-        // if(!has_view_access($user,'Purchase/purchase_grn_list')){
-        //     $data['title'] = 'Access Denied';
-        //     $data['main_content']='errors/access_control.php';
-        //     $this->load->view('includes/template',$data);
-        // }
-        // else{
-            $grn_id = $this->uri->segment('3');
-            $data['grn_tr'] = $this->Purchase_Model->get_grn_tr_by_id($grn_id);	
-            $data['grn'] = $this->Purchase_Model->get_grn_master_by_id($grn_id);
-           // echo '<pre>';print_r($data);exit;
-            $this->load->view('purchase/print/grn_print.php',$data);
-            
-            
-        // }
-  }
+
+    $grn_id = $this->uri->segment('3');
+
+    // Fetch GRN Master and Item Details
+    $data['grn_tr'] = $this->Purchase_Model->get_grn_tr_by_id($grn_id); 
+    $data['grn']    = $this->Purchase_Model->get_grn_master_by_id($grn_id);
+
+    if (empty($data['grn'])) {
+        show_404();
+        return;
+    }
+
+    $grn_master = $data['grn'][0];
+
+    // Fetch Branch Details using branch_id from GRN record
+    $branch_id = !empty($grn_master->branch_id) ? $grn_master->branch_id : $this->session->userdata('branch_id');
+
+    $headerFile = '';
+    $footerFile = '';
+
+    if (!empty($branch_id)) {
+        $branch = $this->Company_model->get_branch_by_id($branch_id); 
+        
+        if (!empty($branch)) {
+            // Get branch relative image paths
+            $headerFile = $branch->branch_header ?? $branch->header_image ?? '';
+            $footerFile = $branch->branch_footer ?? $branch->footer_image ?? '';
+
+            // Buyer / Branch Information
+           $data['branch_name']     = $branch->branch_name;
+          $data['branch_contact']  = $branch->branch_contact;
+          $data['branch_email']    = $branch->branch_email;
+          $data['branch_address']  = $branch->branch_address;
+    $data['branch_location'] = $branch->branch_location;
+    $data['branch_trn']      = $branch->branch_trn;
+    $data['branch_web']      = $branch->branch_web;
+    $data['branch_stamp']  = $branch->branch_stamp;
+        }
+    }
+
+    // Absolute server paths for Dompdf / Print Engine
+    $fullHeaderPath = !empty($headerFile) ? FCPATH . ltrim($headerFile, './') : '';
+    $fullFooterPath = !empty($footerFile) ? FCPATH . ltrim($footerFile, './') : '';
+
+    // Check if header/footer exist on disk; log error if missing
+    if (!empty($fullHeaderPath) && !file_exists($fullHeaderPath)) {
+        log_message('error', "Header file not found: $fullHeaderPath");
+        $fullHeaderPath = '';
+    }
+    if (!empty($fullFooterPath) && !file_exists($fullFooterPath)) {
+        log_message('error', "Footer file not found: $fullFooterPath");
+        $fullFooterPath = '';
+    }
+
+    // Pass validated absolute paths to the view
+    $data['headerPath'] = $fullHeaderPath;
+    $data['footerPath'] = $fullFooterPath;
+
+    // Assign Prepared By & Signature Data
+    $data['prepared_by_name']   = $grn_master->created_by ?? '';
+    $data['prepared_signature'] = $grn_master->prepared_signature ?? '';
+
+    $data['checked_by_name']    = $grn_master->checked_by ?? '';
+    $data['checked_signature']  = $grn_master->checked_signature ?? '';
+
+    $data['approved_by_name']   = $grn_master->approved_by ?? '';
+    $data['approved_signature'] = $grn_master->approved_signature ?? '';
+        $main_html = $this->load->view('purchase/print/grn_print.php', $data, true);
+
+
+   // -----------------------------
+    // Dompdf setup
+    // -----------------------------
+    $options = new Options();
+    $options->set('isHtml5ParserEnabled', true);
+    $options->set('isRemoteEnabled', true); // allow external images
+    $options->set('chroot', realpath(FCPATH)); // restrict to public folder
+
+    $dompdf = new Dompdf($options);
+    $dompdf->loadHtml($main_html);
+    $dompdf->setPaper('A4', 'portrait');
+
+    // -----------------------------
+    // Render and stream PDF
+    // -----------------------------
+    $dompdf->render();
+    $dompdf->stream("grn_$grn_id.pdf", ["Attachment" => 0]);
+}
   function print_grn_barcode(){
     $user = $this->session->userdata('user_id');
         // if(!has_view_access($user,'Purchase/purchase_grn_list')){
@@ -678,7 +787,7 @@ function add_grn($po_id = null)
   function direct_po(){
     $data['title'] = 'Direct Purchase Order';
   
-    $prifix='AVE/POD/';
+    $prifix='ADL/POD/';
     $this->load->model('Setup_model');
     $num = $this->Setup_model->get_next_code($prifix,'po_code','purchase_order_master',12)+1;
     $digit=sprintf("%1$04d",$num);
@@ -698,7 +807,7 @@ function add_grn($po_id = null)
 
   function direct_quote(){
     $data['title'] = 'Direct Supplier Quote';  
-    $prifix='AVE/QTN/';
+    $prifix='ADL/QTN/';
     $this->load->model('Setup_model');
     $num = $this->Setup_model->get_next_code($prifix,'quotation_code','purchase_quotation_master',12)+1;
     $digit=sprintf("%1$04d",$num);
@@ -783,6 +892,11 @@ public function pr_from_mi_list()
 }
 public function delete_pr($pr_id)
 {
+    $this->load->model('Purchase_Model');
+    if ($used = $this->Purchase_Model->get_pr_usage($pr_id)) {
+        $this->session->set_flashdata('error', 'PR already used in RFQ/PO, cannot delete. (' . implode(', ', $used) . ')');
+        redirect('Purchase/pr_from_mi_list');
+    }
     $this->db->where('pr_id', $pr_id)->delete('purchase_requests');
     $this->session->set_flashdata('success', 'Purchase Request deleted successfully.');
     redirect('Purchase/pr_from_mi_list');
@@ -964,5 +1078,291 @@ public function delete_po($po_id)
     // Redirect back to PO list
     redirect('Purchase/purchase_order_list'); 
 }
+
+public function direct_grn()
+    {
+        $this->load->model('Setup_model');
+        $this->load->model('Purchase_Model');
+        $this->load->model('Company_model');
+
+        $data['title']              = 'Direct Good Received Note';
+        $prifix                     = 'ADL/GRN/';
+        $num                        = $this->Setup_model->get_next_code($prifix, 'grn_code', 'purchase_grn_master', 12) + 1;
+        $digit                      = sprintf("%1$04d", $num);
+        $data['Code']               = $prifix . date("y") . '/' . $digit;
+
+        $data['warehouse_list']     = $this->Setup_model->get_warehouse_list();
+        $data['branch_records']     = $this->Company_model->get_all_branches();
+        $data['supplier_records']   = $this->Setup_model->get_active_supplier_list();
+        $data['active_items']       = $this->Item_model->get_active_item_list();
+        $data['active_units']       = $this->Item_model->get_active_unit_list();
+        $data['currency_list']      = $this->Company_model->get_currency_list();
+
+        $this->load->model('Accounts_model');
+        $data['sundry_accounts1'] = $this->Accounts_model->get_general_ledger_by_group('Purchase Accounts');
+        $data['sundry_accounts2'] = $this->Accounts_model->get_gen_ledger_creditors_records();
+        $data['sundry_accounts3'] = $this->Accounts_model->get_all_general_ledger_accounts();
+
+        $data['main_content'] = 'purchase/grn_direct_add.php';
+        $this->load->view('includes/template.php', $data);
+    }
+
+    function add_direct_grn_records()
+  {
+	   $this->Purchase_Model->add_grn_records('direct');	    
+	   $this->session->set_flashdata('success', 'Data Saved Successfully..');
+	   redirect('Purchase/purchase_grn_list');
+   } 
+
+   function purchase_return(){
+    $data['title'] = 'Purchase Return';
+  
+    $prifix='ADL/GRR/';
+    $this->load->model('Setup_model');
+    $num = $this->Setup_model->get_next_code($prifix,'return_code','purchase_return_master',12)+1;
+    $digit=sprintf("%1$04d",$num);
+    $data['Code'] =$prifix.date("y").'/'.$digit;
+    	
+	$data['records']=$this->Purchase_Model->get_grn_list();
+
+    $data['main_content'] = 'purchase/purchase_return_add.php';
+    $this->load->view('includes/template.php', $data);
+  }
+  public function add_purchase_return()
+{
+    $this->load->model('Purchase_model');
+
+    $return_id = $this->Purchase_model->save_purchase_return();
+
+    if ($return_id) {
+        $this->session->set_flashdata('success', 'Purchase Return Saved Successfully');
+        redirect('Purchase/purchase_return_list');
+    } else {
+        $this->session->set_flashdata('error', 'Unable to Save Purchase Return');
+        redirect('Purchase/purchase_return_add');
+    }
+}
+public function purchase_return_list()
+{
+    $data['title'] = 'Purchase Return List';
+    $this->load->model('Purchase_model');
+    $data['records']=$this->Purchase_model->get_purchase_return_list();
+    
+    $data['main_content'] = 'purchase/purchase_return_list.php';
+    $this->load->view('includes/template.php', $data);
+}
+public function print_purchase_return($return_id)
+{
+    $this->load->model('Purchase_model');
+
+    $data['master'] = $this->Purchase_model->get_return_master($return_id);
+    $data['items']  = $this->Purchase_model->get_return_items($return_id);
+
+    if (empty($data['master'])) {
+        show_404();
+        return;
+    }
+
+    $master = $data['master'];
+
+    $data['comp_details'] = $this->Setup_model->get_company_details();
+
+    // Get branch id
+    $branch_id = !empty($master->branch_id)
+        ? $master->branch_id
+        : $this->session->userdata('branch_id');
+
+    $headerFile = '';
+    $footerFile = '';
+
+    if (!empty($branch_id)) {
+
+        $branch = $this->Company_model->get_branch_by_id($branch_id);
+
+        if (!empty($branch)) {
+
+            // Header / Footer
+            $headerFile = $branch->branch_header
+                ?? $branch->header_image
+                ?? '';
+
+            $footerFile = $branch->branch_footer
+                ?? $branch->footer_image
+                ?? '';
+
+            // Branch details if required in print
+            $data['branch_name']     = $branch->branch_name ?? '';
+            $data['branch_contact']  = $branch->branch_contact ?? '';
+            $data['branch_email']    = $branch->branch_email ?? '';
+            $data['branch_address']  = $branch->branch_address ?? '';
+            $data['branch_location'] = $branch->branch_location ?? '';
+            $data['branch_trn']      = $branch->branch_trn ?? '';
+            $data['branch_web']      = $branch->branch_web ?? '';
+            $data['branch_stamp']    = $branch->branch_stamp ?? '';
+        }
+    }
+
+    // Absolute paths for Dompdf
+    $fullHeaderPath = !empty($headerFile)
+        ? FCPATH . ltrim($headerFile, './')
+        : '';
+
+    $fullFooterPath = !empty($footerFile)
+        ? FCPATH . ltrim($footerFile, './')
+        : '';
+
+    // Validate files
+    if (!empty($fullHeaderPath) && !file_exists($fullHeaderPath)) {
+        log_message(
+            'error',
+            "Purchase Return header file not found: $fullHeaderPath"
+        );
+
+        $fullHeaderPath = '';
+    }
+
+    if (!empty($fullFooterPath) && !file_exists($fullFooterPath)) {
+        log_message(
+            'error',
+            "Purchase Return footer file not found: $fullFooterPath"
+        );
+
+        $fullFooterPath = '';
+    }
+
+    // Pass to view
+    $data['headerPath'] = $fullHeaderPath;
+    $data['footerPath'] = $fullFooterPath;
+
+    // Load HTML
+    $main_html = $this->load->view(
+        'purchase/print/print_purchase_return',
+        $data,
+        true
+    );
+
+    // Dompdf
+    $options = new Options();
+
+    $options->set('isHtml5ParserEnabled', true);
+    $options->set('isRemoteEnabled', true);
+    $options->set('chroot', realpath(FCPATH));
+
+    $dompdf = new Dompdf($options);
+
+    $dompdf->loadHtml($main_html);
+
+    $dompdf->setPaper('A4', 'portrait');
+
+    $dompdf->render();
+
+    $dompdf->stream(
+        "purchase_return_$return_id.pdf",
+        ["Attachment" => 0]
+    );
+}
+
+public function delete_purchase_return($id)
+{
+    $this->load->model('Purchase_model');
+    $this->Purchase_model->delete_purchase_return($id);
+    redirect('Purchase/purchase_return_list');
+}
+
+public function edit_grn($grn_id)
+{
+    $this->load->model('Setup_model');
+    $this->load->model('Purchase_Model');
+    $this->load->model('Company_model');
+    $this->load->model('Accounts_model');
+
+    // ======================= GRN =======================
+    $grn = $this->Purchase_Model->get_grn_master_by_id($grn_id);
+
+    if (empty($grn)) {
+        show_404();
+    }
+
+    $data['grn'] = $grn[0];
+
+    // GRN transaction/items
+    $data['grn_items'] = $this->Purchase_Model->get_grn_tr_by_id($grn_id);
+
+    // ======================= Common Data =======================
+    $data['title'] = 'Edit Good Received Note';
+
+    $data['warehouse_list'] = $this->Setup_model->get_warehouse_list();
+
+        $data['branch_records']     = $this->Company_model->get_all_branches();
+        $data['supplier_records']   = $this->Setup_model->get_active_supplier_list();
+        $data['active_items']       = $this->Item_model->get_active_item_list();
+        $data['active_units']       = $this->Item_model->get_active_unit_list();
+        $data['currency_list']      = $this->Company_model->get_currency_list();
+
+    // PO list - same as Add GRN
+    $data['records'] = $this->Purchase_Model->get_approved_po_list();
+
+    $data['currency_list'] = $this->Company_model->get_currency_list();
+
+    // ======================= Accounts =======================
+    $data['sundry_accounts1'] =
+        $this->Accounts_model->get_general_ledger_by_group('Purchase Accounts');
+
+    $data['sundry_accounts2'] =
+        $this->Accounts_model->get_gen_ledger_creditors_records();
+
+    $data['sundry_accounts3'] =
+        $this->Accounts_model->get_all_general_ledger_accounts();
+
+        
+
+    // ======================= View =======================
+    $data['main_content'] = 'purchase/grn_edit.php';
+
+    $this->load->view('includes/template.php', $data);
+}
+
+public function update_grn_records($grn_id = null)
+{
+    if (empty($grn_id)) {
+        $grn_id = $this->input->post('grn_id');
+    }
+
+    if (empty($grn_id)) {
+        show_error('GRN ID is missing');
+    }
+
+    
+    $this->load->model('Purchase_Model');
+
+    $result = $this->Purchase_Model->update_grn_records($grn_id);
+
+    if ($result) {
+        redirect('Purchase/purchase_grn_list');
+    } else {
+        $this->session->set_flashdata(
+            'error',
+            'GRN update failed'
+        );
+
+        redirect('Purchase/edit_grn/' . $grn_id);
+    }
+}
+
+public function check_grn_payment()
+{
+    $grn_id = $this->input->post('grn_id');
+
+    $this->db->where('voucher_type', 'P');
+    $this->db->where('trans_id', $grn_id);
+
+    $count = $this->db->count_all_results('voucher_transaction');
+
+    echo json_encode([
+        'exists' => ($count > 0)
+    ]);
+}
+
+
 
 }

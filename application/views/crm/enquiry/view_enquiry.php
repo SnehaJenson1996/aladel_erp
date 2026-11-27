@@ -26,90 +26,78 @@
 <div class="clearfix"></div>
 
 <div class="row">
-  <div class="col-md-12 col-sm-12">
-    <div class="x_panel">
+    <div class="col-md-12 col-sm-12">
+        <div class="x_panel">
+            <!-- Flash message section -->
+            <?php if ($this->session->flashdata('success')): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <?= $this->session->flashdata('success'); ?>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                </div>
+            <?php elseif ($this->session->flashdata('error')): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <?= $this->session->flashdata('error'); ?>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                </div>
+            <?php endif; ?>
 
-      <!-- Flash message section -->
-      <?php if ($this->session->flashdata('success')): ?>
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-          <?= $this->session->flashdata('success'); ?>
-          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-      <?php elseif ($this->session->flashdata('error')): ?>
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-          <?= $this->session->flashdata('error'); ?>
-          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-      <?php endif; ?>
+            <!-- Panel header -->
+            <div class="x_title">
+                <div class="clearfix"></div>
+            </div>
 
-      <!-- Panel header -->
-      <div class="x_title">
-        
-        <div class="clearfix"></div>
-      </div>
+            <div class="tab-content <?= ($mode === 'view') ? 'form-readonly' : '' ?>">
+                <!-- Tabs -->
+                <ul class="nav nav-tabs bar_tabs" id="myTab" role="tablist">
+                    <!-- Enquiry -->
+                    <li class="nav-item">
+                        <a class="nav-link <?= ($menu_status == 1) ? 'active' : '' ?>"
+                        href="<?= base_url('index.php/CRM/view_enquiry/' . $enquiry_data['enquiry_id'] . '/edit/1') ?>">
+                        <?= $enquiry_data['enquiry_code'] ?>
+                        </a>
+                    </li>
+                    <!-- Site Survey -->
+                    <li class="nav-item">
+                        <a class="nav-link <?= ($menu_status == 2) ? 'active' : '' ?>"
+                        href="<?= base_url('index.php/CRM/view_enquiry/' . $enquiry_data['enquiry_id'] . '/edit/2') ?>">
+                        Site Survey
+                        </a>
+                    </li>
+                    <!-- Estimation -->
+                    <li class="nav-item">
+                        <a class="nav-link <?= ($menu_status == 3) ? 'active' : '' ?>"
+                        href="<?= base_url('index.php/CRM/view_enquiry/' . $enquiry_data['enquiry_id'] . '/edit/3') ?>">
+                        Estimation
+                        </a>
+                    </li>
+                </ul>
+                <!-- Tab Content -->
+                <div class="tab-content" id="myTabContent">
+                    <!-- Enquiry -->
+                    <div class="tab-pane fade <?= ($menu_status == 1) ? 'active show' : '' ?>" id="home" role="tabpanel" aria-labelledby="home-tab">
+                        <?php $this->load->view('crm/include/enquiry.php') ?>
+                    </div>
 
-<div class="tab-content <?= ($mode === 'view') ? 'form-readonly' : '' ?>">
+                    <!-- Site Survey -->
+                    <div class="tab-pane fade <?= ($menu_status == 2) ? 'active show' : '' ?>" id="profile" role="tabpanel" aria-labelledby="profile-tab">
+                        <?php $this->load->view('crm/include/survey.php') ?>
+                    </div>
 
-        <!-- Tabs -->
-        <ul class="nav nav-tabs bar_tabs" id="myTab" role="tablist">
-
-         <!-- Enquiry -->
-  <li class="nav-item">
-   <a class="nav-link <?= ($menu_status == 1) ? 'active' : '' ?>"
-   href="<?= base_url('index.php/CRM/view_enquiry/' . $enquiry_data['enquiry_id'] . '/edit/1') ?>">
-   <?= $enquiry_data['enquiry_code'] ?>
-</a>
-  </li>
-
-  <!-- Site Survey -->
-  <li class="nav-item">
-   <a class="nav-link <?= ($menu_status == 2) ? 'active' : '' ?>"
-   href="<?= base_url('index.php/CRM/view_enquiry/' . $enquiry_data['enquiry_id'] . '/edit/2') ?>">
-   Site Survey
-</a>
-  </li>
-
-          <!-- Estimation -->
-  <li class="nav-item">
-   <a class="nav-link <?= ($menu_status == 3) ? 'active' : '' ?>"
-   href="<?= base_url('index.php/CRM/view_enquiry/' . $enquiry_data['enquiry_id'] . '/edit/3') ?>">
-   Estimation
-</a>
-  </li>
-
-        </ul>
-
-        <!-- Tab Content -->
-        <div class="tab-content" id="myTabContent">
-
-        <!-- Enquiry -->
-<div class="tab-pane fade <?= ($menu_status == 1) ? 'active show' : '' ?>" id="home" role="tabpanel" aria-labelledby="home-tab">
-    <?php $this->load->view('crm/include/enquiry.php') ?>
-</div>
-
-<!-- Site Survey -->
-<div class="tab-pane fade <?= ($menu_status == 2) ? 'active show' : '' ?>" id="profile" role="tabpanel" aria-labelledby="profile-tab">
-    <?php $this->load->view('crm/include/survey.php') ?>
-</div>
-
-
-          <!-- Estimation -->
-         <div class="tab-pane fade <?= ($menu_status == 3) ? 'active show' : '' ?>"
-     id="contact"
-     role="tabpanel"
-     aria-labelledby="contact-tab">
-    <?php $this->load->view('crm/include/estimation.php') ?>
-</div>
-
-        </div><!-- /.tab-content -->
-
-      </div><!-- /.x_content -->
-    </div><!-- /.x_panel -->
-  </div><!-- /.col -->
+                    <!-- Estimation -->
+                    <div class="tab-pane fade <?= ($menu_status == 3) ? 'active show' : '' ?>"
+                        id="contact"
+                        role="tabpanel"
+                        aria-labelledby="contact-tab">
+                        <?php $this->load->view('crm/include/estimation.php') ?>
+                    </div>
+                </div><!-- /.tab-content -->
+            </div><!-- /.x_content -->
+        </div><!-- /.x_panel -->
+    </div><!-- /.col -->
 </div><!-- /.row -->
 
 <!-- Survey Modal -->
@@ -186,16 +174,29 @@ $(document).ready(function() {
 
 
 <?php if($enquiry_data['enquiry_status'] != 4) {?>
-// Add first main heading on page load
+// Add first main heading on page load for the draft form only
 $(document).ready(function () {
-    $("#mainMenuContainer").append(generateMainHeadingHTML(mainIndex));
-    mainIndex++;
+    const $draftContainer = $("#mainMenuContainer");
+    if ($draftContainer.length) {
+        $draftContainer.append(generateMainHeadingHTML(mainIndex));
+        mainIndex++;
+    }
 });
 <?php } ?>
-// Button click → Add main heading
-$("#addMainHeading").on("click", function () {
-    $("#mainMenuContainer").append(generateMainHeadingHTML(mainIndex));
-    mainIndex++;
+// Button click → Add main heading to the estimation form container that follows the button
+$(document).on("click", ".addMainHeadingBtn", function () {
+    const $form = $(this).closest("div").next("form");
+    const $container = $form.find(".mainMenuContainer");
+
+    if ($container.length) {
+        $container.append(generateMainHeadingHTML(mainIndex));
+        mainIndex++;
+    }
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });    
 });
 let subHeadingIndex = {}; 
 // Generate HTML for main heading block
@@ -222,10 +223,9 @@ function generateMainHeadingHTML(i) {
     </div>`;
 }
 
-// Remove a main heading
+// Remove a main heading from the current form
 $(document).on("click", ".removeMainHeading", function () {
-    let i = $(this).data("main");
-    $("#main_heading_block_" + i).remove();
+    $(this).closest(".border.p-2.mb-3").remove();
 });
 
 
@@ -294,7 +294,7 @@ function generateProductRow(mainId, subId) {
    return `
     <tr>
         <td>
-            <select name="products[${mainId}][${subId}][${rowId}][product_id]" class="form-control form-control-sm product-select" onchange="onProductChange(this)">
+            <select name="products[${mainId}][${subId}][${rowId}][product_id]" class="form-control form-control-sm product-select select2" onchange="onProductChange(this)">
                 ${productOptions}
             </select><br/><br/>
             <textarea name="products[${mainId}][${subId}][${rowId}][product_description]"  id="product_description" class="form-control form-control-sm"></textarea>
@@ -615,54 +615,7 @@ function initializeRowIndex(mainId, subId) {
 }
 
 
-$(document).ready(function() {
-    $('#Action_estimation').on('change', function () {
-    var action = $(this).val();
-    var estimation_id = $('#estimation_id').val(); // hidden input with current estimation_id
-
-    if (action === 'edit') {
-        // Make fields editable
-        $('.estimation_edit').prop('readonly', false);
-
-        // Add update button if not already present
-        if ($('#updateBtn').length === 0) {
-            $('#actionButtons').html(
-                '<button type="submit" id="updateBtn" class="btn btn-success">Update Estimation</button>'
-            );
-        }
-    } else if (action === 'approve') {
-        // Confirm before approve
-        if (!confirm("Are you sure you want to approve this estimation?")) {
-            return;
-        }
-
-        $.ajax({
-            url: "<?= base_url('index.php/CRM/approve_estimation') ?>",
-            type: "POST",
-            data: { estimation_id: <?= isset($master['estimation_id'])?$master['estimation_id']:0 ?> },
-            dataType: "json",
-            success: function (res) {
-                if (res.status === "success") {
-                     alert("Estimation approved successfully!");
-window.location.href = "<?= base_url('index.php/Sales/add_quotations?enquiry_id=') ?>" + res.enquiry_id;
-                } else {
-                    alert("Failed: " + res.message);
-                }
-            },
-            error: function () {
-                alert("Error while approving estimation.");
-            }
-        });
-    } else {
-        // Reset to readonly
-        $('.estimation_edit').prop('readonly', true);
-
-        // Remove update button
-        $('#actionButtons').empty();
-    }
-});
-
-});
+// Old Action_estimation handler removed; actions are handled by buttons in the estimation include view.
 
 
 $(document).ready(function () {

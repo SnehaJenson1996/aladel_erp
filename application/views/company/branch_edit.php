@@ -83,7 +83,7 @@
 
                               <div class="form-group">
                                   <label>TRN NO<span class="text-danger">*</span></label>
-                                  <input type="text" name="branch_trn" value="<?=$branch_data->branch_trn?>" class="form-control">
+                                  <input type="text" name="branch_trn" value="<?= html_escape($branch_data->branch_trn) ?>" class="form-control">
                               </div>
                               <div class="form-group">
     <label>Branch Logo</label>
@@ -109,6 +109,18 @@
         </a>
     <?php } ?>
 </div>
+
+<div class="form-group">
+    <label>Cover Page</label>
+    <input type="file" name="cover_page" class="form-control">
+
+    <?php if (!empty($branch_data->cover_page)) { ?>
+        <br>
+        <a href="<?= base_url($branch_data->cover_page); ?>" target="_blank" class="btn btn-sm btn-info">
+             View Cover Page
+        </a>
+    <?php } ?>
+</div>
                           </div>
                       </div>
 
@@ -124,6 +136,7 @@
                             <thead>
                                 <tr>
                                     <th>Bank Name</th>
+                                    <th>Account Name</th>
                                     <th>Account No</th>
                                     <th>Branch</th>
                                     <th>IBAN</th>
@@ -137,6 +150,7 @@
                                     foreach ($branch_bank as $bank) { ?>
                                         <tr id="addr<?= $i ?>">
                                             <td><input type="text" name="bname[]" class="form-control" value="<?= htmlspecialchars($bank->bank_name) ?>"></td>
+                                            <td><input type="text" name="baccname[]" class="form-control" value="<?= htmlspecialchars($bank->bank_account_name) ?>"></td>
                                             <td><input type="text" name="bacc[]" class="form-control" value="<?= htmlspecialchars($bank->bank_account) ?>"></td>
                                             <td><input type="text" name="bbranch[]" class="form-control" value="<?= htmlspecialchars($bank->bank_branch) ?>"></td>
                                             <td><input type="text" name="biban[]" class="form-control" value="<?= htmlspecialchars($bank->bank_iban) ?>"></td>
@@ -235,8 +249,14 @@
             missingFields.push("At least one Bank Account row");
         }
 
+        const trn = $('[name="branch_trn"]').val().trim();
+        if (trn && !/^\d{15}$/.test(trn)) {
+            formValid = false;
+            missingFields.push("TRN must be 15 digits");
+        }
+
         if (!formValid) {
-            alert("Please fill the following required fields:\n- " + missingFields.join("\n- "));
+            alert("Please correct the following:\n- " + missingFields.join("\n- "));
             return false;
         }
 

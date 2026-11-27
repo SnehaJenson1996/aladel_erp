@@ -3,10 +3,7 @@
 
   <!-- page content -->
   <div class="form-group" role="main">
-    <div class="">
-      <div class="page-title">
-
-      </div>
+      <div class="page-title"></div>
       <div class="clearfix"></div>
       <!-- replace the inner contents of your .well with this -->
       <div class="x_content">
@@ -15,7 +12,7 @@
           <div class="row mb-3">
             <div class="col-md-4">
               <label class="control-label">Branch</label>
-              <select class="form-control" name="branch_id" id="branch_id" required>
+              <select class="form-control select2" name="branch_id" id="branch_id" required>
                 <option value="">Select</option>
                 <?php foreach ($branch_records as $b) { ?>
                   <option value="<?php echo $b->branch_id ?>"><?php echo $b->branch_name ?></option>
@@ -26,14 +23,14 @@
             <div class="col-md-4">
               <label class="control-label">Supplier</label>
               <div id="supplier_dropdown_wrapper">
-                <select class="form-control" name="supplier_id" id="supplier_id" required onchange="get_supplier_info()">
+                <select class="form-control select2" name="supplier_id" id="supplier_id" required onchange="get_supplier_info()">
                   <option value="">Select</option>
                   <?php foreach ($supplier_records as $s) { ?>
                     <option value="<?php echo $s->supplier_id ?>"><?php echo $s->supplier_code . ' - ' . $s->supplier_name; ?></option>
                   <?php } ?>
                 </select>
               </div>
-            <small><a href="" target="_blank" class='' data-bs-toggle='modal' data-bs-target='#newSupplierModal' data-id="1" id="add_supplier_link">+ Add New Supplier</a></small>
+              <small><a href="" target="_blank" class='' data-bs-toggle='modal' data-bs-target='#newSupplierModal' data-id="1" id="add_supplier_link">+ Add New Supplier</a></small>
             </div>
 
             <div class="col-md-4">
@@ -52,7 +49,6 @@
               <label class="control-label">Freight Name</label>
               <input type="text" class="form-control" name="subject" id="subject">
             </div>
-
             <div class="col-md-4">
               <label class="control-label">Reference</label>
               <input type="text" class="form-control" name="ref_no" id="ref_no">
@@ -75,18 +71,18 @@
               <label class="control-label">Project Name</label>
               <input type="text" class="form-control" name="project" id="project">
             </div>
-
             <div class="col-md-4">
               <label class="control-label">Upload File</label>
               <input type="file" class="form-control" name="po_doc" id="po_doc">
             </div>
           </div>
+
           <div class="row mb-3">
-        <!-- <div class="col-md-4">
-          <label class="control-label">Prepared By</label>
-          <input type="text" class="form-control" name="prepared_by" id="prepared_by"
-                value="<?php echo $this->session->userdata('user_name'); ?>" readonly>
-        </div> -->
+            <!-- <div class="col-md-4">
+              <label class="control-label">Prepared By</label>
+              <input type="text" class="form-control" name="prepared_by" id="prepared_by"
+                    value="<?php echo $this->session->userdata('user_name'); ?>" readonly>
+            </div> -->
             <!-- <div class="col-md-4">
               <label class="control-label">Approved By</label>
               <input type="text" class="form-control" name="approved_by" id="approved_by">
@@ -100,10 +96,8 @@
             <table id="datatable-responsive" class="table table-striped table-bordered dt-responsive nowrap" cellspacing="0" width="100%">
               <thead>
                 <tr>
-                  <th width="13%">Product Code</th>
+                  <th width="24%">Product Code</th>
                   <th>Brand</th>
-                  <th>Description</th>
-
                   <th>Unit</th>
                   <th>Quantity</th>
                   <th>Price</th>
@@ -117,19 +111,20 @@
               <tbody>
                 <tr>
                   <td>
-                    <select class="form-control" name="item_id[]" id='item0' onchange='get_item_by_id(0)'>
+                    <select class="form-control item-id-select select2" name="item_id[]" id='item0' data-row="0">
                       <option value=''>Select</option>
                       <option value="new">+ Add New Product</option>
                       <?php foreach ($active_items as $item) { ?>
                         <option value='<?php echo $item->item_id ?>'><?php echo $item->item_name; ?></option>
                       <?php } ?>
                     </select>
+                    <textarea class="form-control item-description-editor mt-2" name="item_description[]" id="description0" rows="3"></textarea>
                   </td>
                   <td><input class="form-control" type="text" name="item_brand[]" id="brand0"></td>
-                  <td><input class="form-control" type="text" name="item_description[]" id="description0"></td>
                   <td>
                     <select class="form-control" name="item_unit[]" id='unit0'>
                       <option value=''>Select</option>
+                      <option value='Nos'>Nos</option>
                       <?php foreach ($active_units as $unit) { ?>
                         <option value='<?php echo $unit->unit_id ?>'><?php echo $unit->unit_name; ?></option>
                       <?php } ?>
@@ -152,7 +147,7 @@
                     <input type="number" class="form-control final_unit_price" name="final_unit_price[]" step='any' id="final_unit_price0" />
                   </td> -->
                   <td>
-                    <input type="number" class="form-control total_price" id="total_price0" step='any' name="total_price[]" />
+                    <input type="number" class="form-control total_price" id="total_price0" step='any' name="total_price[]" readonly />
                   </td>
                   <td>
                     <a href="#" class="addRow" title="Add"><i class="fa fa-plus-circle text-success"></i></a>
@@ -161,7 +156,6 @@
                 </tr>
               </tbody>
             </table>
-
           </div>
         </div>
 
@@ -259,14 +253,12 @@
               <div class="col-md-2">
                 <input type="text" class="form-control" name="currency" id="currency" readonly>
               </div>
-
               <div class="col-md-2">
                 <label class="control-label">Conversion Rate</label>
               </div>
               <div class="col-md-2">
                 <input type="text" class="form-control" name="conversion_rate" id="conversion_rate">
               </div>
-
               <div class="col-md-2">
                 <label class="control-label">Grand Total (Base Currency)</label>
               </div>
@@ -303,12 +295,19 @@
               </div>
             </div>
 
+            <div class="row mb-3">
+              <div class="col-md-12">
+                <label>Shipping Terms</label>
+                <textarea class="form-control" name="shipping_terms" id="shipping_terms" rows="3"></textarea>
+              </div>
+            </div>
+
           <!-- Prepared By, Checked By, Approved By row -->
           <div class="row mb-3">
             <div class="col-md-4">
               <div class="form-group">
                 <label class="control-label">Prepared By</label>
-                <select class="form-control select2" id="employee_prepared" name="employee_prepared" required>
+                <select class="form-control select2" id="employee_prepared" name="employee_prepared">
                   <option value="">Select</option>
                   <?php foreach ($employees as $s) { ?>
                   <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
@@ -319,7 +318,7 @@
             <div class="col-md-4">
               <div class="form-group">
                 <label class="control-label">Checked By</label>
-                <select class="form-control select2" id="employee_checked" name="employee_checked" required>
+                <select class="form-control select2" id="employee_checked" name="employee_checked">
                   <option value="">Select</option>
                   <?php foreach ($employees as $s) { ?>
                   <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
@@ -330,7 +329,7 @@
             <div class="col-md-4">
               <div class="form-group">
                 <label class="control-label">Approved By</label>
-                <select class="form-control select2" id="employee_approved" name="employee_approved" required>
+                <select class="form-control select2" id="employee_approved" name="employee_approved">
                   <option value="">Select</option>
                   <?php foreach ($employees as $s) { ?>
                   <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
@@ -350,12 +349,8 @@
               </div>
             </div>
         </div> <!-- /.x_content -->
-
       </div>
-
-
-
-      <!-- /page content -->
+  </div><!-- /page content -->
 </form>
 
 <div class="modal fade" id="addItemModal" tabindex="-1" role="dialog" aria-labelledby="addItemModalLabel" aria-hidden="true">
@@ -379,7 +374,7 @@
   <div class="modal-dialog modal-lg"> <!-- modal-xl for extra width -->
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Supplier Details</h5>
+        <h5 class="modal-title">Supplier Registration</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <!-- Success message placeholder -->
@@ -402,12 +397,81 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
 <script>
-  CKEDITOR.replace('delivery_terms');
-  CKEDITOR.replace('general_terms');
+  function initTermEditors() {
+    if (CKEDITOR.instances['delivery_terms']) {
+      CKEDITOR.instances['delivery_terms'].destroy(true);
+    }
+    if (CKEDITOR.instances['general_terms']) {
+      CKEDITOR.instances['general_terms'].destroy(true);
+    }
+    if (CKEDITOR.instances['shipping_terms']) {
+      CKEDITOR.instances['shipping_terms'].destroy(true);
+    }
+    CKEDITOR.replace('delivery_terms', {
+      height: 120,
+      removePlugins: 'elementspath',
+      resize_enabled: false
+    });
+    CKEDITOR.replace('general_terms', {
+      height: 120,
+      removePlugins: 'elementspath',
+      resize_enabled: false
+    });
+    var termsEditor = CKEDITOR.replace('shipping_terms', {
+      height: 120,
+      removePlugins: 'elementspath',
+      resize_enabled: false
+    });
+
+    termsEditor.on('instanceReady', function () {
+      if (termsEditor.getData().trim() === '') {
+        termsEditor.setData(`Delivery: Buyer's designated shipping address.<br>
+        Delivery Time: Within __<span style="display:inline-block; width: 20px; border-bottom: 1px solid #000;"></span> working days from PO confirmation.<br>
+        Delivery Charges: Included in the quoted price.<br>
+        <span style="font-weight: bold; font-style: italic;">Any damaged or incorrect items shall be replaced by the Supplier at no additional cost.</span>`);
+        }
+    });
+  }
+
+  function initItemDescriptionEditors() {
+    document.querySelectorAll('textarea.item-description-editor').forEach(function (el) {
+      if (!el.id) {
+        return;
+      }
+      if (CKEDITOR.instances[el.id]) {
+        return;
+      }
+      CKEDITOR.replace(el.id, {
+        toolbar: [
+          { name: 'basicstyles', items: ['Bold', 'Italic', 'Underline'] },
+          { name: 'paragraph', items: ['NumberedList', 'BulletedList'] },
+          { name: 'clipboard', items: ['Undo', 'Redo'] }
+        ],
+        height: 110
+      });
+    });
+  }
+
+  function setItemDescriptionValue(rowNo, value) {
+    var $textarea = $('#description' + rowNo);
+    if (!$textarea.length) {
+      return;
+    }
+    $textarea.val(value || '');
+    if (CKEDITOR.instances[$textarea.attr('id')]) {
+      CKEDITOR.instances[$textarea.attr('id')].setData(value || '');
+    }
+  }
 </script>
 
 <script>
   $(document).ready(function() {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+
     $('#branch_id').change(function() {
       var branch_id = $(this).val();
 
@@ -445,19 +509,20 @@
       const newRow = `
         <tr>
             <td>
-                <select class="form-control " name="item_id[]" id="item${rowIndex}" onchange="get_item_by_id(${rowIndex})">
+                <select class="form-control item-id-select" name="item_id[]" id="item${rowIndex}" data-row="${rowIndex}">
                   <option value="">Select</option>
                   <option value="new">+ Add New Product</option>
                   <?php foreach ($active_items as $item) { ?>
                     <option value="<?php echo $item->item_id ?>"><?php echo $item->item_name; ?></option>
                   <?php } ?>
                 </select>
+                <textarea class="form-control item-description-editor mt-2" name="item_description[]" id="description${rowIndex}" rows="3"></textarea>
             </td>
             <td><input class="form-control" type="text" name="item_brand[]" id="brand${rowIndex}"></td>
-            <td><input class="form-control" type="text" name="item_description[]" id="description${rowIndex}"></td>
             <td>
                 <select class="form-control" name="item_unit[]" id="unit${rowIndex}">
                     <option value="">Select</option>
+                    <option value="Nos">Nos</option>
                     <?php foreach ($active_units as $unit) { ?>
                         <option value="<?php echo $unit->unit_id ?>"><?php echo $unit->unit_name; ?></option>
                     <?php } ?>
@@ -465,7 +530,7 @@
             </td>
             <td><input class="form-control quantity" type="number" name="item_quantity[]" id="quantity${rowIndex}"></td>
             <td><input type="number" class="form-control unit_price" name="unit_price[]" step="any" id="unit_price${rowIndex}" /></td>
-            <td><input type="number" class="form-control total_price" name="total_price[]" step="any" id="total_price${rowIndex}" /></td>
+            <td><input type="number" class="form-control total_price" name="total_price[]" step="any" id="total_price${rowIndex}" readonly /></td>
             <td>
               <a href="#" class="addRow" title="Add"><i class="fa fa-plus-circle text-success"></i></a>
               <a href="#" class="deleteRow" title="Delete"><i class="fa fa-trash text-danger"></i></a>
@@ -473,6 +538,8 @@
         </tr>`;
 
       $('#datatable-responsive tbody').append(newRow);
+      initItemDescriptionEditors();
+      setUnitToNos(rowIndex);
 
       // reinitialize select2 for the added select (if you're using Select2)
       if (typeof $(`#item${rowIndex}`).select2 === 'function') {
@@ -501,7 +568,7 @@
     });
 
     // Global discount/VAT/charges change
-    $('#discount_per, #discount_amt, #vat_per, #transportation_charge, #customs_charge, #other_charge').on('input change', calculateAll);
+    $('#discount_per, #discount_amt, #vat_per, #transportation_charge, #customs_charge, #other_charge, #conversion_rate').on('input change', calculateAll);
 
     function calculateRow($row) {
       let qty = parseFloat($row.find('.quantity').val()) || 0;
@@ -514,11 +581,13 @@
 
       // Sync percent/amount (row)
       if ($row.find('.dis_per').is(':focus')) {
+        $row.data('disSrc', 'per');
         disAmt = (rowTotal * disPer) / 100;
         $row.find('.dis_amt').val(disAmt.toFixed(2));
-      } else if ($row.find('.dis_amt').is(':focus')) {
+      } else if ($row.find('.dis_amt').is(':focus') || $row.data('disSrc') === 'amt') {
+        if ($row.find('.dis_amt').is(':focus')) $row.data('disSrc', 'amt');
         disPer = rowTotal ? (disAmt / rowTotal) * 100 : 0;
-        $row.find('.dis_per').val(disPer.toFixed(2));
+        $row.find('.dis_per').val(disPer.toFixed(4));
       } else {
         disAmt = (rowTotal * disPer) / 100;
         $row.find('.dis_amt').val(disAmt.toFixed(2));
@@ -549,11 +618,14 @@
       let discountAmt = parseFloat($('#discount_amt').val()) || 0;
 
       if ($('#discount_per').is(':focus')) {
+        window._gDisSrc = 'per';
         discountAmt = (subtotal * discountPer) / 100;
         $('#discount_amt').val(discountAmt.toFixed(2));
-      } else if ($('#discount_amt').is(':focus')) {
+      } else if ($('#discount_amt').is(':focus') || window._gDisSrc === 'amt') {
+        // Amount entered by user: keep it exactly, only derive percent
+        if ($('#discount_amt').is(':focus')) window._gDisSrc = 'amt';
         discountPer = subtotal ? (discountAmt / subtotal) * 100 : 0;
-        $('#discount_per').val(discountPer.toFixed(2));
+        $('#discount_per').val(discountPer.toFixed(4));
       } else {
         discountAmt = (subtotal * discountPer) / 100;
         $('#discount_amt').val(discountAmt.toFixed(2));
@@ -579,6 +651,11 @@
       // --- Grand Total ---
       var grandTotal = totalBeforeVAT + vatAmt;
       $('#grand_total').val(grandTotal.toFixed(2));
+
+      // --- Base Currency Grand Total ---
+      var conversionRate = parseFloat($('#conversion_rate').val()) || 1;
+      var baseCurrencyGrandTotal = grandTotal * conversionRate;
+      $('#base_currency_grand_total').val(baseCurrencyGrandTotal.toFixed(2));      
     }
   }); // end ready
 
@@ -594,9 +671,15 @@
         },
         dataType: "json",
         success: function(response) {
-          // $('#brand' + row_no).val(response.brand_name);
-          $('#description' + row_no).val(response.item_description);
-          $('#unit' + row_no).val(response.item_unit).change();
+          $('#brand' + row_no).val(response.brand_name);
+          setItemDescriptionValue(row_no, response.item_description || '');
+          if (response.item_unit && response.item_unit.trim() !== '') {
+              $('#unit' + row_no).val(response.item_unit).change();
+          } else {
+              if (!setUnitToNos(row_no)) {
+                $('#unit' + row_no).val('').change();
+              }
+          }
           $('#actual_price' + row_no).val(response.mrp_aed);
           $('#unit' + row_no).prop('required', true);
           $('#quantity' + row_no).prop('required', true);
@@ -604,8 +687,8 @@
         }
       });
     } else {
-      $('#brand' + row_no).text('');
-      $('#description' + row_no).text('');
+      $('#brand' + row_no).val('');
+      setItemDescriptionValue(row_no, '');
       $('#unit' + row_no).val('').change();
       $('#actual_price' + row_no).val('');
       $('#unit' + row_no).prop('required', false);
@@ -614,10 +697,32 @@
     }
   }
 
+  function setUnitToNos(row_no) {
+    var $unit = $('#unit' + row_no);
+    if (!$unit.length) {
+      return false;
+    }
+    var $nosOption = $unit.find('option').filter(function() {
+      var val = $(this).attr('value');
+      var text = $(this).text();
+      return (val && val.toString().trim().toLowerCase() === 'nos') || (text && text.trim().toLowerCase() === 'nos');
+    }).first();
+
+    if ($nosOption.length) {
+      $unit.val($nosOption.attr('value')).change();
+      return true;
+    }
+    return false;
+  }
+
   $(document).ready(function() {
+    initTermEditors();
+    initItemDescriptionEditors();
+    setUnitToNos(0);
+
     // Form validation before submit
     $("#main").on("submit", function(e) {
-      alert("Validating form..."); // Debug alert
+      // alert("Validating form..."); // Debug alert
       let isValid = true;
       let errorMsg = "";
 
@@ -686,6 +791,66 @@
       if (val < 0) $(this).val('');
     });
 
+    $(document).on('change', 'select[name="item_id[]"]', function() {
+      const currentSelect = $(this);
+      const selectedValue = currentSelect.val();
+      const id = currentSelect.attr('id');
+      const rowNo = id ? id.replace('item', '') : undefined;
+
+      if (selectedValue === 'new') {
+        $('#addItemModal').data('currentSelect', currentSelect);
+
+        $.ajax({
+          url: '<?= base_url("index.php/Item/add_item_form") ?>',
+          type: 'GET',
+          success: function(html) {
+            $('#addItemModalContent').html(html);
+            $('#addItemModal').modal('show');
+            $('#addItemModalContent').find('#addItemForm').off('submit').on('submit', function(e) {
+              e.preventDefault();
+              const currentSelect = $('#addItemModal').data('currentSelect');
+              const formData = new FormData(this);
+              $.ajax({
+                url: $(this).attr('action'),
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                success: function(response) {
+                  if (response.status === 'success') {
+                    $('#addItemModal').modal('hide');
+                    if (currentSelect && currentSelect.length) {
+                      currentSelect.append(
+                        $('<option>', {
+                          value: response.item_id,
+                          text: response.item_name
+                        })
+                      ).val(response.item_id).trigger('change');
+                    }
+                  } else {
+                    alert(response.message || 'Unable to save item.');
+                  }
+                },
+                error: function(xhr, status, error) {
+                  console.error('Item save failed', xhr, status, error);
+                  alert('Item save failed: ' + error);
+                }
+              });
+            });
+          },
+          error: function(xhr, status, error) {
+            console.error('Failed to load add item form', status, error, xhr.responseText);
+            alert('Failed to load item form. Error: ' + error);
+          }
+        });
+
+        currentSelect.val('');
+      } else if (selectedValue !== '' && rowNo !== undefined) {
+        get_item_by_id(rowNo);
+      }
+    });
+
     $('#add_supplier_link').on('click', function (e) {
       e.preventDefault();
 
@@ -708,75 +873,7 @@
     });
   });
 
-  $(document).on('change', 'select[name="item_id[]"]', function() {
-    if ($(this).val() === 'new') {
-      const currentSelect = $(this);
-      $('#addItemModal').data('currentSelect', currentSelect);
 
-      // Load the form via AJAX
-      $.ajax({
-        url: '<?= base_url("index.php/Item/add_item_form") ?>',
-        type: 'GET',
-        success: function(html) {
-          //   console.log('Loaded HTML:', html);
-          // console.log('Form loaded successfully');
-          // console.log('Loaded HTML contains addItemForm:', html.indexOf('id="addItemForm"'));
-          // console.log('Loaded HTML contains form tag:', html.indexOf('<form'));
-          $('#addItemModalContent').html(html);
-  console.log($('#addItemModalContent').find('form').length);
-  console.log($('#addItemModalContent').html());
-  console.log($('#addItemModalContent').find('form').length);
-  console.log($('#addItemModalContent').find('#addItemForm').length); 
-         $('#addItemModal').modal('show');
-          $('#addItemModalContent').find('#addItemForm').off('submit').on('submit', function(e) {
-            alert(11);
-            e.preventDefault();
-            const currentSelect = $('#addItemModal').data('currentSelect');
-            const formData = new FormData(this);
-            console.log('Submitting form with action:', $(this).attr('action'));
-            $.ajax({
-              url: $(this).attr('action'),
-              type: 'POST',
-              data: formData,
-              processData: false,
-              contentType: false,
-              dataType: 'json',
-              success: function(response) {
-                if (response.status === 'success') {
-                  $('#addItemModal').modal('hide');
-                  if (currentSelect && currentSelect.length) {
-                    currentSelect.append(
-                      $('<option>', {
-                        value: response.item_id,
-                        text: response.item_name
-                      })
-                    ).val(response.item_id).trigger('change');
-                  }
-                } else {
-                  alert(response.message || 'Unable to save item.');
-                }
-              },
-              error: function(xhr, status, error) {
-                console.error('Item save failed', xhr, status, error);
-                alert('Item save failed: ' + error);
-              }
-            });
-          });
-        },
-        error: function(xhr, status, error) {
-          console.error('Failed to load add item form', status, error, xhr.responseText);
-          alert('Failed to load item form. Error: ' + error);
-        }
-      });
-
-      // Reset dropdown until new item is saved
-      $(this).val('').trigger('change');
-    } else {
-      // If normal item selected, populate brand/description/unit via your existing get_item_by_id function
-      const id = $(this).attr('id').replace('item', '');
-      get_item_by_id(id);
-    }
-  });
 
   function get_supplier_info() {
 		var supplier_id = document.getElementById("supplier_id").value;

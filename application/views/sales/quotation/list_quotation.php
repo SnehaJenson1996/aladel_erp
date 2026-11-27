@@ -1,6 +1,44 @@
+<style>
+
+  #datatable-responsive th:nth-child(2),
+  #datatable-responsive td:nth-child(2) {
+      width: 15% !important;
+      min-width: 130px !important;
+  }
+
+  #datatable-responsive th:nth-child(4),
+  #datatable-responsive td:nth-child(4) {
+      width: 10% !important;
+      min-width: 100px !important;
+      white-space: nowrap !important;
+  }
+
+  #datatable-responsive th:nth-child(6),
+  #datatable-responsive td:nth-child(6) {
+      width: 14% !important;
+      min-width: 140px !important;
+  }
+
+  #datatable-responsive th:nth-child(7),
+  #datatable-responsive td:nth-child(7) {
+      width: 10% !important;
+      min-width: 100px !important;
+  }
+
+  #datatable-responsive .btn-danger .fa-trash {
+      color: white !important;
+  }
+
+  #datatable-responsive .proforma-btn {
+      background-color: #fff !important;
+      border: 1px solid #000 !important;
+      color: #000 !important;
+  }
+</style>
+
 <!-- <div class="col-md-12 col-sm-12"> -->
 <div class="x_panel">
-  <div class="x_title">
+  <!-- <div class="x_title">
 
     <ul class="nav navbar-right panel_toolbox">
       <li><a class="collapse-link"><i class="fa fa-chevron-up"></i></a></li>
@@ -14,7 +52,7 @@
         </ul>
       </li>
       <li><a class="close-link"><i class="fa fa-close"></i></a></li>
-    </ul>
+    </ul> -->
     <div class="clearfix"></div>
     <?php if ($this->session->flashdata('success')): ?>
       <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -36,30 +74,35 @@
       </div>
     <?php endif; ?>
 
-  </div>
+  <!-- </div> -->
 
   <div class="x_content">
     <div class="row">
       <div class="col-sm-12">
         <div class="card-box table-responsive">
 
-          <table id="datatable-responsive"
+          <!-- <table id="datatable-responsive"
             class="table table-striped table-bordered dt-responsive nowrap"
+            cellspacing="0" width="100%"> -->
+            <table id="datatable-responsive"
+            class="table table-striped table-bordered"
             cellspacing="0" width="100%">
             <thead>
               <tr style="background-color:#2A3F54; color:#ffffff;">
                 <th>#</th>
                 <th>Quotation Code</th>
                 <th>Type</th>
-                <th>Revision</th>
+                <!-- <th>Revision</th> -->
                 <th>Date</th>
                 <th>Enquiry</th>
                 <th>Branch</th>
                 <th>Customer</th>
                 <th style="text-align:right;">Grand Total</th>
                 <th>Status</th>
-                <th>Created On</th>
                 <th>Actions</th>
+                
+                <!-- <th>Created On</th> -->
+                
               </tr>
             </thead>
             <tbody>
@@ -70,7 +113,7 @@
                     <td><?= $i++; ?></td>
                     <td><a href="<?= base_url('index.php/Sales/view_quotation/' . $qtn['qtn_id']); ?>"><strong><?= $qtn['quotation_code']; ?></strong></a></td>
                     <td><?= strtoupper($qtn['quotation_type']); ?></td>
-                    <td><?= $qtn['quotation_revision']; ?></td>
+                    <!-- <td><?= $qtn['quotation_revision']; ?></td> -->
                     <td><?= date("d-m-Y", strtotime($qtn['quotation_date'])); ?></td>
                     <td><a href="<?= base_url() ?>index.php/CRM/view_enquiry/<?= $qtn['enquiry_id'] ?>"><?= $qtn['enquiry_code']; ?></a></td>
                     <td><?= $qtn['branch_name']; ?></td>
@@ -87,14 +130,22 @@
 
 
                     </td>
-                    <td><?= date("d-m-Y H:i:s", strtotime($qtn['created_on'])); ?></td>
-                   <td>
-    <a href="<?= base_url('index.php/Sales/delete_quotation/' . $qtn['qtn_id']); ?>" 
-       class="btn btn-danger btn-xs"
-       onclick="return confirm('Are you sure?');">
-       <i class="fa fa-trash"></i>
-    </a>
-</td>
+                    <td>
+                      <!-- <?php
+                      if ($qtn['aproval'] == 1) {?>                    
+                        <a class="btn proforma-btn btn-sm" href="<?=base_url()?>index.php/Sales/add_qtn_proforma_invoice/<?=$qtn['qtn_id']?>">
+                        <i class="fa fa-edit"></i> Proforma Invoice
+                        </a>
+                      <?php }?> -->
+                      <a href="<?= base_url('index.php/Sales/delete_quotation/' . $qtn['qtn_id']); ?>" 
+                        class="btn btn-xs"
+                        onclick="return confirm('Are you sure?');">
+                        <i class="fa fa-trash"></i>
+                      </a>
+                    </td>
+                    
+                    <!-- <td><?= date("d-m-Y H:i:s", strtotime($qtn['created_on'])); ?></td> -->
+                    
                   </tr>
                 <?php }
               } else { ?>

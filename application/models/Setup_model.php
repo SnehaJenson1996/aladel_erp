@@ -51,7 +51,7 @@ class Setup_model extends CI_Model {
         $data=array(
             'user_name'=>$_POST['user_name'],
             'user_login'=>$_POST['user_login'],
-            'user_password'=>$_POST['user_password'],
+            'user_password'=>password_hash($_POST['user_password'], PASSWORD_DEFAULT),
             'gender'=>$_POST['gender'],
             'dob'=>$_POST['dob']
         );
@@ -119,6 +119,7 @@ class Setup_model extends CI_Model {
 
     function user_access_data()
 	{
+		$insert_id = 0;
 		$uid=$this->input->post('user_id');
 		$query= $this->db->query("delete from user_access where user_id='$uid' and resource_type='M'");
 		$query= $this->db->query("delete from page_access where user_id='$uid'");
@@ -380,9 +381,9 @@ function get_designation_list()
 	}
 	function get_currency_list() {
 		$query = $this->db->query("select * from currency_master");
+		// $query = $this->db->query("select * from currency_master where status=0 order by country");
 		return $query->result();
 	}
-
 public function get_company_bank_list($branch_id)
 {
     return $this->db
@@ -398,5 +399,168 @@ public function get_supplier_by_id($supplier_id){
 		$this->db->where('supplier_master.supplier_id',$supplier_id);
         $query = $this->db->get()->row_array();
         return $query;
+	}	
+
+	function get_currency_by_id($id) {
+		$query = $this->db->query("select * from currency_master where currency_id = '$id'");
+		return $query->result();
+	}
+	function add_currency_data() {
+		$data = array(
+		'currency_name' => $this->input->post('currency'),
+		'currency_abbr' => $this->input->post('currabrev'),
+		'country' => $this->input->post('country'),
+		'conversion_rate' => $this->input->post('rate'),
+		'remark' => $this->input->post('remark'),
+		'created_by' => $this->session->userdata('user_id'),
+		);
+		$this->db->insert('currency_master', $data);
+		$insert_id = $this->db->insert_id();
+
+		if($insert_id)
+		{
+		$user_se_id=$this->session->userdata('user_id');
+		$page_name=explode('index.php/', $_SERVER['PHP_SELF']);
+		$ci = get_instance();
+		$ci->load->helper('log');
+		$log_msg=add_log_entry($user_se_id,1,$page_name[1],'currency_master','currency_id',$insert_id);
+		}
+		return $insert_id;
+	}
+	function update_currency_data() 
+	{
+		$id = $this->input->post('id');
+
+		// if($this->input->post('active') == 1)
+		// {
+		// $inactive_date = date('Y-m-d', strtotime($this->input->post('inactive_date')));
+		// }
+		// else {
+		// $inactive_date ="";
+		// }
+
+		$data = array(
+		'currency_name' => $this->input->post('currency'),
+		'currency_abbr' => $this->input->post('currabrev'),
+		'country' => $this->input->post('country'),
+		'conversion_rate' => $this->input->post('rate'),
+		'remark' => $this->input->post('remark'),
+		'active' => $this->input->post('status'),
+		// 'inactive_date' => $inactive_date
+		);
+		$this->db->where('currency_id',$id);
+		$this->db->update('currency_master', $data);
+		if($id)
+		{
+		$user_se_id=$this->session->userdata('user_id');
+		$page_name=explode('index.php/', $_SERVER['PHP_SELF']);
+		$ci = get_instance();
+		$ci->load->helper('log');
+		$log_msg=add_log_entry($user_se_id,2,$page_name[1],'currency_master','currency_id',$id);
+		return true;
+		}
+		else
+		{
+		return false;
+		}
+	}
+
+	//========================================================
+	// Location Master
+	//========================================================
+	function get_location_list()
+	{
+		$query = $this->db->query("SELECT * FROM location_master ORDER BY location_name");
+		return $query->result();
+	}
+
+	function get_active_location_list()
+	{
+		$query = $this->db->query("SELECT * FROM location_master WHERE active=1 ORDER BY location_name");
+		return $query->result();
+	}
+
+	function get_location_by_id($id)
+	{
+		$query = $this->db->query("SELECT * FROM location_master WHERE location_id='$id'");
+		return $query->result();
+	}
+
+	function add_location_data()
+	{
+		$data = array(
+			'location_code' => $this->input->post('location_code'),
+			'location_name' => $this->input->post('location_name'),
+			'remark'        => $this->input->post('remark'),
+			'created_by'    => $this->session->userdata('user_id')
+		);
+
+		$this->db->insert('location_master', $data);
+
+		$insert_id = $this->db->insert_id();
+
+		if($insert_id)
+		{
+			$user_se_id = $this->session->userdata('user_id');
+
+			$page_name = explode('index.php/', $_SERVER['PHP_SELF']);
+
+			$ci = get_instance();
+			$ci->load->helper('log');
+
+			add_log_entry(
+				$user_se_id,
+				1,
+				$page_name[1],
+				'location_master',
+				'location_id',
+				$insert_id
+			);
+		}
+
+		return $insert_id;
+	}
+
+	function update_location_data()
+	{
+		$id = $this->input->post('id');
+
+		$data = array(
+			'location_code' => $this->input->post('location_code'),
+			'location_name' => $this->input->post('location_name'),
+			'remark'        => $this->input->post('remark'),
+			'active'        => $this->input->post('status')
+		);
+
+		$this->db->where('location_id',$id);
+		$this->db->update('location_master',$data);
+
+		if($id)
+		{
+			$user_se_id = $this->session->userdata('user_id');
+
+			$page_name = explode('index.php/', $_SERVER['PHP_SELF']);
+
+			$ci = get_instance();
+			$ci->load->helper('log');
+
+			add_log_entry(
+				$user_se_id,
+				2,
+				$page_name[1],
+				'location_master',
+				'location_id',
+				$id
+			);
+
+			return TRUE;
+		}
+
+		return FALSE;
+	}
+
+	function delete_location($id)
+	{
+    	return $this->db->delete('location_master', ['location_id' => $id]);
 	}	
 }

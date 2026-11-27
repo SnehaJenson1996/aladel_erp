@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Delivery Note</title>
+    <title>Commercial Invoice</title>
     <style>
         body {
             font-family: "Franklin Gothic Book", Arial, sans-serif;
@@ -68,10 +68,9 @@
         }
 
         .footer {
-            text-align: center;
-            font-size: 12px;
+        
             position: fixed;
-            bottom: 0;
+            bottom: -50px;
             left: 0;
             right: 0;
             width: 100%;
@@ -97,15 +96,24 @@
 <body>
 
 <!-- Header -->
-<table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+<table style="width:100%; border-collapse:collapse; margin-bottom:5px;">
     <tr>
-        <td style="width:600%; padding:30px 20px 20px 20px;">
-<img src="<?= $headerPath ?>" class="header-img" style="max-height:120px;">        </td>
+    <td style="width:60%; padding:5px 5px 5px 0;">
+<img src="<?= $headerPath ?>" class="header-img" style="max-height:120px;">     
+  </td>
+          <td style="width:40%; text-align:right; padding:5px 5px 5px 5px;">
+ <div style="font-size:20px; font-weight:bold;">Commercial Invoice</div>
+            <div style="font-size:12px;">No: <?= $del_master['delivery_code'] ?></div>
+            <div style="font-size:12px;">
+                <?= date('d-m-Y', strtotime($del_master['delivery_date'])) ?>
+            </div>
+</td>
     </tr>
 </table>
 
+
 <!-- Title & Reference -->
-<table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+<!-- <table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
     <tr>
         <td style="width:50%; padding:10px;">
             <div style="font-size:14px;">
@@ -117,14 +125,14 @@
         </td>
 
         <td style="width:50%; text-align:right; padding:10px;">
-            <div style="font-size:20px; font-weight:bold;">Delivery Note</div>
+            <div style="font-size:20px; font-weight:bold;">Commercial Invoice</div>
             <div style="font-size:12px;">No: <?= $del_master['delivery_code'] ?></div>
             <div style="font-size:12px;">
                 <?= date('d-m-Y', strtotime($del_master['delivery_date'])) ?>
             </div>
         </td>
     </tr>
-</table>
+</table> -->
 
 <!-- Supplier / Customer -->
 <table class="party-table">
@@ -151,6 +159,17 @@
     </tr>
 </table>
 
+<table class="party-table" style="width:100%; border-collapse:collapse; margin-top:10px;">
+        <tr>
+            <td width="50%" style="border:1px solid #000; padding:8px;">
+                Project name : <strong><?= $project_name ?></strong>
+            </td>
+            <td width="50%" style="border:1px solid #000; padding:8px;">
+                Location : <strong><?= $project_location ?></strong>
+            </td>
+        </tr>
+    </table>
+
 <!-- Products -->
 <table class="products">
     <thead>
@@ -158,19 +177,43 @@
             <th>#</th>
             <th>Product</th>
             <th>Delivered Qty</th>
+             <th>Rate</th>
+            <th>Amount</th>
         </tr>
     </thead>
-    <tbody>
-        <?php $i = 1; foreach ($del_products as $prd) { ?>
-        <tr>
-            <td><?= $i ?></td>
-            <td style="text-align:left;"><?= $prd['product_name'] ?></td>
-            <td><?= $prd['quantity'] ?></td>
-        </tr>
-        <?php $i++; } ?>
-    </tbody>
-</table>
+     <tbody>
+       <?php 
+$i = 1;
+$grand_total = 0;
 
+foreach ($del_products as $prd) {
+
+    $product_id = $prd['product_id'] ?? 0;
+    $qty        = $prd['quantity'] ?? 0;
+
+    // rate from item_master
+    $rate = $item_master[$product_id]['unit_price'] ?? 0;
+
+    $amount = $qty * $rate;
+    $grand_total += $amount;
+?>
+<tr>
+    <td><?= $i ?></td>
+    <td style="text-align:left;"><?= $item_master[$product_id]['item_name'] ?? '' ?></td>
+    <td><?= $qty ?></td>
+    <td><?= number_format($rate, 2) ?></td>
+    <td><?= number_format($amount, 2) ?></td>
+</tr>
+<?php $i++; } ?>
+    </tbody>
+
+    <tfoot>
+        <tr>
+            <td colspan="4" style="text-align:right; font-weight:bold;">Grand Total</td>
+            <td><b><?= number_format($grand_total, 2) ?></b></td>
+        </tr>
+    </tfoot>
+</table>
 <!-- Delivery Info -->
 <table class="party-table" style="margin-top:20px;">
     <tr>

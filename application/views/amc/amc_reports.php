@@ -2,10 +2,10 @@
   <div class="row">
     <div class="col-sm-12">
       <div class="card">
-        <div class="card-header table-card-header">
-          <!-- <h5>AMC Report</h5> -->
-        </div>
-        <div class="card-block" style="font-size:12px;">
+        <!-- <div class="card-header table-card-header">
+          <h5>AMC Report</h5>
+        </div> -->
+        <div class="card-block" style="font-size:12px; padding-top:25px;">
           <form class="form-horizontal" action="<?php echo base_url().'index.php/'; ?>AMC/get_reports" method="post" >
             <div class="form-group row">
 
@@ -101,7 +101,8 @@
               </div>
             </div>
 
-            <div class="col-md-12" style="width:100%;overflow:scroll">
+            <!-- <div class="col-md-12" style="width:100%; overflow:scroll"> -->
+              <div class="col-md-12" style="width:100%;">
               <?php if ($rpt_type == 'Summary' ){ ?>
                 <table id="basic-btn" class="table  table-bordered nowrap">
                 <thead>

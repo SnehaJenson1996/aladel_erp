@@ -22,7 +22,7 @@ use Dompdf\Options;
             $is_logged_in = $this->session->userdata('is_logged_in');
             if(!isset($is_logged_in) || $is_logged_in != true)
             {
-                echo 'You don\'t have permission to access this page. <a href="../login">Login</a>';
+                redirect('Login');
                 die();
                 $this->load->view('login/login_form');
             }
@@ -185,13 +185,38 @@ use Dompdf\Options;
 $data['annexure_records'] = $this->Amc_model->get_quotation_annexure_by_id($id);
     // ✔ correct branch id usage
     $branch_id = $master->branch_id;
+		$data['branch_id'] = $branch_id;
+
     $branch_details = $this->Company_model->get_branch_by_id($branch_id);
+
+	// Branch details for cover page
+$data['branch_name']     = $branch_details->branch_name ?? '';
+$data['branch_address']  = $branch_details->branch_address ?? '';
+$data['branch_location'] = $branch_details->branch_location ?? '';
+$data['branch_contact']  = $branch_details->branch_contact ?? '';
+$data['branch_email']    = $branch_details->branch_email ?? '';
+$data['cover_page']     = $branch_details->cover_page ?? '';
+ $data['branch_stamp']  = $branch_details->branch_stamp ?? '';
+
+ $prepared_by_id = $master->prepared_by;
+ $prepared_by_name = '';
+  $prepared_signature = '';
+ if (!empty($prepared_by_id)) {
+        $prepared_emp = $this->Company_model->get_employee_by_id($prepared_by_id);
+        $prepared_by_name = $prepared_emp->employee_name ?? '';
+        $prepared_signature = $prepared_emp->signature_file ?? '';
+		$prepared_by_contact = $prepared_emp->mobile ?? '';
+
+    }
 
 	$header = ltrim(str_replace('./', '', $branch_details->branch_header), '/');
 $footer = ltrim(str_replace('./', '', $branch_details->branch_footer), '/');
 
 $data['headerPath'] = base_url($header);
 $data['footerPath'] = base_url($footer);
+$data['prepared_by_name'] = $prepared_by_name;
+$data['prepared_signature'] = $prepared_signature;
+$data['prepared_by_contact'] = $prepared_by_contact ?? '';
 
 //    $data['headerPath'] = base_url() . ltrim($branch_details->branch_header, '/');
 // $data['footerPath'] = base_url() . ltrim($branch_details->branch_footer, '/');
@@ -277,6 +302,8 @@ $data['footerPath'] = base_url($footer);
     $this->load->model('Users_model');
     $data['user_records']=$this->Users_model->get_user_list();
     $data['cust_records'] = $this->Users_model->get_active_customer_list();
+$this->load->model('Hr_model');
+            $data['employees'] = $this->Hr_model->get_employee_list();
 
     $data['main_content']='amc/invoice_add.php';
     $this->load->view('includes/template.php',$data);
@@ -321,6 +348,8 @@ $data['annexure_records'] = $this->Amc_model->get_invoice_annexure_by_id($id);
     $data['user_records'] = $this->Users_model->get_user_list();
     $data['cust_records'] = $this->Users_model->get_active_customer_list();
     $data['brand_list']   = $this->Product_model->get_brand_list();
+	$this->load->model('Hr_model');
+            $data['employees'] = $this->Hr_model->get_employee_list();
 
     $data['main_content'] = 'amc/invoice_edit.php';
 
@@ -477,16 +506,32 @@ $data['annexure_records'] = $this->Amc_model->get_invoice_annexure_by_id($id);
     // Branch
     $branch_id = $records1->branch_id;
     $branch_details = $this->Company_model->get_branch_by_id($branch_id);
+
+	 $data['branch_stamp']  = $branch_details->branch_stamp ?? '';
+
+ $prepared_by_id = $records1->prepared_by;
+ $prepared_by_name = '';
+  $prepared_signature = '';
+ if (!empty($prepared_by_id)) {
+        $prepared_emp = $this->Company_model->get_employee_by_id($prepared_by_id);
+        $prepared_by_name = $prepared_emp->employee_name ?? '';
+        $prepared_signature = $prepared_emp->signature_file ?? '';
+		$prepared_by_contact = $prepared_emp->mobile ?? '';
+
+    }
+$data['prepared_by_name'] = $prepared_by_name;
+$data['prepared_signature'] = $prepared_signature;
+$data['prepared_by_contact'] = $prepared_by_contact ?? '';
 	
 
     if ($branch_details && !empty($branch_details->branch_header)) {
-    $data['headerPath'] = base_url($branch_details->branch_header);
+    $data['headerPath'] = base_url(ltrim(str_replace('./', '', $branch_details->branch_header), '/'));
 } else {
     $data['headerPath'] = ''; // or default header image
 }
 
 if ($branch_details && !empty($branch_details->branch_footer)) {
-    $data['footerPath'] = base_url($branch_details->branch_footer);
+    $data['footerPath'] = base_url(ltrim(str_replace('./', '', $branch_details->branch_footer), '/'));
 } else {
     $data['footerPath'] = ''; // or default footer image
 }
@@ -652,6 +697,8 @@ if ($branch_details && !empty($branch_details->branch_footer)) {
 		echo $res;
 	}
 	function add_ppm(){
+		$this->load->model('Hr_model');
+		$data['employees']=$this->Hr_model->get_employee_list();   // technician dropdowns
 		$data['title']='AMC PPM Schedule';
 		$data['records']=$this->Amc_model->get_amc_list();
 		//echo '<pre>';print_r($data['records']);exit;
@@ -682,6 +729,8 @@ if ($branch_details && !empty($branch_details->branch_footer)) {
 	
 
 	function edit_ppm(){
+		$this->load->model('Hr_model');
+		$data['employees']=$this->Hr_model->get_employee_list();   // technician dropdowns
     $data['title'] = 'PPM Edit';
 
     $id = $this->uri->segment(3);
@@ -725,9 +774,23 @@ if ($branch_details && !empty($branch_details->branch_footer)) {
 
 	////////////////////// QUOT direct ///////////////////////////
 	
-	function add_direct_quotation()
+	function add_direct_quotation($source_quote_id = null)
 	{
 		$data['title']='Direct AMC Quotation';
+
+		// Duplicate: open the create form pre-filled from an existing quotation
+		if (!empty($source_quote_id)) {
+			$source = $this->Amc_model->get_quotation_master_by_id($source_quote_id);
+			if (!empty($source)) {
+				$data['title'] = 'Duplicate AMC Quotation ('.$source[0]->quotation_code.')';
+				$data['dup'] = array(
+					'master' => $source[0],
+					'items'  => $this->Amc_model->get_quotation_tr_by_id($source_quote_id),
+					'sla'    => $this->Amc_model->get_quotation_sla_by_id($source_quote_id),
+					'annex'  => $this->Amc_model->get_quotation_annexure_by_id($source_quote_id),
+				);
+			}
+		}
 		
 		$this->load->model('Setup_model');
 		
@@ -777,9 +840,13 @@ if ($branch_details && !empty($branch_details->branch_footer)) {
 		// $data['brand_list']=$this->Product_model->get_brand_list();
 		// $data['cat_records']=$this->Product_model->get_main_category_list();
 		
+		$this->load->model('Hr_model');
+            $data['employees'] = $this->Hr_model->get_employee_list();
+
 		$data['main_content']='amc/quotation_add_direct.php';
 		$this->load->view('includes/template.php',$data);
 	}
+
 
 	function add_quot_direct()
   	{    
@@ -827,7 +894,8 @@ $data['annexure_records'] = $this->Amc_model->get_quotation_annexure_by_id($id);
 		$this->load->model('Product_model');
 		//$data['products']=$this->Product_model->get_product_list_by_category($enq_type);
 		// echo '<pre>';print_r($data);exit;
-
+$this->load->model('Hr_model');
+            $data['employees'] = $this->Hr_model->get_employee_list();
 		$data['main_content']='amc/quotation_edit_direct.php';
 		$this->load->view('includes/template.php',$data);
 	}
@@ -838,7 +906,10 @@ $data['annexure_records'] = $this->Amc_model->get_quotation_annexure_by_id($id);
 		$qid=$this->input->post('quote_id');
 
 		$this->load->model('Amc_Model');
-		$this->Amc_Model->update_direct_quotation_data($qid);
+		if (!$this->Amc_Model->update_direct_quotation_data($qid)) {
+			$this->session->set_flashdata('item_error', 'Quotation not saved. Add at least one item in the System column and save again.');
+			redirect('AMC/edit_direct_quotation/'.$qid.'/'.$this->input->post('revision').'/1');
+		}
 
 		$this->session->set_flashdata('success', 'Data Updated Successfully..');
 		redirect('AMC/quotation_direct_list');
@@ -1023,6 +1094,9 @@ public function print_ppm_invoice($invoice_id)
 
     // ppm details
     $data['ppm_details'] = $this->AMC_model->get_ppm_summary_by_invoice($invoice_id);
+    $data['sites'] = $data['ppm_details']
+        ? $this->AMC_model->get_ppm_invoice_sites($data['ppm_details']->ppm_master_id, $data['ppm_details']->ppm_num)
+        : array();
 
     // branch details
     $branch_id = 1;
@@ -1044,5 +1118,59 @@ public function print_ppm_invoice($invoice_id)
     $data['title'] = 'PPM Invoice Print';
 
     $this->load->view('amc/print/print_ppm_invoice', $data);
+}
+
+/* ===== PPM Checklist Master ===== */
+public function ppm_checklist_list()
+{
+    $data['title']        = 'PPM Checklist Master';
+    $data['records']      = $this->Amc_model->get_ppm_equipment_list();
+    $data['main_content'] = 'amc/ppm_checklist_list.php';
+    $this->load->view('includes/template.php', $data);
+}
+
+public function ppm_checklist_add()
+{
+    $data['title']        = 'Add PPM Checklist';
+    $data['equipment']    = null;
+    $data['items']        = array();
+    $data['main_content'] = 'amc/ppm_checklist_form.php';
+    $this->load->view('includes/template.php', $data);
+}
+
+public function ppm_checklist_edit($id = 0)
+{
+    $eq = $this->Amc_model->get_ppm_equipment((int)$id);
+    if (!$eq) show_404();
+    $data['title']        = 'Edit PPM Checklist';
+    $data['equipment']    = $eq;
+    $data['items']        = $this->Amc_model->get_ppm_checklist_items($eq->id);
+    $data['main_content'] = 'amc/ppm_checklist_form.php';
+    $this->load->view('includes/template.php', $data);
+}
+
+public function ppm_checklist_save()
+{
+    $id   = (int)$this->input->post('id');
+    $name = trim($this->input->post('equipment_name'));
+
+    if ($name === '' || trim($this->input->post('report_title')) === '') {
+        $this->session->set_flashdata('error', 'Equipment name and report title are required.');
+        redirect($id ? 'AMC/ppm_checklist_edit/'.$id : 'AMC/ppm_checklist_add');
+    }
+    if ($this->Amc_model->ppm_equipment_name_exists($name, $id)) {
+        $this->session->set_flashdata('error', 'Equipment type already exists.');
+        redirect($id ? 'AMC/ppm_checklist_edit/'.$id : 'AMC/ppm_checklist_add');
+    }
+
+    $res = $this->Amc_model->save_ppm_equipment($id);
+    $this->session->set_flashdata($res ? 'success' : 'error',
+        $res ? ($id ? 'Updated Successfully' : 'Saved Successfully') : 'Could not save checklist.');
+    redirect('AMC/ppm_checklist_list');
+}
+
+public function ppm_checklist_delete()
+{
+    echo $this->Amc_model->delete_ppm_equipment((int)$this->input->post('id')) ? 1 : 0;
 }
 }

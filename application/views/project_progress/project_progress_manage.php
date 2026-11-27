@@ -1,10 +1,13 @@
+<div class="x_panel">
+  <div class="x_content">
 <?php
 $lastMilestone = $last_log['milestone'] ?? '';
 $lastStatus    = $last_log['current_status'] ?? 'Not Started';
 $lastProgress  = $last_log['progress_percentage'] ?? 0;
 ?>
 
-<h4>Project Progress – <?= htmlspecialchars($project['project_name']) ?></h4>
+<!-- <h4>Project Progress – <?= htmlspecialchars($project['project_name']) ?></h4> -->
+ <h5>Project Name – <?= htmlspecialchars($project['project_name']) ?></h5>
 
 <div class="mb-3">
     <strong>Start Date:</strong>
@@ -174,6 +177,8 @@ $lastProgress  = $last_log['progress_percentage'] ?? 0;
 <?php endforeach; ?>
 </tbody>
 </table>
+            </div>
+            </div>
 
 <script>
 let allFiles = [];

@@ -1,3 +1,90 @@
+<style>
+
+   #datatable {
+        width: 100% !important;
+    }
+
+    #datatable th,
+    #datatable td {
+        padding: 5px 8px !important;
+        vertical-align: middle !important;
+    }
+
+    #datatable th {
+        white-space: nowrap;
+    }
+
+    #datatable th:nth-child(1),
+    #datatable td:nth-child(1) {
+        width: 50px !important;
+    }
+
+    #datatable th:nth-child(2),
+    #datatable td:nth-child(2) {
+        width: 100px !important;
+    }
+
+    #datatable th:nth-child(3),
+    #datatable td:nth-child(3) {
+        width: 100px !important;
+    }
+
+    #datatable th:nth-child(4),
+    #datatable td:nth-child(4) {
+        width: 180px !important;
+    }
+
+    #datatable th:nth-child(5),
+    #datatable td:nth-child(5) {
+        width: 80px !important;
+    }
+
+   .action-dropdown {
+        display: inline-block;
+        margin: 0 !important;
+    }
+
+    .action-dropdown .dropdown-toggle {
+        color: black !important;
+        background-color: white !important;
+        border: 1px solid #ccc !important;
+        padding: 2px 5px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        min-height: auto !important;
+    }
+
+    .action-dropdown .dropdown-toggle .caret {
+        border-top-color: black !important;
+        margin-left: 3px !important;
+    }
+
+    .action-dropdown .dropdown-menu {
+        min-width: 100px !important;
+        padding: 3px 0 !important;
+    }
+
+    .action-dropdown .dropdown-menu li a {
+        color: black !important;
+        padding: 5px 10px !important;
+        font-size: 12px !important;
+        display: block;
+        white-space: nowrap;
+    }
+
+    .action-dropdown .dropdown-menu li a i {
+        color: black !important;
+        width: 16px !important;
+        margin-right: 3px !important;
+        text-align: center;
+    }
+
+    .action-dropdown .dropdown-menu li a:hover {
+        color: black !important;
+        background-color: #f5f5f5 !important;
+    }
+
+</style>
    <!-- page content -->
    <form id="main" method="post" action="<?php echo base_url() . 'index.php/'; ?>Purchase/add_direct_rfq_records" autocomplete="off" enctype="multipart/form-data">
 
@@ -59,15 +146,16 @@
                          </td>
                          <td><?php echo date('d-M-Y', strtotime($row->rfq_date)); ?></td>
                          <td>
-                           <a title="View customer details" target='blank' href="<?php echo base_url() . 'index.php/Users/edit_supplier/' . $row->supplier_id; ?>">
+                           <a title="View customer details" target='blank' href="<?php echo base_url() . 'index.php/Company/edit_supplier/' . $row->supplier_id; ?>">
                              <?php echo $row->supplier_name; ?>
                            </a>
                          </td>
 
+                         <?php /*
                          <td>
                            <!-- <div class="fa-hover col-md-3 col-sm-4  "><a target='_blank' href="<?php //echo base_url().'index.php/Purchase/print_rfq/'.$row->rfq_id.'/1';
                                                                                                     ?>"><i class="fa fa-print"></i></a>
-              </div> -->
+                          </div> -->
 
                            <a href="<?php echo base_url() . 'index.php/Purchase/edit_rfq/' . $row->rfq_id . '/0'; ?>" title="Edit" style="margin-right:10px;">
                              <span class="glyphicon glyphicon-pencil" aria-hidden="true"></span>
@@ -75,7 +163,33 @@
                            <a href='<?php echo base_url() . 'index.php/Purchase/delete_rfq/' . $row->rfq_id; ?>' title="Delete" class="delete" id="delete">
                              <i class="glyphicon glyphicon-trash"></i>
                            </a>
-                         </td>
+                         </td> */ ?>
+
+                         <td class="action-column">
+                            <div class="dropdown action-dropdown">
+                                <button class="btn btn-default btn-xs dropdown-toggle" type="button"
+                                        data-toggle="dropdown">
+                                    Actions <span class="caret"></span>
+                                </button>
+
+                                <ul class="dropdown-menu dropdown-menu-right">
+
+                                  <li>
+                                      <a 
+                                        href="<?php echo base_url() . 'index.php/Purchase/edit_rfq/' . $row->rfq_id . '/0'; ?>" title="Edit">
+                                          <i class="fa fa-pencil"></i> Edit
+                                      </a>
+                                  </li>
+                              
+                                  <li>
+                                      <a href='<?php echo base_url() . 'index.php/Purchase/delete_rfq/' . $row->rfq_id; ?>' title="Delete" class="delete" id="delete">
+                                          <i class="fa fa-trash"></i> Delete
+                                      </a>
+                                  </li>
+
+                                </ul>
+                            </div>
+                          </td>
                        </tr>
                      <?php endforeach; ?>
                    </tbody>

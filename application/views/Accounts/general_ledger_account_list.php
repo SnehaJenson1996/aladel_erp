@@ -57,7 +57,7 @@
                                     }
                                     else
                                     {
-                                    bootbox.alert("The record is not deleted!");
+                                    bootbox.alert(typeof msg === "string" && msg ? msg : "The record is not deleted!");
                                     }
 
                              },

@@ -1,8 +1,8 @@
 <div class="x_panel">
-    <div class="x_title">
+    <!-- <div class="x_title">
         <h2>Edit Employee Attendance</h2>
         <div class="clearfix"></div>
-    </div>
+    </div> -->
 
     <div class="x_content">
         <form id="main" method="post" action="<?= base_url('index.php/Hr/update_emp_attendance') ?>" autocomplete="off">

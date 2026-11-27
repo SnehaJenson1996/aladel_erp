@@ -11,10 +11,16 @@
                 <?php $i++; ?>
             <?php endforeach; ?>
         </div>
-    <?php } ?>
+    <?php } 
+        else
+            echo "<p class='small'>No Revisions available.</p>";
+    ?>
 </div>
 
-<?php if (!empty($menu_status) && $menu_status == 3): ?>
+<?php $show_draft_estimation = (!empty($menu_status) && $menu_status == 3 && (!empty($enquiry_data['enquiry_status']) ? (int)$enquiry_data['enquiry_status'] < 4 : true)); ?>
+<?php $show_final_estimation = !empty($enquiry_data['enquiry_status']) && ((int)$enquiry_data['enquiry_status'] >= 4); ?>
+
+<?php if ($show_draft_estimation): ?>
 
     <!-- ===================== DRAFT (Status = 3) ===================== -->
 
@@ -36,7 +42,7 @@
 
     <!-- Main Heading Button -->
     <div class="mt-2">
-        <button type="button" class="btn btn-primary btn-sm" id="addMainHeading">
+        <button type="button" class="btn btn-primary btn-sm addMainHeadingBtn">
             + Add Main Heading
         </button>
     </div>
@@ -44,15 +50,15 @@
     <form action="<?= base_url() ?>index.php/CRM/save_estimation" id="estimationForm" method="post">
         <input type="hidden" name="enquiry_id" value="<?= $enquiry_data['enquiry_id'] ?>">
 
-        <div class="form-group d-flex justify-content-end">
+        <!-- <div class="form-group d-flex justify-content-end">
             <input type="button" 
                    class="btn btn-primary m-b-0"
                    name="Restore" id="restore"
                    value="Restore Latest"
                    onclick="restoreProducts();">
-        </div>
+        </div> -->
 
-        <div id="mainMenuContainer"></div>
+        <div id="mainMenuContainer" class="mainMenuContainer"></div>
 
         <div class="row mt-3">
             <div class="col-md-12">
@@ -152,7 +158,7 @@
 <?php endif; ?>
 
 
-<?php if (!empty($enquiry_data['enquiry_status']) && ($enquiry_data['enquiry_status'] >= 4)): ?>    
+<?php if ($show_final_estimation): ?>    
 
     <!-- ===================== FINAL (Status = 4) ===================== -->
 
@@ -167,18 +173,13 @@
 
         <div class="col-sm-4">&nbsp;</div>
 
-        <!-- Dropdown -->
-        <div class="col-sm-2">
-            <select class="select2 form-control" name="Action_estimation" id="Action_estimation">
-                <option value="">--Select Action--</option>
-                <option value="edit">Edit</option>
-                <option value="approve">Approve</option>
-                <option value="reject">Reject</option>
-            </select>
-        </div>
+        <!-- Action buttons moved into the form (Save / Approve / Reject) -->
+        <!-- <div class="col-sm-2">
+            <p class="small text-muted">Actions available below</p>
+        </div> -->
 
         <!-- Print Button -->
-       <?php if (!empty($master['estimation_id'] ?? null)): ?>
+       <!-- <?php if (!empty($master['estimation_id'] ?? null)): ?>
     <div class="text-end mb-3">
         <button type="button"
                 class="btn btn-primary"
@@ -191,22 +192,22 @@
             🖨 Print
         </button>
     </div>
-<?php endif; ?>
+<?php endif; ?> -->
 
 
     </div> <!-- /.form-group row -->
 
-    <form action="<?= base_url()?>index.php/CRM/update_estimation" method="post">
+    <form id="finalEstimationForm" action="<?= base_url()?>index.php/CRM/update_estimation" method="post">
 
         <!-- Add Heading -->
         <div class="mt-2">
-            <button type="button" class="btn btn-primary btn-sm" id="addMainHeading">
+            <button type="button" class="btn btn-primary btn-sm addMainHeadingBtn">
                 + Add Main Heading
             </button>
         </div>
 
-        <div id="mainMenuContainer1">
-            <input type="hidden" name="estimation_id" value="<?= isset($master['estimation_id']) ? $master['estimation_id'] : "" ?>">
+        <div id="mainMenuContainer1" class="mainMenuContainer">
+            <input type="hidden" id="estimation_id" name="estimation_id" value="<?= isset($master['estimation_id']) ? $master['estimation_id'] : "" ?>">
 
             <?php if (isset($estimation)) : $i = 0; ?>
                 <?php foreach ($estimation as $main): ?>
@@ -455,9 +456,20 @@
 
                 </div> <!-- /.row -->
 
-                <!-- Centered Button -->
+                <!-- Centered Action Buttons -->
+                <input type="hidden" id="estimation_id" name="estimation_id" value="<?= isset($master['estimation_id']) ? $master['estimation_id'] : "" ?>">
+                <input type="hidden" name="action_estimation" id="action_estimation" value="">
+
                 <div class="row justify-content-center mt-3">
-                    <button type="submit" class="btn btn-success">Update</button>
+                    <div class="btn-group" role="group" aria-label="Estimation Actions">
+                        <?php if (empty($master['estimation_id'])): ?>
+                            <button type="button" id="saveEstBtn" class="btn btn-primary">Save</button>
+                        <?php else: ?>
+                            <button type="button" id="saveEstBtn" class="btn btn-primary">Update</button>
+                            <button type="button" id="approveEstBtn" class="btn btn-success">Approve</button>
+                            <button type="button" id="rejectEstBtn" class="btn btn-danger">Reject</button>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
             </div> <!-- /.col-md-10 -->
@@ -465,3 +477,90 @@
    
 <?php endif; ?>
 </form>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    var finalForm = document.getElementById('finalEstimationForm');
+    if(!finalForm) return;
+
+    var actionInput = document.getElementById('action_estimation');
+    var saveBtn = document.getElementById('saveEstBtn');
+    var approveBtn = document.getElementById('approveEstBtn');
+    var rejectBtn = document.getElementById('rejectEstBtn');
+
+    var hasExistingEstimation = !!document.getElementById('estimation_id').value;
+
+    if (hasExistingEstimation) {
+        document.querySelectorAll('.estimation_edit').forEach(function(el){
+            el.removeAttribute('readonly');
+            el.disabled = false;
+        });
+
+        document.querySelectorAll('.product-select, .addProductRow, .addSubHeading, .addMainHeadingBtn').forEach(function(el){
+            el.disabled = false;
+        });
+    }
+
+    saveBtn && saveBtn.addEventListener('click', function(){
+        actionInput.value = 'save';
+        finalForm.submit();
+    });
+
+    approveBtn && approveBtn.addEventListener('click', function(){
+        if(!confirm('Are you sure you want to approve this estimation?')) return;
+        var estimationId = document.getElementById('estimation_id').value;
+        if(!estimationId) { alert('Missing estimation id'); return; }
+
+        $.ajax({
+            url: "<?= base_url('index.php/CRM/approve_estimation') ?>",
+            method: 'POST',
+            data: { estimation_id: estimationId },
+            dataType: 'json',
+            success: function(res) {
+                if(res.status === 'success') {
+                    alert(res.message || 'Estimation approved');
+                    if(res.enquiry_id) {
+                       // window.location.href = "<?= base_url('index.php/CRM/view_enquiry/') ?>" + res.enquiry_id + '/edit/3';
+                        window.location.href = "<?= base_url('index.php/Sales/add_quotations?enquiry_id=') ?>" + res.enquiry_id;
+
+                    } else {
+                        location.reload();
+                    }
+                } else {
+                    alert('Failed: ' + (res.message || 'Unknown error'));
+                }
+            },
+            error: function() {
+                alert('Error while approving estimation (AJAX)');
+            }
+        });
+    });
+
+    rejectBtn && rejectBtn.addEventListener('click', function(){
+        if(!confirm('Are you sure you want to reject this estimation?')) return;
+        var estimationId = document.getElementById('estimation_id').value;
+        if(!estimationId) { alert('Missing estimation id'); return; }
+
+        $.ajax({
+            url: "<?= base_url('index.php/CRM/reject_estimation') ?>",
+            method: 'POST',
+            data: { estimation_id: estimationId },
+            dataType: 'json',
+            success: function(res) {
+                if(res.status === 'success') {
+                    alert(res.message || 'Estimation rejected');
+                    if(res.enquiry_id) {
+                        window.location.href = "<?= base_url('index.php/CRM/view_enquiry/') ?>" + res.enquiry_id + '/edit/3';
+                    } else {
+                        location.reload();
+                    }
+                } else {
+                    alert('Failed: ' + (res.message || 'Unknown error'));
+                }
+            },
+            error: function() {
+                alert('Error while rejecting estimation (AJAX)');
+            }
+        });
+    });
+});
+</script>

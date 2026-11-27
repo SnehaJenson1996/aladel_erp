@@ -32,6 +32,14 @@
 								<?php echo $row->narration;?>
 							</td>
 							<td>
+								<a target="_blank"
+   href="<?php echo base_url('index.php/Accounts/edit_credit_note/'.$row->credit_note_id); ?>">
+    <i class="fa fa-pencil" style="font-size:20px"></i> &nbsp;&nbsp;
+</a>
+								<a target="_blank"
+   href="<?php echo base_url('index.php/Accounts/print_credit_note/'.$row->credit_note_id); ?>">
+    <i class="fa fa-print" style="font-size:20px"></i> &nbsp;&nbsp;
+</a>
 							<?php if($row->cancel==0){?>
 							<a href="javascript:confirmcancel('<?php echo $row->voucher_code;?>')" title="Delete" class='delete' id='delete'><i class="fa fa-trash" style="color:red; cursor:pointer;" title="Delete"></i></a>
 							<?php } else echo 'Cancelled'; ?>
@@ -70,7 +78,7 @@ function confirmcancel(voucher_code)
         			 window.location.href="<?php echo $_SERVER['PHP_SELF']?>";   		                    		  
 			}
 		        else {
-			      	alert("Can't Cancel record. Data already exist!!!");
+			      	alert(msg && msg != 0 ? msg : "Can't cancel this record.");
 		       }
 		    },
 		});

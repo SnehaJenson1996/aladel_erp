@@ -6,26 +6,28 @@
             <div class="col-md-6">
                 <label class="control-label col-md-3">Select Order</label>
                 <div class="col-md-9">
-                    <select class="form-control" name="sales_order_del" id="sales_order_del">
-                        <option value="">--Select sales order--</option>
-                        <?php if (!empty($sales_order_list)): ?>
-                            <?php foreach ($sales_order_list as $so):
-                                $so_id = is_array($so) ? $so['so_id'] : $so->so_id;
-                                $so_code = is_array($so) ? $so['so_code'] : $so->so_code;
-                            ?>
-                                <option value="<?= $so_id ?>"><?= htmlspecialchars($so_code) ?></option>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </select>
+                   <select class="form-select form-control-sm select2" name="sales_order_del" id="sales_order_del">
+    <option value="">--Select sales order--</option>
+
+    <?php if (!empty($sales_order_list)): ?>
+        <?php foreach ($sales_order_list as $so): ?>
+            <option value="<?= $so['so_id'] ?>">
+                <?= htmlspecialchars($so['so_code']) ?> - 
+<?= htmlspecialchars($so['customer_name'] ?? '') ?>
+            </option>
+        <?php endforeach; ?>
+    <?php endif; ?>
+
+</select>
                 </div>
             </div>
 
-            <div class="col-md-6">
-                <label class="control-label col-md-3">Delivery Date</label>
-                <div class="col-md-9">
-                    <input type="date" class="form-control" name="dc_date" id="dc_date">
-                </div>
-            </div>
+           <div class="col-md-6">
+    <label class="control-label col-md-3">Delivery Date</label>
+    <div class="col-md-9">
+        <input type="date" class="form-control" name="dc_date" id="dc_date" value="<?= date('Y-m-d') ?>">
+    </div>
+</div>
         </div>
 
         <div class="row mt-3">
@@ -198,4 +200,12 @@
             }
         }
     });
+
+    $(document).ready(function () {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+});
 </script>

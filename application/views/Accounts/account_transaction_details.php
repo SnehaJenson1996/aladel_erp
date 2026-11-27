@@ -28,25 +28,26 @@
                                     <tr>
                                		    <th>Debit Account (Dr)</th> 
 										<th>Credit Account (Cr)</th>  
-										<th>Invoice Code</th>
+										<th>Reference Code</th>
 										<th>Amount</th> 
 
                                     </tr>
                                  </thead>
                                     <tbody id="dr_body">
-				     <?php foreach($res as $row)
-				     {?>
+									<?php 
+									//echo "<pre>";print_r($res);echo "</pre>";
+									foreach($res as $row)
+									{?>
 		                            <tr>
 		                       		    <td><?php if($row->drcr_type=='Dr') echo $row->account_name;?></td> 
-					    	    <td><?php if($row->drcr_type=='Cr') echo $row->account_name;?></td>  
-								<td><?php echo $row->invoice_code; ?></td>
-					    	    <td>
-					    	    	<input type="number" step='any' name="amount[]" id="" value="<?php echo $row->amount;?>" />
-					    	    	<input type="hidden" name="voucher_id[]" id="" value="<?php echo $row->voucher_id;?>" />
-				    	    	    </td> 
-
+										<td><?php if($row->drcr_type=='Cr') echo $row->account_name;?></td>  
+										<td><?php echo $row->voucher_code; ?></td>
+										<td>
+											<input type="number" step='any' name="amount[]" id="" value="<?php echo $row->amount;?>" />
+											<input type="hidden" name="voucher_id[]" id="" value="<?php echo $row->voucher_id;?>" />
+										</td> 
 		                            </tr>
-				     <?php }?>
+				     					<?php }?>
                                     </tbody>
                              </table>
                      </div>

@@ -7,6 +7,65 @@ $user = $this->session->userdata('user_id');
     font-family: "Franklin Gothic Book", "Franklin Gothic Medium", Arial, sans-serif;
     font-size: 13px;
   }
+
+  #datatable th,
+  #datatable td {
+      padding: 5px 8px !important;
+      vertical-align: middle !important;
+      line-height: 1.2 !important;
+  }
+
+  #datatable th:last-child,
+  #datatable td:last-child {
+      width: 12%;
+      text-align: center;
+      white-space: nowrap;
+  }
+
+  .action-dropdown {
+      display: inline-block;
+      margin: 0 !important;
+  }
+
+  .action-dropdown .dropdown-toggle {
+      color: black !important;
+      background-color: white !important;
+      border: 1px solid #ccc !important;
+      padding: 2px 6px !important;
+      font-size: 11px !important;
+      line-height: 1.2 !important;
+      min-height: auto !important;
+  }
+
+  .action-dropdown .dropdown-toggle .caret {
+      border-top-color: black !important;
+      margin-left: 3px !important;
+  }
+
+  .action-dropdown .dropdown-menu {
+      min-width: 150px !important;
+      padding: 3px 0 !important;
+  }
+
+  .action-dropdown .dropdown-menu li a {
+      color: black !important;
+      padding: 5px 10px !important;
+      font-size: 12px !important;
+      display: block;
+      white-space: nowrap;
+  }
+
+  .action-dropdown .dropdown-menu li a i {
+      color: black !important;
+      width: 18px !important;
+      margin-right: 4px !important;
+      text-align: center;
+  }
+
+  .action-dropdown .dropdown-menu li a:hover {
+      color: black !important;
+      background-color: #f5f5f5 !important;
+  }
 </style>
 <div class="row">
   <div class="col-md-12 col-sm-12 ">
@@ -45,6 +104,7 @@ $user = $this->session->userdata('user_id');
                   <th>Sales Order Code</th>
                   <th>Quotation Code</th>
                   <th>Enquiry Code</th>
+                   <th>Customer</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -56,13 +116,48 @@ $user = $this->session->userdata('user_id');
                     <td>
                       <?php echo $dn['delivery_code']; ?>
                     </td>
-                    <td><?php echo date('d-M-Y', strtotime($dn['delivery_date'])); ?>/<?=$dn['enquiry_id']?></td>
+                    <td><?php echo date('d-M-Y', strtotime($dn['delivery_date'])); ?></td>
 
                     <td><?php echo $dn['delivery_mode']; ?></td>
                     <td><?php echo $dn['deliverd_by']; ?></td>
                     <td><?php echo $dn['so_code']; ?></td>
-                    <td><?php echo $dn['enquiry_code']; ?></td>
                     <td><?php echo $dn['quotation_code']; ?></td>
+                    <td><?php echo $dn['enquiry_code']; ?></td>
+                    <td> <?php echo $dn['customer_name']; ?>
+
+                    <td class="action-column">
+                        <div class="dropdown action-dropdown">
+
+                            <button class="btn btn-default btn-xs dropdown-toggle"
+                                    type="button"
+                                    data-toggle="dropdown"
+                                    aria-haspopup="true"
+                                    aria-expanded="false">
+                                Actions <span class="caret"></span>
+                            </button>
+
+                            <ul class="dropdown-menu dropdown-menu-right">
+
+                              <li>
+                                  <a target="_blank"
+                                    href="<?php echo base_url() . 'index.php/Document_controller/print_delivery_challan/' . $dn['del_id'] . '/' . $dn['enquiry_id']; ?>">
+                                      <i class="fa fa-print"></i> Delivery Challan
+                                  </a>
+                              </li>
+
+                              <li>
+                                  <a target="_blank"
+                                    href="<?php echo base_url() . 'index.php/Document_controller/print_commercial_invoice/' . $dn['del_id'] . '/' . $dn['enquiry_id']; ?>">
+                                      <i class="fa fa-file-text-o"></i> Commercial Invoice
+                                  </a>
+                              </li>
+
+                            </ul>
+                        </div>
+                    </td>
+                    
+                    <?php /*
+                    
                     <td>
                       <?php if (has_view_access($user, $page_name)) { ?>
                         <!-- <a target="_blank" 
@@ -81,7 +176,8 @@ $user = $this->session->userdata('user_id');
                           <a class="dropdown-item" href="<?php echo base_url() . 'index.php/Document_controller/print_delivery_challan/' . $dn['del_id'] . '/' . $dn['enquiry_id']; ?>" data-action="sales_return" data-invoice-id="#">Delivery Challan</a>
                           <a class="dropdown-item" href="<?php echo base_url() . 'index.php/Document_controller/print_commercial_invoice/' . $dn['del_id'] . '/' . $dn['enquiry_id']; ?>" data-action="cancel" data-invoice-id="#">Commercial invoice</a>
                         </div>
-                    </td>
+                    </td> */ ?>
+
                   </tr>
                 <?php $i++;
                 } ?>

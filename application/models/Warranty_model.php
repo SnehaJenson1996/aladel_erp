@@ -18,7 +18,7 @@ class Warranty_model extends CI_Model {
 
     public function add_warranty_claim_data(){
         
-        $prefix='AVE/WAR/';
+        $prefix='ADL/WAR/';
 		$this->load->model('Setup_model');
 		$num = $this->Setup_model->get_next_code($prefix,'warranty_code','warranaty_claim_master',9)+1;
 		$digit=sprintf("%1$05d",$num);

@@ -12,7 +12,7 @@ class Hr extends CI_Controller
 	{
 		$is_logged_in = $this->session->userdata('is_logged_in');
 		if (!isset($is_logged_in) || $is_logged_in != true) {
-			echo 'You don\'t have permission to access this page. <a href="../login">Login</a>';
+			redirect('Login');
 
 			die();
 			//$this->load->view('login/login_form');
@@ -978,14 +978,25 @@ public function add_monthly_salary()
         // ======================
         // ATTENDANCE
         // ======================
-        $attendance = $this->Hr_model->get_attendance_details($emp_id, $start_date, $end_date);
+       // ======================
+// ATTENDANCE (Absent / Half Day Only)
+// ======================
+$attendance = $this->Hr_model->get_attendance_details($emp_id, $start_date, $end_date);
 
-        $present_count = isset($attendance->present_count) ? (float)$attendance->present_count : 0;
-        $half_count    = isset($attendance->half_count) ? (float)$attendance->half_count : 0;
+$absent_count = isset($attendance->absent_count) ? (float)$attendance->absent_count : 0;
+$half_count   = isset($attendance->half_count) ? (float)$attendance->half_count : 0;
 
-        $present_days = ($present_count * 1) + ($half_count * 0.5);
-        $leave_days   = max(0, $days_in_month - $present_days);
 
+// Present calculation
+$present_days = $days_in_month - $absent_count - $half_count;
+
+
+// Payable days calculation
+$payable_days = $present_days + ($half_count * 0.5);
+
+
+// Leave/Absent days
+$leave_days = $absent_count;
         // ======================
         // SALARY STRUCTURE
         // ======================
@@ -1010,6 +1021,38 @@ public function add_monthly_salary()
             }
         }
 
+		// ======================
+
+// OVERTIME
+// ======================
+// ======================
+// OVERTIME HOURS
+// ======================
+$overtime_hours = 0;
+
+$overtime_data = $this->Hr_model->get_employee_overtime(
+    $emp_id,
+    $start_date,
+    $end_date
+);
+
+if (!empty($overtime_data)) {
+    $overtime_hours = (float)$overtime_data->overtime_hours;
+}
+
+
+// ======================
+// OVERTIME AMOUNT
+// ======================
+
+// Example calculation
+$hourly_rate = ($basic_salary > 0)
+    ? ($basic_salary / $days_in_month / 8)
+    : 0;
+
+// Change 1.25 according to your company OT rule
+$overtime_amount = $overtime_hours * $hourly_rate * 1.25;
+
         // ======================
         // SALARY CALCULATION (FIXED)
         // ======================
@@ -1017,7 +1060,7 @@ public function add_monthly_salary()
             ? ($basic_salary / $days_in_month)
             : 0;
 
-        if ($present_days <= 0) {
+        if ($payable_days  <= 0) {
 
             // ❌ No attendance → no salary
             $monthly_basic = 0;
@@ -1026,12 +1069,14 @@ public function add_monthly_salary()
 
         } else {
 
-            $monthly_basic = $per_day * $present_days;
+           $monthly_basic = $per_day * $payable_days;
 
-            $gross = $monthly_basic + $total_allowances;
+           $gross = $monthly_basic + $total_allowances + $overtime_amount;
 
             $net   = $gross - $total_deductions;
         }
+
+		
 
         // ======================
         // RESULT
@@ -1040,12 +1085,17 @@ public function add_monthly_salary()
             'employee_id'   => $emp_id,
             'employee_name' => $emp->employee_name,
             'working_days'  => $days_in_month,
-            'present_days'  => $present_days,
-            'leave_days'    => $leave_days,
+           'present_days'  => $present_days,
+'leave_days'    => $leave_days,
+'payable_days'  => $payable_days,
+'absent_days'   => $absent_count,
+ 'half_days'     => $half_count,
             'basic_salary'  => $basic_salary,
+			'earned_basic'  => $monthly_basic,
             'allowances'    => $total_allowances,
             'deductions'    => $total_deductions,
-            'overtime'      => 0,
+           'overtime'     => $overtime_hours,
+'overtime_amt' => $overtime_amount,
             'gross_salary'  => $gross,
             'net_pay'       => $net
         ];
@@ -1092,7 +1142,8 @@ public function add_monthly_salary()
 	function view_emp_monthly_salary_list()
 	{
 		$data['title'] = "Monthly Salary List";
-		$data['from'] = date('M-Y');
+		// $data['from'] = date('M-Y');
+		$data['from'] = date('Y-m-01');
 		// $data['to'] = ('Y-m-t');
 
 
@@ -1523,134 +1574,178 @@ public function add_monthly_salary_data()
     $this->load->model('Hr_model');
 
     // =======================
-    // POST DATA DEBUG
+    // POST DATA
     // =======================
     $employee_ids   = $this->input->post('employee_ids');
     $effective_date = $this->input->post('effective_date');
 
-    log_message('debug', 'EMPLOYEE IDS: ' . print_r($employee_ids, true));
-    log_message('debug', 'EFFECTIVE DATE: ' . $effective_date);
+    $basic_salary = $this->input->post('basic_salary');
+    $allowances   = $this->input->post('allowances');
+    $deductions   = $this->input->post('deductions');
+    $overtime     = $this->input->post('overtime');
+	$overtime_amt = $this->input->post('overtime_amt');
+    $gross_salary = $this->input->post('gross_salary');
+    $net_pay      = $this->input->post('net_pay');
+
 
     if (empty($employee_ids)) {
         $this->session->set_flashdata('error', 'No employees selected');
         redirect('Hr/add_monthly_salary');
     }
 
+
     // =======================
-    // MONTH FIX + DEBUG
+    // MONTH DETAILS
     // =======================
     if (empty($effective_date)) {
         $effective_date = date('Y-m');
     }
 
     $month = date('Y-m', strtotime($effective_date . '-01'));
-    $start_date = $month . '-01';
-    $end_date   = date('Y-m-t', strtotime($start_date));
+
+    $start_date    = $month . '-01';
+    $end_date      = date('Y-m-t', strtotime($start_date));
     $days_in_month = date('t', strtotime($start_date));
 
-    log_message('debug', "MONTH: $month | START: $start_date | END: $end_date | DAYS: $days_in_month");
 
     foreach ($employee_ids as $emp_id)
     {
-        log_message('debug', "PROCESSING EMPLOYEE: $emp_id");
 
         // =======================
-        // EMPLOYEE DATA
+        // EMPLOYEE CHECK
         // =======================
         $emp = $this->Hr_model->get_employee_by_id($emp_id);
 
         if (!$emp) {
-            log_message('error', "Employee not found: $emp_id");
             continue;
         }
 
-        // =======================
-        // ATTENDANCE DEBUG
-        // =======================
-        $attendance = $this->Hr_model->get_attendance_details($emp_id, $start_date, $end_date);
-
-        log_message('debug', 'ATTENDANCE RAW: ' . print_r($attendance, true));
-
-        $present = isset($attendance->present_count) ? (float)$attendance->present_count : 0;
-        $half    = isset($attendance->half_count) ? (float)$attendance->half_count : 0;
-
-        $present_days = ($present * 1) + ($half * 0.5);
-        $leave_days   = max(0, $days_in_month - $present_days);
-
-        log_message('debug', "PRESENT: $present | HALF: $half | TOTAL: $present_days");
 
         // =======================
-        // SALARY STRUCTURE DEBUG
+        // ATTENDANCE
+        // Only Absent / Half Day entered
+        // Other days considered Present
         // =======================
-        $structure = $this->Hr_model->get_salary_structure_by_employee($emp_id);
+        $attendance = $this->Hr_model->get_attendance_details(
+            $emp_id,
+            $start_date,
+            $end_date
+        );
 
-        log_message('debug', 'STRUCTURE: ' . print_r($structure, true));
 
-        $basic_salary = 0;
-        $sid = 0;
+        $absent_days = isset($attendance->absent_count)
+            ? (float)$attendance->absent_count
+            : 0;
 
-        if (!empty($structure)) {
-            $basic_salary = (float)$structure->basic_salary;
-            $sid = $structure->sid;
-        }
+        $half_days = isset($attendance->half_count)
+            ? (float)$attendance->half_count
+            : 0;
 
-        log_message('debug', "BASIC SALARY: $basic_salary | SID: $sid");
 
-        // =======================
-        // STRUCTURE DETAILS
-        // =======================
-        $details = $this->Hr_model->get_salary_structure_details($sid);
+        // Present calculation
+        $present_days = $days_in_month - $absent_days - $half_days;
 
-        log_message('debug', 'STRUCTURE DETAILS: ' . print_r($details, true));
 
-        $total_allowance = 0;
-        $total_deduction = 0;
+        // Payable days
+        $payment_days = $present_days + ($half_days * 0.5);
 
-        foreach ($details as $row) {
-            if ($row->allowance_type == 'A') {
-                $total_allowance += $row->amount;
-            } else {
-                $total_deduction += $row->amount;
-            }
-        }
 
-        log_message('debug', "ALLOWANCE: $total_allowance | DEDUCTION: $total_deduction");
+        // Leave = Absent
+        $leave_days = $absent_days;
+
+
 
         // =======================
-        // SALARY CALCULATION
+        // SALARY VALUES FROM SCREEN
         // =======================
-        $per_day = ($days_in_month > 0) ? ($basic_salary / $days_in_month) : 0;
-        $monthly_basic = $per_day * $present_days;
+        $monthly_basic = isset($basic_salary[$emp_id])
+            ? (float)$basic_salary[$emp_id]
+            : 0;
 
-        $gross = $monthly_basic + $total_allowance;
-        $net   = $gross - $total_deduction;
 
-        log_message('debug', "PER DAY: $per_day | MONTH BASIC: $monthly_basic | GROSS: $gross | NET: $net");
+        $total_allowance = isset($allowances[$emp_id])
+            ? (float)$allowances[$emp_id]
+            : 0;
+
+
+        $total_deduction = isset($deductions[$emp_id])
+            ? (float)$deductions[$emp_id]
+            : 0;
+
+
+      $overtime_hours = isset($overtime[$emp_id])
+    ? (float)$overtime[$emp_id]
+    : 0;
+
+$overtime_amount = isset($overtime_amt[$emp_id])
+    ? (float)$overtime_amt[$emp_id]
+    : 0;
+
+
+
+        $gross = isset($gross_salary[$emp_id])
+            ? (float)$gross_salary[$emp_id]
+            : ($monthly_basic + $total_allowance + $overtime_amt);
+
+
+
+        $net = isset($net_pay[$emp_id])
+            ? (float)$net_pay[$emp_id]
+            : ($gross - $total_deduction);
+
+
 
         // =======================
-        // INSERT DATA
+        // INSERT SALARY
         // =======================
-        $data = [
+        $data = array(
+
             'emp_id'          => $emp_id,
             'salary_month'    => $start_date,
+
             'working_days'    => $days_in_month,
+
+            // Attendance
             'present_days'    => $present_days,
+            'half_days'       => $half_days,
+            'absent_days'     => $absent_days,
+            'payment_days'    => $payment_days,
             'leave_days'      => $leave_days,
-            'basic_salary'    => $basic_salary,
+
+
+            // Salary
+            'basic_salary'    => $monthly_basic,
             'total_allowance' => $total_allowance,
             'total_deduction' => $total_deduction,
-            'overtime'        => 0,
+
+           'overtime'     => $overtime_hours,
+'overtime_amt' => $overtime_amount,
             'gross_salary'    => $gross,
             'net_salary'      => $net,
+
+
             'created_data'    => date('Y-m-d H:i:s')
-        ];
+        );
 
-        log_message('debug', 'FINAL INSERT: ' . print_r($data, true));
 
-        $this->db->insert('employee_monthly_salary', $data);
+        log_message('debug',
+            'SALARY INSERT : '.print_r($data,true)
+        );
+
+
+        $this->db->insert(
+            'employee_monthly_salary',
+            $data
+        );
+
     }
 
-    $this->session->set_flashdata('success', 'Salary generated successfully');
+
+    $this->session->set_flashdata(
+        'success',
+        'Salary generated successfully'
+    );
+
     redirect('Hr/view_emp_monthly_salary_list');
 }
 	///////////////////////////////////////////End advance salary//////////////////////////////////////////

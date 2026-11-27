@@ -495,21 +495,21 @@ function isTechnicianDuplicate(newTechId, newStart, newEnd, excludeRow=null) {
     return duplicate;
 }
 
-$(document).on('change', '.technician_select, .assignment_start, .assignment_end', function () {
-    var row = $(this).closest('tr');
-    checkAvailability(row);
+// $(document).on('change', '.technician_select, .assignment_start, .assignment_end', function () {
+//     var row = $(this).closest('tr');
+//     checkAvailability(row);
 
-    var techId = row.find('.technician_select').val();
-    var start = row.find('.assignment_start').val();
-    var end = row.find('.assignment_end').val();
+//     var techId = row.find('.technician_select').val();
+//     var start = row.find('.assignment_start').val();
+//     var end = row.find('.assignment_end').val();
 
-    if(techId && start && end) {
-        if(isTechnicianDuplicate(techId, start, end, row)) {
-            alert('This technician is already assigned during the selected dates!');
-            // Optionally reset selection
-            row.find('.technician_select').val('');
-        }
-    }
-});
+//     if(techId && start && end) {
+//         if(isTechnicianDuplicate(techId, start, end, row)) {
+//             alert('This technician is already assigned during the selected dates!');
+//             // Optionally reset selection
+//             row.find('.technician_select').val('');
+//         }
+//     }
+// });
 
 </script>

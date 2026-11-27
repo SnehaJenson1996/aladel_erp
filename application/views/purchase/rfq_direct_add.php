@@ -1,4 +1,7 @@
-   <!-- page content -->
+   <?php if ($error = $this->session->flashdata('error')): ?>
+<div class="alert alert-danger"><?= html_escape($error) ?></div>
+<?php endif; ?>
+<!-- page content -->
    <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Purchase/add_direct_rfq_records" autocomplete="off" enctype="multipart/form-data">
 	
         <div class="form-group" role="main">
@@ -82,7 +85,7 @@
                   <div class="row col-md-12 col-sm-12" style="overflow: scroll;">
                     <!-- form color picker -->
                       <div class="x_content">
-                      <table id="datatable-responsive" class="table table-striped table-bordered dt-responsive nowrap" cellspacing="0" width="100%">
+                      <table id="rfq_items_table" class="table table-striped table-bordered nowrap" cellspacing="0" width="100%">
                         <thead>
                             <tr>
                             <th>Product Code</th>
@@ -107,7 +110,7 @@
                                 <td><input class="form-control" type="text" name="brand[]" id="brand0"></td>
                                 <td><input class="form-control" type="text" name="description[]" id="description0"></td>
                                 <td>
-                                    <select class="form-control" name="unit[]" id='unit0'>
+                                    <select class="form-control select2" name="unit[]" id='unit0'>
                                     <option value=''>Select</option>
                                     <?php foreach($active_units as $unit){ ?>
                                         <option value='<?php echo $unit->unit_id ?>'><?php echo $unit->unit_name; ?></option>
@@ -116,8 +119,9 @@
                                 </td>
                                 <td><input class="form-control" type="number" name="quantity[]" id="quantity0"></td>
                                 <td>
+                                    <button type="button" class="btn btn-info itemSearch" title="Search product"><i class="fa fa-search"></i></button>
                                     <button class="addRow"><i class="fa fa-plus"></i></button>
-                                    <button class="deleteRow"><i class="fa fa-search-minus"></i></button>                        
+                                    <button class="deleteRow" title="Delete row"><i class="fa fa-trash"></i></button>                        
                                 </td>
                             </tr>
                         </tbody>
@@ -167,7 +171,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="addItemModalLabel">Add New Product</h5>
-        <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
@@ -182,8 +186,8 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Supplier Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h5 class="modal-title">Supplier Registration</h5>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
       </div>
       <div id="supplier-success-alert" class="alert alert-success m-3" style="display: none;">
         Supplier saved successfully!
@@ -192,7 +196,7 @@
         Loading...
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
       </div>
     </div>
   </div>
@@ -209,6 +213,11 @@
   }
 
   $(document).ready(function () {
+    $('.select2').select2({
+      width: '100%',
+      placeholder: "Select",
+      allowClear: true
+    });
     initializeSelect2($('.item-select2'));
   });
 
@@ -221,7 +230,7 @@
         const newRow = `
             <tr>
                 <td>
-                    <select class="form-control" name="item[]" id="item${rowIndex}" onchange="get_item_by_id(${rowIndex})">
+                    <select class="form-control select2" name="item[]" id="item${rowIndex}" onchange="get_item_by_id(${rowIndex})">
                         <option value="">Select</option>
                         <option value="new">+ Add New Product</option>
                         <?php foreach($active_items as $item){ ?>
@@ -238,12 +247,15 @@
                 </td>
                 <td><input class="form-control" type="number" name="quantity[]" id="quantity${rowIndex}"></td>
                 <td>
+                    <button type="button" class="btn btn-info itemSearch" title="Search product"><i class="fa fa-search"></i></button>
                     <button class="addRow"><i class="fa fa-plus"></i></button>
-                    <button class="deleteRow"><i class="fa fa-search-minus"></i></button>                        
+                    <button class="deleteRow" title="Delete row"><i class="fa fa-trash"></i></button>                        
                 </td>
             </tr>`;
         
-        $('#datatable-responsive tbody').append(newRow);
+        $('#rfq_items_table tbody').append(newRow);
+        $('#item' + rowIndex).select2({ width: '100%', placeholder: 'Select', allowClear: true });
+        $('#unit' + rowIndex).select2({ width: '100%', placeholder: 'Select', allowClear: true });
         //$(`#item${rowIndex}`).select2(); // Reinitialize select2 for the new element
         rowIndex++;
     });
@@ -251,13 +263,21 @@
     // Delete row
     $(document).on('click', '.deleteRow', function(e) {
         e.preventDefault();
-        $(this).closest('tr').remove();
+        const row = $(this).closest('tr');
+        // Keep one row, otherwise there is no way to add a product again
+        if (row.siblings('tr').length === 0) {
+            row.find('input').val('');
+            row.find('select').val('').trigger('change.select2');
+            return;
+        }
+        row.remove();
     });
 });
 
   
 function get_item_by_id(row_no){
         var item_id = $('#item'+row_no).val();
+        if (item_id === 'new') { return; } // the Add New Product popup handles it
         if(item_id != ''){
             $.ajax({
                 url: '<?= base_url("index.php/Item/get_item_by_id") ?>', // update with your controller path
@@ -274,17 +294,13 @@ function get_item_by_id(row_no){
                     $('#quantity'+row_no).prop('required',true);
                     $('#actual_price'+row_no).prop('required',true);
                     $('#quantity'+row_no).prop('required',true);
-                    var nextRow = document.getElementById('addr'+row_no).nextElementSibling;
-                    
-                    if(!nextRow ) 
-                        add_row();
                     
                 }
             });
         }
         else{
-            $('#brand'+row_no).text('');
-            $('#description'+row_no).text('');
+            $('#brand'+row_no).val('');
+            $('#description'+row_no).val('');
             $('#unit'+row_no).val('').change();
             $('#actual_price'+row_no).val('');
             $('#unit'+row_no).prop('required',false);
@@ -294,6 +310,7 @@ function get_item_by_id(row_no){
         }
     }
 
+$(function () {
     $('#branch_id').change(function() {
         var branch_id = $(this).val();
 
@@ -372,6 +389,7 @@ $(document).on('change', 'select[name="item[]"]', function() {
         $(this).val('').trigger('change');
     }
 });
+});
 
 $(document).ready(function() {
     $('#add_supplier_link').on('click', function(e) {
@@ -422,7 +440,14 @@ $(document).ready(function() {
         }
 
         // Validate table rows
-        $('#datatable-responsive tbody tr').each(function(index, row) {
+        const rows = $('#rfq_items_table tbody tr');
+        const hasProduct = rows.find('select[name="item[]"]').toArray()
+            .some(function (s) { return s.value !== '' && s.value !== 'new'; });
+        if (!hasProduct) {
+            valid = false;
+            errorMsg += 'Add at least one product.\n';
+        }
+        (hasProduct ? rows : $()).each(function(index, row) {
             const item = $(row).find('select[name="item[]"]').val();
             const unit = $(row).find('select[name="unit[]"]').val();
             const qty = $(row).find('input[name="quantity[]"]').val();
@@ -459,3 +484,5 @@ $(document).ready(function() {
     });
 });
 </script>
+
+<?php $this->load->view('purchase/rfq_product_lookup'); ?>

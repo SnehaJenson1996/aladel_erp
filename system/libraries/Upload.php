@@ -374,6 +374,8 @@ class CI_Upload {
 	 */
 	public function do_upload($field = 'userfile')
 	{
+
+	
 		// Is $_FILES[$field] set? If not, no reason to continue.
 		if (isset($_FILES[$field]))
 		{
@@ -401,6 +403,8 @@ class CI_Upload {
 			$this->set_error('upload_no_file_selected', 'debug');
 			return FALSE;
 		}
+
+		
 
 		// Is the upload path valid?
 		if ( ! $this->validate_upload_path())
@@ -454,6 +458,7 @@ class CI_Upload {
 		{
 			$this->_file_mime_type($_file);
 		}
+		
 
 		$this->file_type = preg_replace('/^(.+?);.*$/', '\\1', $this->file_type);
 		$this->file_type = strtolower(trim(stripslashes($this->file_type), '"'));

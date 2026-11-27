@@ -6,7 +6,7 @@ class CRM extends CI_Controller
 		parent::__construct();
 
 		if (!$this->session->userdata('is_logged_in')) {
-			redirect('Login/login');
+			redirect('Login');
 		}
 
 		// Prevent browser caching
@@ -25,7 +25,7 @@ class CRM extends CI_Controller
 	{
 		$is_logged_in = $this->session->userdata('is_logged_in');
 		if (!isset($is_logged_in) || $is_logged_in != true) {
-			echo 'You don\'t have permission to access this page. <a href="../login">Login</a>';
+			redirect('Login');
 			die();
 		}
 	}
@@ -517,56 +517,103 @@ exit;
 }
 
 	//Estimation 
-	public function save_estimation()
+	// public function save_estimation()
+	// {
+	// 	$enquiry_id         = $this->input->post('enquiry_id');
+	// 	$sub_total          = $this->input->post('sub_total') ?? 0;
+	// 	$margin_percent     = $this->input->post('margin_percent') ?? 0;
+	// 	$margin_amount      = $this->input->post('margin_amount') ?? 0;
+	// 	$freight_percent    = $this->input->post('freight_percent') ?? 0;
+	// 	$freight_amount     = $this->input->post('freight_amount') ?? 0;
+	// 	$bank_charge        = $this->input->post('bank_charge') ?? 0;
+	// 	$travel_expense     = $this->input->post('travel_expense') ?? 0;
+	// 	$other_expense      = $this->input->post('other_expense') ?? 0;
+	// 	$inspection_cost    = $this->input->post('inspection_cost') ?? 0;
+	// 	$total_cost         = $this->input->post('total_cost') ?? 0;
+
+	// 	// 2️⃣ Generate a temporary estimation code
+	// 	$estimation_code    = "EST-" . date('YmdHis'); // you can change format later
+
+	// 	// 3️⃣ Prepare master data array
+	// 	$masterData = [
+	// 		'estimation_code'     => $estimation_code,
+	// 		'enquiry_id'          => $enquiry_id,
+	// 		'estimation_revision' => 1, // initial revision
+	// 		'estimation_date'     => date('Y-m-d'),
+	// 		'sub_total'           => $sub_total,
+	// 		'margin_percentage'   => $margin_percent,
+	// 		'margin_amount'       => $margin_amount,
+	// 		'freight_percentage'  => $freight_percent,
+	// 		'freight_amount'      => $freight_amount,
+	// 		'bank_charge'         => $bank_charge,
+	// 		'travel_expense'      => $travel_expense,
+	// 		'active'      		  => 1,
+	// 		'other_expense'       => $other_expense,
+	// 		'inspection_cost'     => $inspection_cost,
+	// 		'grand_total'         => $total_cost,
+	// 		'created_on'          => date('Y-m-d H:i:s')
+	// 	];
+
+	// 	$this->db->insert('estimation_master', $masterData);
+	// 	$estimation_id   = $this->db->insert_id();
+	// 	if ($estimation_id) {
+	// 		$status = $this->save_estimation_details($estimation_id);
+	// 		if ($status) {
+	// 			$this->db->where('enquiry_id', $enquiry_id);
+	// 			$this->db->update('enquiry_master', ['enquiry_status' => 4]); //Estimation Completed
+	// 			redirect("CRM/view_enquiry/$enquiry_id/edit");
+	// 		}
+	// 	} else {
+	// 		redirect("CRM/view_enquiry/$enquiry_id/edit");
+	// 	}
+	// }
+public function save_estimation()
 	{
-		$enquiry_id         = $this->input->post('enquiry_id');
-		$sub_total          = $this->input->post('sub_total') ?? 0;
-		$margin_percent     = $this->input->post('margin_percent') ?? 0;
-		$margin_amount      = $this->input->post('margin_amount') ?? 0;
-		$freight_percent    = $this->input->post('freight_percent') ?? 0;
-		$freight_amount     = $this->input->post('freight_amount') ?? 0;
-		$bank_charge        = $this->input->post('bank_charge') ?? 0;
-		$travel_expense     = $this->input->post('travel_expense') ?? 0;
-		$other_expense      = $this->input->post('other_expense') ?? 0;
-		$inspection_cost    = $this->input->post('inspection_cost') ?? 0;
-		$total_cost         = $this->input->post('total_cost') ?? 0;
+		$enquiry_id = $this->input->post('enquiry_id');
+		$this->create_estimation_from_post($enquiry_id);
+	}
 
-		// 2️⃣ Generate a temporary estimation code
-		$estimation_code    = "EST-" . date('YmdHis'); // you can change format later
+	private function create_estimation_from_post($enquiry_id)
+	{
+		$totals = $this->get_estimation_summary_values();
 
-		// 3️⃣ Prepare master data array
+		$estimation_code = "EST-" . date('YmdHis');
+
 		$masterData = [
 			'estimation_code'     => $estimation_code,
 			'enquiry_id'          => $enquiry_id,
-			'estimation_revision' => 1, // initial revision
+			'estimation_revision' => 1,
 			'estimation_date'     => date('Y-m-d'),
-			'sub_total'           => $sub_total,
-			'margin_percentage'   => $margin_percent,
-			'margin_amount'       => $margin_amount,
-			'freight_percentage'  => $freight_percent,
-			'freight_amount'      => $freight_amount,
-			'bank_charge'         => $bank_charge,
-			'travel_expense'      => $travel_expense,
-			'active'      		  => 1,
-			'other_expense'       => $other_expense,
-			'inspection_cost'     => $inspection_cost,
-			'grand_total'         => $total_cost,
+			'sub_total'           => $totals['sub_total'],
+			'margin_percentage'   => $totals['margin_percent'],
+			'margin_amount'       => $totals['margin_amount'],
+			'freight_percentage'  => $totals['freight_percent'],
+			'freight_amount'      => $totals['freight_amount'],
+			'bank_charge'         => $totals['bank_charge'],
+			'travel_expense'      => $totals['travel_expense'],
+			'active'              => 1,
+			'other_expense'       => $totals['other_expense'],
+			'inspection_cost'     => $totals['inspection_cost'],
+			'grand_total'         => $totals['total_cost'],
 			'created_on'          => date('Y-m-d H:i:s')
 		];
 
 		$this->db->insert('estimation_master', $masterData);
-		$estimation_id   = $this->db->insert_id();
+		$estimation_id = $this->db->insert_id();
 		if ($estimation_id) {
 			$status = $this->save_estimation_details($estimation_id);
 			if ($status) {
 				$this->db->where('enquiry_id', $enquiry_id);
-				$this->db->update('enquiry_master', ['enquiry_status' => 4]); //Estimation Completed
-				redirect("CRM/view_enquiry/$enquiry_id/edit");
+				$this->db->update('enquiry_master', ['enquiry_status' => 4]);
+				$this->session->set_flashdata('success', 'Estimation saved successfully.');
+				redirect("CRM/view_enquiry/$enquiry_id/edit/3");
 			}
-		} else {
-			redirect("CRM/view_enquiry/$enquiry_id/edit");
 		}
+
+		$this->session->set_flashdata('error', 'Failed to save estimation.');
+		redirect("CRM/view_enquiry/$enquiry_id/edit/3");
 	}
+
 	private function save_estimation_details($estimation_master_id)
 	{
 		
@@ -759,7 +806,21 @@ exit;
 
 	public function update_estimation()
 	{
+		$action = $this->input->post('action_estimation');
 		$estimation_id = $this->input->post('estimation_id');
+		$enquiry_id = $this->input->post('enquiry_id');
+
+		if ($action === 'approve') {
+			return $this->approve_estimation();
+		}
+
+		if ($action === 'reject') {
+			return $this->reject_estimation();
+		}
+
+		if (empty($estimation_id) && $action === 'save') {
+			return $this->create_estimation_from_post($enquiry_id);
+		}
 
 		// Start transaction
 		$this->db->trans_begin();
@@ -777,7 +838,8 @@ exit;
 					echo "Transaction failed.";
 				} else {
 					$this->db->trans_commit();
-					redirect("CRM/view_enquiry/$enquiry_id");
+					$this->session->set_flashdata('success', 'Estimation updated successfully.');
+					redirect("CRM/view_enquiry/$enquiry_id/edit/3");
 				}
 			} else {
 				$this->db->trans_rollback();
@@ -878,15 +940,30 @@ exit;
 		$estimation_id = $this->input->post('estimation_id');
 
 		if (empty($estimation_id)) {
-			echo json_encode(['status' => 'error', 'message' => 'Missing estimation_id']);
+			$estimation_id = $this->input->post('estimation_id');
+		}
+
+		if (empty($estimation_id)) {
+			$estimation_id = $this->input->post('id');
+		}
+
+		if (empty($estimation_id)) {
+			if ($this->input->is_ajax_request()) {
+				echo json_encode(['status' => 'error', 'message' => 'Missing estimation_id']);
+			} else {
+				redirect('CRM');
+			}
 			return;
 		}
 
-		// Get enquiry_id from estimation
 		$enquiry_id = $this->get_enquiry_id_by_estimation($estimation_id);
 
 		if (empty($enquiry_id)) {
-			echo json_encode(['status' => 'error', 'message' => 'Invalid estimation']);
+			if ($this->input->is_ajax_request()) {
+				echo json_encode(['status' => 'error', 'message' => 'Invalid estimation']);
+			} else {
+				redirect('CRM');
+			}
 			return;
 		}
 
@@ -895,14 +972,12 @@ exit;
 
 		$this->db->trans_start();
 
-		// Update enquiry_master
 		$this->db->where('enquiry_id', $enquiry_id);
 		$this->db->update('enquiry_master', [
 			'enquiry_status' => 5,
 			'updated_on'     => $current_time
 		]);
 
-		// Update estimation_master
 		$this->db->where('estimation_id', $estimation_id);
 		$this->db->update('estimation_master', [
 			'approval'    => 1,
@@ -913,31 +988,102 @@ exit;
 		$this->db->trans_complete();
 
 		if ($this->db->trans_status() === FALSE) {
-			echo json_encode(['status' => 'error', 'message' => 'Database update failed']);
+			if ($this->input->is_ajax_request()) {
+				echo json_encode(['status' => 'error', 'message' => 'Database update failed']);
+			} else {
+				$this->session->set_flashdata('error', 'Database update failed');
+				redirect("CRM/view_enquiry/$enquiry_id/edit/3");
+			}
 		} else {
-			echo json_encode([
-				'status' => 'success',
-				'message' => 'Estimation approved successfully',
-				'enquiry_id' => $enquiry_id  // ✅ important line for redirect
-			]);
+			if ($this->input->is_ajax_request()) {
+				echo json_encode([
+					'status' => 'success',
+					'message' => 'Estimation approved successfully',
+					'enquiry_id' => $enquiry_id
+				]);
+			} else {
+				$this->session->set_flashdata('success', 'Estimation approved successfully');
+				redirect("CRM/view_enquiry/$enquiry_id/edit/3");
+			}
 		}
 	}
 
+	public function reject_estimation()
+	{
+		$estimation_id = $this->input->post('estimation_id');
+		if (empty($estimation_id)) {
+			$estimation_id = $this->input->post('id');
+		}
+
+		if (empty($estimation_id)) {
+			if ($this->input->is_ajax_request()) {
+				echo json_encode(['status' => 'error', 'message' => 'Missing estimation_id']);
+			} else {
+				redirect('CRM');
+			}
+			return;
+		}
+
+		$enquiry_id = $this->get_enquiry_id_by_estimation($estimation_id);
+		if (empty($enquiry_id)) {
+			if ($this->input->is_ajax_request()) {
+				echo json_encode(['status' => 'error', 'message' => 'Invalid estimation']);
+			} else {
+				redirect('CRM');
+			}
+			return;
+		}
+
+		$current_time = date('Y-m-d H:i:s');
+		$this->db->trans_start();
+
+		$this->db->where('enquiry_id', $enquiry_id);
+		$this->db->update('enquiry_master', [
+			'enquiry_status' => 4,
+			'updated_on'     => $current_time
+		]);
+
+		$this->db->where('estimation_id', $estimation_id);
+		$this->db->update('estimation_master', [
+			'approval' => 0,
+			'updated_on' => $current_time
+		]);
+
+		$this->db->trans_complete();
+
+		if ($this->db->trans_status() === FALSE) {
+			if ($this->input->is_ajax_request()) {
+				echo json_encode(['status' => 'error', 'message' => 'Database update failed']);
+			} else {
+				$this->session->set_flashdata('error', 'Database update failed');
+				redirect("CRM/view_enquiry/$enquiry_id/edit/3");
+			}
+		} else {
+			if ($this->input->is_ajax_request()) {
+				echo json_encode(['status' => 'success', 'message' => 'Estimation rejected successfully']);
+			} else {
+				$this->session->set_flashdata('success', 'Estimation rejected successfully');
+				redirect("CRM/view_enquiry/$enquiry_id/edit/3");
+			}
+		}
+	}
 	function list_site_survey()
 	{
 		$user = $this->session->userdata('user_id');
 
 		$user_data = $this->Company_model->get_user_by_id($user);
 		// echo $this->db->last_query();exit();
-		if (!empty($user_data['employee_id'])) {
+		if (!empty($user_data)) {
+			// Technician (has employee_id): only own surveys. Admin/office user (no employee_id): all surveys.
 			$data['title']			= "Enquiry for survey";
-			$data['enquiry_list']   = $this->Crm_model->get_enquiry_for_survey($user_data['employee_id']);
+			$data['enquiry_list']   = $this->Crm_model->get_enquiry_for_survey($user_data['employee_id'] ?? null);
 			//echo $this->db->last_query();exit();
 			$data['main_content']   = 'crm/technicianapp/list_survey_enquiry.php';
 			$this->load->view('includes/template', $data);
 		} else {
 			$data['title']			= 'Access Denied';
 			$data['main_content']	= 'errors/access_control.php';
+			$this->load->view('includes/template', $data);
 		}
 	}
 	public function save_survey_details()
@@ -950,6 +1096,16 @@ exit;
 		$actual_hours     = $this->input->post('actual_hours');
 		$survey_comments  = $this->input->post('survey_comments');
 		$material_details = $this->input->post('material_details');
+		$visit_type       = $this->input->post('visit_type');
+		$payment_status   = $this->input->post('payment_status');
+
+		$allowed_visit_types = ['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project'];
+		$allowed_payment     = ['Collected', 'FOC', 'Pending'];
+		if (!in_array($visit_type, $allowed_visit_types, true) || !in_array($payment_status, $allowed_payment, true)) {
+			$this->session->set_flashdata('error', 'Please select the Type of Visit and Payment Status.');
+			redirect('CRM/list_site_survey');
+			return;
+		}
 
 		$uploadPath = './public/survey_files/';
 		if (!is_dir($uploadPath)) {
@@ -967,6 +1123,8 @@ exit;
 			'actual_hours'     => $actual_hours,
 			'survey_comments'  => $survey_comments,
 			'material_details' => $material_details,
+			'visit_type'       => $visit_type,
+			'payment_status'   => $payment_status,
 			'active'		   => 1
 		];
 
@@ -1158,5 +1316,32 @@ exit;
 		$this->form_validation->set_rules('customer_id', 'Customer', 'required');
 
 		return $this->form_validation->run();
+	}
+
+	private function get_estimation_summary_values()
+	{
+		$sub_total = (float)($this->input->post('sub_total') ?? 0);
+		$margin_percent = (float)($this->input->post('margin_percent') ?? $this->input->post('margin_percentage') ?? 0);
+		$margin_amount = (float)($this->input->post('margin_amount') ?? ($sub_total * $margin_percent / 100));
+		$freight_percent = (float)($this->input->post('freight_percent') ?? $this->input->post('freight_percentage') ?? 0);
+		$freight_amount = (float)($this->input->post('freight_amount') ?? ($sub_total * $freight_percent / 100));
+		$bank_charge = (float)($this->input->post('bank_charge') ?? 0);
+		$travel_expense = (float)($this->input->post('travel_expense') ?? 0);
+		$other_expense = (float)($this->input->post('other_expense') ?? 0);
+		$inspection_cost = (float)($this->input->post('inspection_cost') ?? 0);
+		$total_cost = (float)($this->input->post('total_cost') ?? ($sub_total + $margin_amount + $freight_amount + $bank_charge + $travel_expense + $other_expense + $inspection_cost));
+
+		return [
+			'sub_total' => $sub_total,
+			'margin_percent' => $margin_percent,
+			'margin_amount' => $margin_amount,
+			'freight_percent' => $freight_percent,
+			'freight_amount' => $freight_amount,
+			'bank_charge' => $bank_charge,
+			'travel_expense' => $travel_expense,
+			'other_expense' => $other_expense,
+			'inspection_cost' => $inspection_cost,
+			'total_cost' => $total_cost,
+		];
 	}
 }

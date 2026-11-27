@@ -155,10 +155,18 @@
                           <input type="hidden" class="form-control" name="item_id[]" value="<?php echo $r->item_id; ?>"/>
                       </td>
                       <td><input type="text" class="form-control" name="item_brand[]" value="<?php echo $r->brand_name; ?>"/></td>
-                      <td><input type="text" class="form-control" name="item_description[]" value="<?php echo $r->item_description; ?>"/></td>
+                      <td><input type="text" class="form-control" name="item_description[]" value="<?php echo $r->desc; ?>"/></td>
                       <td><input type="number" class="form-control qty" name="item_quantity[]" id="item_quantity<?php echo $i; ?>" value="<?php echo $r->quantity; ?>"/></td>
-                      <td><select class="form-control" name="item_unit[]" value="<?php echo $r->unit_name; ?>"/></td>
-                      <td><select class="form-control" name="item_packing[]"><option>CTN</option></select></td>
+<td>
+    <select class="form-control" name="item_unit[]">
+        <?php foreach($units as $u) { ?>
+            <option value="<?php echo $u->unit_id; ?>"
+                <?php echo ($r->unit_id == $u->unit_id) ? 'selected' : ''; ?>>
+                <?php echo $u->unit_name; ?>
+            </option>
+        <?php } ?>
+    </select>
+</td>                      <td><select class="form-control" name="item_packing[]"><option>CTN</option></select></td>
                       
                       <td><input type="number" class="form-control unit_price" name="unit_price[]" step='any' id="unit_price<?php echo $i; ?>" value="<?php echo $r->price; ?>"/></td>
                       <td><input type="number" class="form-control dis_per" id="discount_per<?php echo $i; ?>" step='any' name="dis_per[]" value="<?php echo $r->dis_per; ?>"/></td>
@@ -369,21 +377,27 @@ function get_enquiry_info() {
     }
 
     // Function to calculate all rows total
-    function calculateAll() {
-        var grandTotal = 0;
-        $('tbody tr').each(function () {
-            var rowTotal = parseFloat($(this).find('.total_price').val()) || 0;
-            grandTotal += rowTotal;
-        });
+   function calculateAll() {
+    var grandTotal = 0;
 
-        // Apply VAT
-        var vatPer = parseFloat($('#vat_per').val()) || 0;
-        var vatAmount = (grandTotal * vatPer) / 100;
+    $('tbody tr').each(function () {
+        var rowTotal = parseFloat($(this).find('.total_price').val()) || 0;
+        grandTotal += rowTotal;
+    });
 
-        // Calculate grand total
-        var grandTotalWithVAT = grandTotal + vatAmount;
-        $('#grand_total').val(grandTotalWithVAT.toFixed(2));
-    }
+    // Taxable Amount
+    $('#sub_total').val(grandTotal.toFixed(2));
+
+    // VAT
+    var vatPer = parseFloat($('#vat_per').val()) || 0;
+    var vatAmount = (grandTotal * vatPer) / 100;
+
+    $('#vat_amount').val(vatAmount.toFixed(2));
+
+    // Grand Total
+    var grandTotalWithVAT = grandTotal + vatAmount;
+    $('#grand_total').val(grandTotalWithVAT.toFixed(2));
+}
 });
 
 </script>

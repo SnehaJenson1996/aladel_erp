@@ -44,10 +44,10 @@ textarea.form-control-sm {
 </style>
 
 <div class="x_panel">
-    <div class="x_title">
+    <!-- <div class="x_title">
         <h2>Edit Employee Overtime</h2>
         <div class="clearfix"></div>
-    </div>
+    </div> -->
 
     <div class="x_content">
         <form id="main" method="post" 

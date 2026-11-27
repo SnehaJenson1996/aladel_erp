@@ -10,12 +10,12 @@
         <div class="col-sm-5">
           <select class="form-control select2" id="employee_id" name="employee_id" required>
             <option value="">Select</option>
-            <?php foreach ($user_records as $s) { ?>
-              <option <?php if ($this->session->userdata('user_id') == $s->user_id) echo 'selected'; ?>
-                      value="<?php echo $s->user_id; ?>">
-                <?php echo $s->user_name; ?>
-              </option>
-            <?php } ?>
+           <?php foreach ($user_records as $s) { ?>
+    <option <?php if ($this->session->userdata('employee_id') == $s->employee_id) echo 'selected'; ?>
+            value="<?php echo $s->employee_id; ?>">
+        <?php echo $s->user_code . ' - ' . $s->employee_name; ?>
+    </option>
+<?php } ?>
           </select>
         </div>
       </div>

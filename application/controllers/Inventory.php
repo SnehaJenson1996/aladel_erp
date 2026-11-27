@@ -8,7 +8,7 @@ class Inventory extends CI_Controller
         parent::__construct();
 
         if (!$this->session->userdata('is_logged_in')) {
-            redirect('Login/login');
+            redirect('Login');
         }
 
         $this->output->set_header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
@@ -36,6 +36,10 @@ class Inventory extends CI_Controller
     {
         $data['material_requests'] = $this->Project_model->get_pending_material_requests();
         $data['units'] = $this->Project_model->get_all_units();
+        	$this->load->model('Setup_model');
+
+        $data['store_records'] = $this->Setup_model->get_warehouse_list();
+
         $data['selected_mr_id'] = $mr_id;
         $data['title'] = 'Create Material Issue';
         $data['main_content'] = 'inventory/add_material_issue';
@@ -95,7 +99,17 @@ class Inventory extends CI_Controller
 public function get_mr_details_ajax()
 {
     $mr_id = $this->input->post('mr_id');
+        $warehouse_id = $this->input->post('warehouse_id');
     $mr = $this->Project_model->get_mr_by_id($mr_id);
+    // Get branch id from branch name
+$branch = $this->db
+    ->where('branch_name', $mr['branch_name'])
+    ->get('branch_master')
+    ->row();
+
+if($branch){
+    $mr['branch_id'] = $branch->branch_id;
+}
     $items = $this->Project_model->get_mr_items($mr_id);
 
     $result_items = [];
@@ -103,13 +117,20 @@ public function get_mr_details_ajax()
     foreach ($items as $item) {
         $product_id = $item['product_id'];
 
-        // ✅ TOTAL IN only (ignore OUT and RESERVED)
-        $available_qty = (float) ($this->db
-            ->select_sum('quantity')
-            ->where('product_id', $product_id)
-            ->where('stock_type', 'IN')
-            ->get('stock_details')
-            ->row()->quantity ?? 0);
+       $available_qty = (float) ($this->db
+    ->select("
+        SUM(
+            CASE 
+                WHEN stock_type = 'IN' THEN quantity
+                WHEN stock_type = 'OUT' THEN -quantity
+                ELSE 0
+            END
+        ) AS balance_qty
+    ")
+    ->where('product_id', $product_id)
+    ->where('warehouse_id', $warehouse_id)
+    ->get('stock_details')
+    ->row()->balance_qty ?? 0);
 
         // Reserved quantity for this MR
         $reserved_qty = (float) ($this->db
@@ -155,6 +176,8 @@ public function save_material_issue()
         'project_id' => $this->input->post('project_id'),
         'project_code' => $this->input->post('project_code'),
         'customer_name' => $this->input->post('customer_name'),
+         'branch_id' => $this->input->post('branch_id'),
+    'warehouse_id' => $this->input->post('warehouse_id'),
         'branch_name' => $this->input->post('branch_name'),
         'issued_by' => $this->session->userdata('user_id'),
         'issue_date' => date('Y-m-d H:i:s'),
@@ -198,8 +221,14 @@ if (!empty($item_checks)) {
 
             $this->db->insert('material_issue_items', $itemData);
 
-            // Allocate stock
-            $this->Inventory_model->allocate_stock_for_mi($products[$i], $issue_qtys[$i], $this->input->post('mr_id'));
+    // Allocate stock
+$this->Inventory_model->allocate_stock_for_mi(
+    $products[$i],
+    $issue_qtys[$i],
+    $this->input->post('mr_id'),
+    $this->input->post('warehouse_id'),
+    $this->input->post('branch_id')
+);
         }
     }
 

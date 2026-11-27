@@ -1,3 +1,6 @@
+<?php if ($this->session->flashdata('error')): ?>
+<div class="alert alert-danger"><?= html_escape(strip_tags($this->session->flashdata('error'))) ?></div>
+<?php endif; ?>
 <style>
 label,h4 {
   color: black;
@@ -35,7 +38,7 @@ label,h4 {
                     <div class="form-group row">
                         <label class="col-md-3 col-form-label">Supplier/Company Name  <span class="text-danger">*</label></label>
                         <div class="col-md-3">
-                            <input type="text" name="supplier_name" class="form-control" required >
+                            <input type="text" name="supplier_name" class="form-control" required pattern=".*\S.*" title="This field is required" >
                         </div>
 
                         <label class="col-md-2 col-form-label">Supplier Type</label></label>
@@ -60,9 +63,9 @@ label,h4 {
                     </div>
 
                     <div class="form-group row">
-                        <label class="col-md-3 col-form-label">Contact Number</label></label>
+                        <label class="col-md-3 col-form-label">Contact Number <span class="text-danger">*</span></label></label>
                         <div class="col-md-3">
-                            <input type="text" name="supplier_contact" class="form-control">
+                            <input type="text" name="supplier_contact" class="form-control" required pattern=".*\S.*" title="This field is required">
                         </div>
 
                         <label class="col-md-2 col-form-label">TRN No</label></label>
@@ -328,6 +331,18 @@ function remove_contact_row(index) {
 
 // Form validation before submission
 $(document).ready(function () {
+
+ $("#supplier_form").on("keypress", function(e) {
+        if (e.which === 13) {
+            if ($(e.target).is("textarea")) {
+                return true;
+            }
+
+            e.preventDefault();
+            return false;
+        }
+    });
+
 
 // Toggle mandatory fields based on supplier type
 function toggleSupplierValidation() {

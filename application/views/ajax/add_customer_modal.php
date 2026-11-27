@@ -48,7 +48,7 @@
 						<div class="form-group">
 							<label>Contact Number</label>
 							<?= form_error('customer_number', '<small class="text-danger">', '</small>') ?>
-							<input type="text" name="customer_number" class="form-control" pattern="[0-9]+" title="Enter a valid phone number">
+							<input type="text" name="customer_number" class="form-control">
 						</div>
 					</div>
 					<div class="col-md-6">
@@ -100,16 +100,12 @@
 					<div class="col-md-6">
 						<div class="form-group">
 							<label>Location</label>
-							<?= form_error('emirate', '<small class="text-danger">', '</small>') ?>
-							<select name="emirate" class="form-control">
+							<?= form_error('location_id', '<small class="text-danger">', '</small>') ?>
+							<select name="location_id" class="form-control">
 								<option value="">Select</option>
-								<option value="Abu Dhabi">Abu Dhabi</option>
-								<option value="Dubai">Dubai</option>
-								<option value="Sharjah">Sharjah</option>
-								<option value="Ajman">Ajman</option>
-								<option value="Umm Al Quwain">Umm Al Quwain</option>
-								<option value="Ras Al Khaimah">Ras Al Khaimah</option>
-								<option value="Fujairah">Fujairah</option>
+								<?php foreach ($location_list as $location): ?>
+									<option value="<?= $location->location_id ?>"><?= html_escape($location->location_name) ?></option>
+								<?php endforeach; ?>
 							</select>
 						</div>
 					</div>
@@ -158,7 +154,7 @@
     var new_row = `
         <tr id="addr${i}">
             <td><input class="form-control" id="contact_name${i}" name="contact_name[]" type="text" placeholder="Enter Name"></td>
-            <td><input class="form-control" id="contact_number${i}" name="contact_number[]" type="text" placeholder="Enter Contact Number"></td>
+            <td><input class="form-control" id="contact_number${i}" name="contact_phone[]" type="text" placeholder="Enter Contact Number"></td>
             <td><input class="form-control" id="contact_email${i}" name="contact_email[]" type="text" placeholder="Enter Email ID"></td>
             <td><a onclick="delete_row(${i})" title="Delete" class="btn btn-sm bg-blue"><span class="glyphicon glyphicon-trash"></span></a></td>
         </tr>
@@ -297,7 +293,28 @@ document.getElementById('customerForm').addEventListener('submit', function (e) 
 
                     // ✅ Add to dropdown
                     loadCustomerDropdown();
-                }, 2000);
+
+                    // Trigger change event after dropdown is refreshed
+                    if (response.customer_id) {
+                        // alert("Customer saved successfully. Customer ID: " + response.customer_id);
+                   if ($('#inv_debtor0 option[value="' + response.ledger_id + '"]').length == 0) {
+    $('#inv_debtor0').append(
+        $('<option>', {
+            value: response.ledger_id,
+            text: response.ledger_name
+        })
+    );
+}
+
+$('#inv_debtor0')
+    .val(response.ledger_id)
+    .trigger('change');
+                    } else {
+                    $('#customer_trn').val('');
+                    $('#inv_debtor0').val('');
+                    }
+
+                }, 1000);
             } else {
                 alert("Failed to save customer. " + (response.message || ''));
             }

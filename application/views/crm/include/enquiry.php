@@ -129,3 +129,12 @@
                                         <div class="ln_solid"></div>
 
                                     </form>
+                                    <script>
+$(document).ready(function () {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+});
+</script>

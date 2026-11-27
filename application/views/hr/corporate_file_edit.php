@@ -8,7 +8,10 @@
     }
 </style>
 
-<div class="card-body">
+<div class="x_panel">
+
+    <div class="x_content">
+<!-- <div class="card-body"> -->
     <?php foreach ($records as $row) : ?>
         <form id="main" method="post" action="<?php echo base_url() . 'index.php/'; ?>Hr/update_corporate_file" id="addform" autocomplete="off" enctype="multipart/form-data">
             <div class="form-group row">
@@ -93,7 +96,7 @@
 <?php endforeach; ?>
 
 </div>
-
+    </div>
 
 <script>
     $(document).ready(function() {

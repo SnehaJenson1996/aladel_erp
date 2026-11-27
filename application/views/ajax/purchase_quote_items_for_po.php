@@ -1,20 +1,17 @@
-<table id="datatable-responsive" class="table-striped table-bordered dt-responsive nowrap" cellspacing="0" width="100%">
-    <thead>
-        <tr>
-        <th>Product Code</th>
-        <th>Brand</th>
-        <th>Description</th>
-        <th>Quantity</th>
-        <th>Unit</th>
-        <th>Packing</th>
-        <th>Price</th>
-        <!-- <th>Dis(%)</th>
-        <th>Dis</th> 
-        <th>Unit Price</th> -->
-        <th>Total</th>
-        
-        </tr>
-    </thead>
+<div class="mt-4 mb-3">
+    <div class="border p-2">
+        <table class="table table-bordered qtn_productTable mb-0" cellspacing="0" width="100%">
+            <thead>
+                <tr style="background-color:#f8f9fa;">
+                    <th style="width:220px;">Product Code</th>
+                    <th style="width:130px;">Brand</th>
+                    <th style="width:90px;">Quantity</th>
+                    <th style="width:90px;">Unit</th>
+                    <th style="width:90px;">Packing</th>
+                    <th style="width:110px;">Price</th>
+                    <th style="width:110px;">Total</th>
+                </tr>
+            </thead>
     <tbody>
     <?php 
     $i=5000;$up=0;$itot=0;$subtot=0;$ivat=0; foreach($records2 as $r) { ?>
@@ -22,9 +19,10 @@
         <td>
             <input type="text" class="form-control" name="item_model[]" value="<?php echo $r->item_name; ?>"/>
             <input type="hidden" class="form-control" name="item_id[]" value="<?php echo $r->item_id; ?>"/>
+            <br>
+            <textarea id="item_desc_<?php echo $i; ?>" class="form-control item_description_editor" name="item_description[]"><?php echo htmlspecialchars($r->item_description, ENT_QUOTES, 'UTF-8'); ?></textarea>
         </td>
         <td><input type="text" class="form-control" name="item_brand[]" value="<?php echo $r->brand_name; ?>"/></td>
-        <td><input type="text" class="form-control" name="item_description[]" value="<?php echo $r->item_description; ?>"/></td>
         <td><input type="number" class="form-control qty" name="item_quantity[]" id="item_quantity<?php echo $i; ?>" value="<?php echo $r->quantity; ?>"/></td>
         <td>
             <select class="form-control" name="item_unit[]">
@@ -47,5 +45,7 @@
         </tr>
     <?php  $i++; } ?> 
     </tbody>
-</table>
+        </table>
+    </div>
+</div>
                         

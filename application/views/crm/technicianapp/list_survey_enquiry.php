@@ -99,6 +99,27 @@
                         <input type="hidden" name="enquiry_id" id="enquiry_id" value="">
 
                         <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label for="visit_type">Type of Visit <span class="text-danger">*</span></label>
+                                <select name="visit_type" id="visit_type" class="form-control" required>
+                                    <option value="">-- Select Visit Type --</option>
+                                    <?php foreach (['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project'] as $vt): ?>
+                                        <option value="<?= $vt ?>"><?= $vt ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="payment_status">Payment Status <span class="text-danger">*</span></label>
+                                <select name="payment_status" id="payment_status" class="form-control" required>
+                                    <option value="">-- Select Payment Status --</option>
+                                    <option value="Collected">Collected</option>
+                                    <option value="FOC">FOC</option>
+                                    <option value="Pending">Pending</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
                             <div class="col-md-3">
                                 <label>Actual Date</label>
                                 <input type="date" name="actual_date" id="actual_date" class="form-control">
@@ -243,9 +264,23 @@
     }
 }
 
-    // Ajax load enquiry data (existing code)
-    $(document).on("change", "#enquirySelect", function() {
+    // Select2 and the final jQuery copy load after this view, so wait for the page
+    // and bind "change" on the same jQuery instance that Select2 triggers it on.
+    document.addEventListener("DOMContentLoaded", function() {
+        $("#enquirySelect").select2({
+            placeholder: "Search by enquiry code or project name",
+            allowClear: true,
+            width: "100%"
+        }).on("change", loadEnquiryData);
+    });
+
+    // Ajax load enquiry data
+    function loadEnquiryData() {
         let enquiryId = $(this).val();
+
+        // Hide the previous enquiry so its form can't be submitted for another one
+        $("#detailsBlock").hide();
+        $("#enquiry_id").val("");
 
         if (enquiryId) {
             $.ajax({
@@ -256,6 +291,9 @@
                 },
                 dataType: "json",
                 success: function(response) {
+                    // Ignore a late reply for an enquiry no longer selected
+                    if ($("#enquirySelect").val() !== enquiryId) return;
+
                     if (response.success) {
                         $("#project_name").text(response.data.project_name || "--");
                         $("#project_code").text(response.data.project_subject || "--");
@@ -282,7 +320,7 @@
                 }
             });
         }
-    });
+    }
     $(document).ready(function() {
         let attachmentCount = 1; // tracks number of attachments
 

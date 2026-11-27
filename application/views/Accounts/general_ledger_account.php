@@ -1,8 +1,5 @@
 <div class="x_panel">
-  <div class="x_title">
-    <h2>General Ledger <small>Create / Add Account</small></h2>
-    <div class="clearfix"></div>
-  </div>
+ 
 
   <div class="x_content">
     <br />
@@ -10,13 +7,29 @@
           action="<?php echo base_url().'index.php/Accounts/add_general_ledger_records'; ?>" 
           class="form-horizontal form-label-left">
 
+      <!-- Branch -->
+      <div class="form-group row">
+        <label class="control-label col-md-3 col-sm-3 col-xs-12">Branch <span class="required">*</span></label>
+        <div class="col-md-6 col-sm-6 col-xs-12">
+          <select name="branch_id" id="branch_id" class="form-control select2" required>
+            <option value="">Select Branch</option>
+            <?php foreach ($branch_list as $br) { ?>
+              <option value="<?php echo $br->branch_id; ?>"
+                <?php echo (!empty($branch_id) && $branch_id == $br->branch_id) ? 'selected' : ''; ?>>
+                <?php echo $br->branch_name; ?>
+              </option>
+            <?php } ?>
+          </select>
+        </div>
+      </div>
+
       <!-- Account Type -->
       <div class="form-group row">
         <label class="control-label col-md-3 col-sm-3 col-xs-12" for="account_type">
           Account Type <span class="required">*</span>
         </label>
         <div class="col-md-6 col-sm-6 col-xs-12">
-          <select class="form-control" id="account_type" name="account_type" onchange="show_list_div(this.value);">
+          <select class="form-control select2" id="account_type" name="account_type">
             <option value="">Please select account type</option>
             <option value="CUS">Customer / Sundry Debtors</option>
             <option value="SUPP">Vendor / Supplier / Sundry Creditors</option>
@@ -26,24 +39,23 @@
       </div>
 
       <!-- Account Name (Others) -->
-      <div class="form-group row" id="show_other" style="display: none;">
+      <div class="form-group row" id="show_other">
         <label class="control-label col-md-3 col-sm-3 col-xs-12" for="ac_name">
-          Account Name
+          Account Name <span class="required">*</span>
         </label>
         <div class="col-md-6 col-sm-6 col-xs-12">
-          <input type="text" id="ac_name" name="ac_name" placeholder="Account Name"
-                 class="form-control col-md-7 col-xs-12">
+          <input type="text" id="ac_name" name="ac_name" placeholder="Account Name" class="form-control col-md-7 col-xs-12">
         </div>
       </div>
 
       <!-- Select Customer -->
-      <div class="form-group row" id="show_visitor" style="display: none; margin-top: 10px;">
+      <div class="form-group row" id="show_visitor" style="display: none;">
         <label class="control-label col-md-3 col-sm-3 col-xs-12" for="inward_from_cus">
-          Select Customer
+          Select Customer <span class="required">*</span>
         </label>
         <div class="col-md-6 col-sm-6 col-xs-12">
-          <select name="CUS" id="inward_from_cus" class="form-control select2" onchange="check_account_name_exist();">
-            <option value="">Select</option>
+          <select name="CUS" id="inward_from_cus" class="form-control select2">
+            <option value="">Select Customer</option>
             <?php foreach($customer_records as $row) { ?>
               <option value="<?php echo $row->occu_name.','.$row->occupier_id; ?>">
                 <?php echo $row->occu_name; ?>
@@ -53,40 +65,59 @@
         </div>
       </div>
 
-    <!-- Select Vendor / Supplier -->
-    <div class="form-group row" id="show_vendor" style="display: none; margin-top: 10px;">
-      <label class="control-label col-md-3 col-sm-3 col-xs-12" for="inward_from_supp">
-        Select Vendor / Supplier
+      <!-- Select Vendor / Supplier -->
+      <div class="form-group row" id="show_vendor" style="display: none;">
+        <label class="control-label col-md-3 col-sm-3 col-xs-12" for="inward_from_supp">
+          Select Vendor / Supplier <span class="required">*</span>
+        </label>
+        <div class="col-md-6 col-sm-6 col-xs-12">
+          <select name="SUPP" id="inward_from_supp" class="form-control select2">
+            <option value="">Select Vendor</option>
+            <?php foreach($supplier_records as $row) { ?>
+              <option value="<?php echo $row->supp_name.','.$row->supp_id; ?>">
+                <?php echo $row->supp_name; ?>
+              </option>
+            <?php } ?>
+          </select>
+        </div>
+      </div>
+
+    
+   <!-- Account Group -->
+    <div class="form-group row">
+      <label class="control-label col-md-3 col-sm-3 col-xs-12" for="ac_group">
+        Account Group <span class="required">*</span>
       </label>
       <div class="col-md-6 col-sm-6 col-xs-12">
-        <select name="SUPP" id="inward_from_supp" class="form-control select2" onchange="check_account_name_exist();">
-          <option value="">Select</option>
-          <?php foreach($supplier_records as $row) { ?>
-            <option value="<?php echo $row->supp_name.','.$row->supp_id; ?>">
-              <?php echo $row->supp_name; ?>
+        <select name="ac_group" id="ac_group" class="form-control select2">
+          <option value="">Select Group</option>
+          <?php foreach($account_records as $row) { ?>
+            <option value="<?php echo $row->group_no; ?>" 
+                    data-parent="<?php echo $row->parent_group; ?>" 
+                    data-sno="<?php echo $row->sno; ?>">
+              <?php echo $row->group_name; ?>
             </option>
           <?php } ?>
         </select>
       </div>
     </div>
 
-      <!-- Account Group -->
-       <br> <br>
-      <div class="form-group row">
-        <label class="control-label col-md-3 col-sm-3 col-xs-12" for="ac_group">
-          Account Group
-        </label>
-        <div class="col-md-6 col-sm-6 col-xs-12">
-          <select name="ac_group" id="ac_group" class="form-control select2">
-            <option value="">Select</option>
-            <?php foreach($account_records as $row) { ?>
-              <option value="<?php echo $row->group_no; ?>">
-                <?php echo $row->group_name; ?>
-              </option>
-            <?php } ?>
-          </select>
+    <!-- Cost Center Applicable Toggle -->
+    <div class="form-group row">
+      <label class="control-label col-md-3 col-sm-3 col-xs-12">
+        Cost Centers Applicable? <span class="required">*</span>
+      </label>
+      <div class="col-md-6 col-sm-6 col-xs-12">
+        <div class="btn-group" data-toggle="buttons">
+          <label class="btn btn-default active" id="cc_no_lbl">
+            <input type="radio" name="cost_center_applicable" id="cc_no" value="NO" checked required> No
+          </label>
+          <label class="btn btn-default" id="cc_yes_lbl">
+            <input type="radio" name="cost_center_applicable" id="cc_yes" value="YES" required> Yes
+          </label>
         </div>
       </div>
+    </div>
 
       <!-- Opening Balance -->
       <div class="form-group row">
@@ -94,8 +125,7 @@
           Opening Balance
         </label>
         <div class="col-md-6 col-sm-6 col-xs-12">
-          <input type="text" id="opening_bal" name="opening_bal" placeholder="Opening Balance"
-                 class="form-control col-md-7 col-xs-12">
+          <input type="number" step="0.01" id="opening_bal" name="opening_bal" placeholder="0.00" class="form-control col-md-7 col-xs-12">
         </div>
       </div>
 
@@ -105,13 +135,15 @@
           Opening Balance Type
         </label>
         <div class="col-md-6 col-sm-6 col-xs-12">
-          <select id="dr_cr_type" name="dr_cr_type" class="form-control">
+          <select id="dr_cr_type" name="dr_cr_type" class="form-control select2">
             <option value="">Select Dr/Cr Type</option>
             <option value="Cr">Cr</option>
             <option value="Dr">Dr</option>
           </select>
         </div>
       </div>
+
+      
 
       <div class="ln_solid"></div>
 
@@ -128,150 +160,180 @@
     </form>
   </div>
 </div>
-<!-- jQuery (only once, from template or CDN) -->
+
+<!-- Libraries -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<!-- jQuery Validation -->
 <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
-
-<!-- Select2 -->
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script>
+// Flag to prevent AJAX check loops during programmatically triggered resets
+var isResetting = false;
 
-function check_acc_code_exist(post_value, table_name, column_name, input_name)
-{
-	//var ac_code = document.getElementById("ac_code").value;
-	//alert(ac_code);
-	if(post_value!='')
-	{
-		$.ajax({     	 	 	
-	        'type': "POST",
-	 	    'url':"<?php echo base_url()?>index.php/Ajax/check_record_exist",          
-	        'data':{code:post_value, tb_name:table_name, column: column_name},
-	        //'dataType':"json",
-	        'success': function(msg)
-	        { 
-	        	if(msg==1)
-	        	{
-	        	 alert('Account Code already exist');
-	        	 document.getElementById(input_name).value='';
-	        	}
-	       	}
-		});
-	}
-}
-
-function show_list_div(acc_type) {
-
-    $("#show_visitor, #show_vendor, #show_other").hide();
-
-    if (acc_type == 'CUS') {
-        $("#show_visitor").show();
-    } 
-    else if (acc_type == 'SUPP') {
-        $("#show_vendor").show();
-    } 
-    else if (acc_type == 'OTHER') {
-        $("#show_other").show();
-    }
-
-    
-}
-$('#gen_ledger').validate({
-		rules : {
-		  account_type: {
-				required : true,
-		  },
-		  ac_code: {
-				required : true,
-				maxlength: 9,
-		  },
-		  ac_name: {
-			required : true,
-		  },
-		  ac_group: {
-				required : true,
-		  },
-		  opening_bal: {
-				required : true,
-				number : true,
-				
-			},
-		 dr_cr_type: {
-				required : true,
-			},
-		},
-
-		messages : {
-
-			account_type : {
-				required : "Please Select Account type",
-			},
-
-			ac_code : {
-				required : "Please enter Account Code",
-			},
-			 
-			 ac_name: {
-				required : "Please enter Account Name",
-			},
-			
-			ac_group : {
-				required : "Please Select Account Group ",
-			},
-			
-			Opening_bal : {
-				required : "Please enter Opening Balance ",
-			},
-		},
-		highlight : function(element) {
-			var id_attr = "#" + $(element).attr("id") + "1";
-			$(element).closest('.form-group').removeClass('has-success').addClass('has-error');
-			$(id_attr).removeClass('glyphicon glyphicon-ok').addClass('glyphicon glyphicon-remove');
-		},
-		unhighlight : function(element) {
-			var id_attr = "#" + $(element).attr("id") + "1";
-			$(element).closest('.form-group').removeClass('has-error').addClass('has-success');
-			$(id_attr).removeClass('glyphicon glyphicon-remove').addClass('glyphicon glyphicon-ok');
-		},
-		errorElement : 'span',
-		errorClass : 'help-block',
-		errorPlacement : function(error, element) {
-			if (element.length) {
-				error.insertAfter(element);
-			} else {
-				error.insertAfter(element);
-			}
-		}
-});
-	
-	function check_account_name_exist()
-	{
-       var inward_from=document.getElementById('inward_from').value;
-	   inward_from_name=$("#inward_from option:selected").text();
-	  
-       $.ajax
-       ({
-			url: "<?php echo site_url('ajax_validation/check_account_name_exist'); ?>",
-			type: 'POST',
-			dataType: "json",
-			data: {ac_name: inward_from_name},
-			success: function(msg) {
-				//alert(msg);
-				if(msg !=0)
-				{
-					alert("Account Name Already Exits");
-					$('#inward_from').val('');
-				}
-				
-		}
-		});
-	}
 $(document).ready(function () {
-    $('#ac_group').select2({
-        width: '100%'
+// Auto-toggle Cost Center based on Account Group selection
+  $('#ac_group').on('change', function () {
+    var selectedOption = $(this).find('option:selected');
+    var groupNo = parseInt($(this).val());
+    var parentGroup = parseInt(selectedOption.attr('data-parent'));
+    var sno = parseInt(selectedOption.attr('data-sno'));
+
+    // Base Group Nos for Income & Expenses from database
+    // 3: Income, 4: Expense, 9: Direct Exp, 10: Direct Inc, 11: Indirect Exp, 12: Indirect Inc, 13: Purchase, 14: Sales
+    var costCenterParentIDs = [3, 4, 9, 10, 11, 12, 13, 14, 37, 39, 40, 41, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68];
+
+    // Check if group belongs to Income (sno=3) or Expense (sno=4) branch
+    if (sno === 3 || sno === 4 || costCenterParentIDs.includes(groupNo) || costCenterParentIDs.includes(parentGroup)) {
+      setCostCenterToggle('YES');
+    } else {
+      setCostCenterToggle('NO');
+    }
+  });
+
+  function setCostCenterToggle(state) {
+    if (state === 'YES') {
+      $('#cc_yes').prop('checked', true);
+      $('#cc_yes_lbl').addClass('active btn-primary').removeClass('btn-default');
+      $('#cc_no_lbl').removeClass('active btn-primary').addClass('btn-default');
+    } else {
+      $('#cc_no').prop('checked', true);
+      $('#cc_no_lbl').addClass('active btn-primary').removeClass('btn-default');
+      $('#cc_yes_lbl').removeClass('active btn-primary').addClass('btn-default');
+    }
+  }
+    // 1. Initialize Select2
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+
+    // 2. Initialize Form Validation
+    $('#gen_ledger').validate({
+        ignore: [], 
+        rules: {
+            branch_id: { required: true },
+            account_type: { required: true },
+            ac_group: { required: true },
+            opening_bal: { number: true }
+        },
+        messages: {
+            branch_id: "Please Select Branch",
+            account_type: "Please Select Account type",
+            ac_group: "Please Select Account Group"
+        },
+        highlight: function(element) {
+            $(element).closest('.form-group').removeClass('has-success').addClass('has-error');
+        },
+        unhighlight: function(element) {
+            $(element).closest('.form-group').removeClass('has-error').addClass('has-success');
+        },
+        errorElement: 'span',
+        errorClass: 'help-block',
+        errorPlacement: function(error, element) {
+            if (element.hasClass('select2-hidden-accessible')) {
+                error.insertAfter(element.next('.select2-container'));
+            } else {
+                error.insertAfter(element);
+            }
+        }
+    });
+
+    // 3. Bind Account Type Selection
+    $('#account_type').on('change', function () {
+        var acc_type = $(this).val();
+        show_list_div(acc_type);
+    });
+
+    // 4. Bind Dropdown Checks
+    $('#inward_from_cus, #inward_from_supp').on('change', function () {
+        if (isResetting) return; // Prevent AJAX call during dynamic UI reset
+        check_account_name_exist(this);
+    });
+
+    // 5. Bind Manual Text Input Check
+    $('#ac_name').on('blur change', function () {
+        if (isResetting) return;
+        check_account_name_exist(this);
     });
 });
+
+// Dynamic Toggle Function
+function show_list_div(acc_type) {
+    // Enable resetting flag
+    isResetting = true;
+
+    // Hide all dynamic container rows
+    $("#show_visitor, #show_vendor, #show_other").hide();
+
+    // Safely reset values
+    $('#inward_from_cus').val('').trigger('change.select2');
+    $('#inward_from_supp').val('').trigger('change.select2');
+    $('#ac_name').val('');
+
+    // Safely update validation rules
+    if ($("#ac_name").length) {
+        try { $("#ac_name").rules("remove", "required"); } catch(e){}
+    }
+    if ($("#inward_from_cus").length) {
+        try { $("#inward_from_cus").rules("remove", "required"); } catch(e){}
+    }
+    if ($("#inward_from_supp").length) {
+        try { $("#inward_from_supp").rules("remove", "required"); } catch(e){}
+    }
+
+    // Toggle target container row & add required rule
+    if (acc_type === 'CUS') {
+        $("#show_visitor").show();
+        $("#inward_from_cus").rules("add", { 
+            required: true, 
+            messages: { required: "Please select a customer" } 
+        });
+    } else if (acc_type === 'SUPP') {
+        $("#show_vendor").show();
+        $("#inward_from_supp").rules("add", { 
+            required: true, 
+            messages: { required: "Please select a vendor" } 
+        });
+    } else if (acc_type === 'OTHER') {
+        $("#show_other").show();
+        $("#ac_name").rules("add", { 
+            required: true, 
+            messages: { required: "Please enter account name" } 
+        });
+    }
+
+    // Disable resetting flag
+    isResetting = false;
+}
+
+// AJAX Existence Check
+function check_account_name_exist(element) {
+    var rawValue = $(element).val();
+    if (!rawValue) return;
+
+    var accountName = rawValue.includes(',') ? rawValue.split(',')[0].trim() : rawValue.trim();
+    if (accountName === "") return;
+
+    $.ajax({
+        url: "<?php echo site_url('Accounts/check_account_name_exist'); ?>",
+        type: 'POST',
+        dataType: "json",
+        data: { ac_name: accountName },
+        success: function(msg) {
+            if (msg != 0) {
+                alert("Account Name '" + accountName + "' already exists.");
+                
+                isResetting = true;
+                if ($(element).hasClass('select2-hidden-accessible')) {
+                    $(element).val('').trigger('change.select2');
+                } else {
+                    $(element).val('');
+                }
+                isResetting = false;
+            }
+        }
+    });
+}
 </script>

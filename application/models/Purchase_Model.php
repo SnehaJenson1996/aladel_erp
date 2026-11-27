@@ -9,7 +9,7 @@ class Purchase_Model extends CI_Model
 
 		$this->load->model('Setup_model');
 
-		$prifix = 'AVE/RFQ/';
+		$prifix = 'ADL/RFQ/';
 		$num = $this->Setup_model->get_next_code($prifix, 'rfq_code', 'purchase_rfq', 12) + 1;
 		$digit = sprintf("%1$05d", $num);
 		$Code = $prifix . date('y') . '/' . $digit;
@@ -32,7 +32,10 @@ class Purchase_Model extends CI_Model
 		$this->db->insert('purchase_rfq', $data);
 		$insert_id = $this->db->insert_id();
 
-		for ($i = 0; $i < count($_POST['description']); $i++) {
+		for ($i = 0; $i < count($_POST['item']); $i++) {
+			if (empty($_POST['item'][$i])) {
+				continue; // blank row
+			}
 
 			$data = array(
 				'rfq_master_id' => $insert_id,
@@ -82,7 +85,10 @@ class Purchase_Model extends CI_Model
 		$this->db->where('rfq_master_id', $rfq_id);
 		$this->db->delete('purchase_RFQ_transaction');
 
-		for ($i = 0; $i < count($_POST['description']); $i++) {
+		for ($i = 0; $i < count($_POST['item']); $i++) {
+			if (empty($_POST['item'][$i])) {
+				continue; // blank row
+			}
 
 			$data = array(
 				'rfq_master_id' => $rfq_id,
@@ -117,13 +123,33 @@ class Purchase_Model extends CI_Model
 		//    echo $this->db->last_query();exit;
 		return $query->result();
 	}
-	function get_quotation_list()
+// 	function get_quotation_list()
+// {
+//     $query = $this->db->query("
+//         SELECT p.*, s.supplier_name
+//         FROM purchase_quotation_master p
+//         LEFT JOIN supplier_master s 
+//             ON p.supplier_id = s.supplier_id
+//         ORDER BY p.quotation_id DESC
+//     ");
+
+//     return $query->result();
+// }
+
+public function get_quotation_list()
 {
     $query = $this->db->query("
         SELECT p.*, s.supplier_name
         FROM purchase_quotation_master p
-        LEFT JOIN supplier_master s 
+        LEFT JOIN supplier_master s
             ON p.supplier_id = s.supplier_id
+        INNER JOIN (
+            SELECT quotation_code, MAX(revision) AS max_revision
+            FROM purchase_quotation_master
+            GROUP BY quotation_code
+        ) latest
+            ON latest.quotation_code = p.quotation_code
+            AND latest.max_revision = p.revision
         ORDER BY p.quotation_id DESC
     ");
 
@@ -163,7 +189,7 @@ class Purchase_Model extends CI_Model
 	function add_purchase_quotation()
 	{
 
-		$prifix = 'AVE/SQT/';
+		$prifix = 'ADL/SQT/';
 		$this->load->model('Setup_model');
 		$num 	= $this->Setup_model->get_next_code($prifix, 'quotation_code', 'purchase_quotation_master', 12) + 1;
 		$digit	= sprintf("%1$05d", $num);
@@ -203,7 +229,7 @@ if (!empty($_FILES['quote_doc']['name'])) {
 			'quotation_date' 	 => date('Y-m-d', strtotime($this->input->post('quotation_date'))),
 			'revision'			 => 0,
 			'revision_date'		 => date('Y-m-d', strtotime($this->input->post('quotation_date'))),
-			'rfq_master_id' 	 => $this->input->post('rfq_id') ?? 0,
+'rfq_master_id' => $this->input->post('rfq_master_id') ?? 0,
 			'quotation_code' 	 => $code,
 			'branch_id' 		 => $this->input->post('branch_id'),
 			'supplier_id' 		 => $s_id,
@@ -505,7 +531,7 @@ if (!empty($_FILES['quote_doc']['name'])) {
 	}
 	function add_purchase_order()
 	{
-		$prifix = 'AVE/POD/';
+		$prifix = 'ADL/POD/';
 		$this->load->model('Setup_model');
 		$num = $this->Setup_model->get_next_code($prifix, 'po_code', 'purchase_order_master', 12) + 1;
 		$digit = sprintf("%1$04d", $num);
@@ -539,6 +565,8 @@ if (!empty($_FILES['quote_doc']['name'])) {
 			'payment_term' 		=> $this->input->post('payment_terms'),
 			'delivery_term' 	=> $this->input->post('delivery_terms'),
 			'general_term' 		=> $this->input->post('general_terms'),
+			'shipping_term' 	=> $this->input->post('shipping_terms'),
+
 			'po_status' 		=> 0,
 
 			'prepared_by'       => $this->input->post('employee_prepared'),
@@ -607,7 +635,7 @@ if (!empty($_FILES['quote_doc']['name'])) {
 
 	function add_purchase_order_direct()
 	{
-		$prifix = 'AVE/POD/';
+		$prifix = 'ADL/POD/';
 		$this->load->model('Setup_model');
 		$num = $this->Setup_model->get_next_code($prifix, 'po_code', 'purchase_order_master', 12) + 1;
 		$digit = sprintf("%1$04d", $num);
@@ -644,6 +672,7 @@ if (!empty($_FILES['quote_doc']['name'])) {
 			'payment_term' 		=> $this->input->post('payment_terms'),
 			'delivery_term' 	=> $this->input->post('delivery_terms'),
 			'general_term' 		=> $this->input->post('general_terms'),
+			'shipping_term' 	=> $this->input->post('shipping_terms'),
 			'po_status' 		=> 0,
 			'prepared_by'       => $this->input->post('employee_prepared'),
 			'checked_by'        => $this->input->post('employee_checked'),
@@ -765,6 +794,8 @@ if (!empty($_FILES['quote_doc']['name'])) {
 				s.shipping_country, 
 				s.contact_person, 
 				s.contact_person_number,
+				s.supplier_type,
+				s.trn_no,
 				c.currency_abbr,
 				u.user_name AS approved_person_name,
 				qtn.quotation_code,
@@ -778,7 +809,9 @@ if (!empty($_FILES['quote_doc']['name'])) {
 				b.branch_email, 
 				b.branch_contact, 
 				b.branch_manager, 
-				b.branch_name
+				b.branch_name,
+				tr.desc AS product_description,
+				scd.contact_name
 			FROM purchase_order_master po
 			INNER JOIN supplier_master s 
 				ON po.supplier_id = s.supplier_id
@@ -790,11 +823,16 @@ if (!empty($_FILES['quote_doc']['name'])) {
 				ON po.approved_person = u.user_id
 			LEFT JOIN purchase_quotation_master qtn 
 				ON po.qtn_id = qtn.quotation_id
+			LEFT JOIN purchase_order_transaction tr
+				ON po.po_id = tr.po_master_id
+			LEFT JOIN supplier_contact_details AS scd 
+            ON s.supplier_id = scd.supplier_id
 			WHERE po.po_id = $po_id
 		");
 
 		return $query->result();
 	}
+
 
 	function get_po_master_by_id($po_id)
 	{
@@ -803,7 +841,8 @@ if (!empty($_FILES['quote_doc']['name'])) {
 				one.*, 
 				three.user_name, 
 				qtn.quotation_code,
-				b.branch_name
+				b.branch_name,
+				scd.contact_name
 			FROM 
 			(
 				SELECT 
@@ -823,7 +862,10 @@ if (!empty($_FILES['quote_doc']['name'])) {
 					s.shipping_state,
 					s.contact_person,
 					s.contact_person_number,
-					c.currency_abbr
+					s.supplier_type,
+					s.trn_no,
+					c.currency_abbr,
+					tr.desc AS product_description
 				FROM 
 					purchase_order_master po
 				JOIN supplier_master s 
@@ -832,6 +874,8 @@ if (!empty($_FILES['quote_doc']['name'])) {
 					ON po.qtn_id = q.quotation_id
 				LEFT JOIN currency_master c 
 					ON s.currency_id = c.currency_id
+				LEFT JOIN purchase_order_transaction tr
+					ON po.po_id = tr.po_master_id
 				WHERE po.po_id = $po_id
 			) AS one
 			LEFT JOIN users AS three 
@@ -840,9 +884,12 @@ if (!empty($_FILES['quote_doc']['name'])) {
 				ON one.branch_id = b.branch_id
 			LEFT JOIN purchase_quotation_master AS qtn 
 				ON qtn.quotation_id = one.qtn_id
+			LEFT JOIN supplier_contact_details AS scd 
+            ON one.supplier_id = scd.supplier_id
 		");
 		return $query->result();
 	}
+
 
 	function get_po_master_by_id_for_direct($po_id, $po_type = 'direct')
 	{
@@ -923,6 +970,7 @@ public function get_po_tr_by_id($po_id)
 			pm.*, 
 			um.unit_name, 
 			bm.brand_name,
+			tr.`desc` AS po_description,
 			IFNULL(SUM(gt.rec_quantity), 0) AS received_qty
 		FROM purchase_order_transaction tr
 		LEFT JOIN item_master pm 
@@ -997,6 +1045,7 @@ function approve_purchase_order($po_id, $approved_by)
 			'payment_term' 			=> $this->input->post('payment_terms'),
 			'delivery_term' 		=> $this->input->post('delivery_terms'),
 			'general_term' 			=> $this->input->post('general_terms'),
+			'shipping_term' 		=> $this->input->post('shipping_terms'),
 
 			'created_by' 			=> $this->session->userdata('user_id'),
 			'created_date' 			=> date('Y-m-d H:i:s'),
@@ -1037,17 +1086,37 @@ function approve_purchase_order($po_id, $approved_by)
 				$this->db->insert('purchase_documents', $data);
 			}
 		}
-		for ($i = 0; $i < count($_POST['item_id']); $i++) {
+		$item_ids = $this->normalize_post_array('item_id');
+		$item_descriptions = $this->normalize_post_array('item_description');
+		$item_brands = $this->normalize_post_array('item_brand');
+		$item_units = $this->normalize_post_array('item_unit');
+		$item_quantities = $this->normalize_post_array('item_quantity');
+		$unit_prices = $this->normalize_post_array('unit_price');
+		$total_prices = $this->normalize_post_array('total_price');
+		$item_count = max(count($item_ids), count($item_descriptions), count($item_brands), count($item_units), count($item_quantities), count($unit_prices), count($total_prices));
+
+		for ($i = 0; $i < $item_count; $i++) {
+			$item_id = $item_ids[$i] ?? '';
+			$item_description = $item_descriptions[$i] ?? '';
+			$item_brand = $item_brands[$i] ?? '';
+			$item_unit = $item_units[$i] ?? '';
+			$item_quantity = $item_quantities[$i] ?? '';
+			$unit_price = $unit_prices[$i] ?? '';
+			$total_price = $total_prices[$i] ?? '';
+
+			if (empty($item_id) && empty($item_description) && empty($item_brand) && empty($item_unit) && empty($item_quantity) && empty($unit_price) && empty($total_price)) {
+				continue;
+			}
+
 			$data = array(
 				'po_master_id'  => $po_id,
-				'product_id' 	=> $_POST['item_id'][$i],
-				'desc' 			=> $_POST['item_description'][$i],
-				'brand' 		=> $_POST['item_brand'][$i],
-				'unit_id' 		=> $_POST['item_unit'][$i],
-				// 'packing_id' 	=> $_POST['item_packing'][$i],
-				'quantity'  	=> $_POST['item_quantity'][$i],
-				'price'  		=> $_POST['unit_price'][$i],
-				'total'  		=> $_POST['total_price'][$i],
+				'product_id' 	=> $item_id,
+				'desc' 			=> $item_description,
+				'brand' 		=> $item_brand,
+				'unit_id' 		=> $item_unit,
+				'quantity'  	=> $item_quantity,
+				'price'  		=> $unit_price,
+				'total'  		=> $total_price,
 				// 'dis_per'  		=> $_POST['dis_per'][$i],
 				// 'dis_amt'  		=> $_POST['dis_amt'][$i],
 				// 'unit_price'    => $_POST['final_unit_price'][$i]
@@ -1063,20 +1132,198 @@ function approve_purchase_order($po_id, $approved_by)
 		return $query->result();
 	}
 	// GRN and stock entry 
-	function add_grn_records()
+// 	function add_grn_records()
+// 	{
+
+// 		$this->db->trans_begin(); // 🔐 START TRANSACTION
+
+// 		$user_id = $this->session->userdata('user_id');
+// 		$po_id   = $this->input->post('po_id');
+
+// 		/* ================= GRN MASTER ================= */
+// 		$data = array(
+// 			'grn_code'          => $this->input->post('grn_code'),
+// 			'grn_date'          => date('Y-m-d', strtotime($this->input->post('grn_date'))),
+// 			'branch_id'         => $this->input->post('branch_id'),
+// 			'supplier_id'       => $this->input->post('supplier_id'),
+// 			'warehouse_id'      => $this->input->post('warehouse_id'),
+// 			'po_id'             => $po_id,
+// 			'delivery_details'  => $this->input->post('remarks'),
+// 			'sub_total'         => $this->input->post('sub_total'),
+// 			'vat_amt'           => $this->input->post('vat_amount'),
+// 			'vat_percent'       => $this->input->post('vat_per'),
+// 			'discount_percent'  => $this->input->post('discount_per'),
+// 			'discount'          => $this->input->post('discount_amt'),
+// 			'currency'          => $this->input->post('currency'),
+// 			'currency_rate'     => $this->input->post('currancy_value'),
+// 			'other_expence'     => $this->input->post('other_expence'),
+// 			'total_beforevat'   => $this->input->post('total_beforevat'),
+// 			'grand_total'       => $this->input->post('grand_total'),
+// 			'converted_total'   => $this->input->post('converted_total'),
+// 			'created_by'        => $user_id
+// 		);
+
+// 		$this->db->insert('purchase_grn_master', $data);
+// 		$insert_id = $this->db->insert_id();
+
+// 		/* ================= GRN ITEMS & STOCK ================= */
+// 		foreach ($_POST['item_id'] as $i => $product_id) {
+
+// 			// ---- GRN TRANSACTION
+// 			$this->db->insert('purchase_grn_transaction', [
+// 				'grn_master_id' => $insert_id,
+// 				'srn'           => $i + 1,
+// 				'product_id'    => $product_id,
+// 				'ord_quantity'  => $_POST['item_quantity'][$i],
+// 				'rec_quantity'  => $_POST['rec_quantity'][$i],
+// 				'price'         => $_POST['unit_price'][$i],
+// 				'unit'          => $_POST['item_unit'][$i],
+// 				'landing_price' => $_POST['landing_price'][$i],
+// 				'total'         => $_POST['total_price'][$i]
+// 			]);
+
+// 			$rec_qty = (int) $_POST['rec_quantity'][$i];
+
+// 			/* ===== ALLOCATE TO PENDING REQUESTS ===== */
+// 			if ($rec_qty > 0) {
+
+
+// 				$pendingRows = $this->db
+// 					->where('product_id', $product_id)
+// 					->where('pending_quantity >', 0)
+// 					->order_by('reserve_priority', 'ASC')
+// 					->get('stock_details')
+// 					->result();
+// 				foreach ($pendingRows as $row) {
+
+// 					if ($rec_qty <= 0) break;
+
+// 					$pending  = (int) $row->pending_quantity;
+// 					$reserved = (int) $row->reserved_quantity;
+
+// 					if ($rec_qty >= $pending) {
+// 						$new_reserved = $reserved + $pending;
+// 						$new_pending  = 0;
+// 						$rec_qty     -= $pending;
+// 					} else {
+// 						$new_reserved = $reserved + $rec_qty;
+// 						$new_pending  = $pending - $rec_qty;
+// 						$rec_qty      = 0;
+// 					}
+
+// 					$this->db->where('stock_id', $row->stock_id)
+// 						->update('stock_details', [
+// 							'reserved_quantity' => $new_reserved,
+// 							'pending_quantity'  => $new_pending
+// 						]);
+// 				}
+// 			}
+
+// 			/* ===== INSERT REMAINING STOCK ===== */
+// 			for ($s = 0; $s < $rec_qty; $s++) {
+// 				$this->db->insert('stock_details', [
+// 					'trans_id'     => $insert_id,
+// 					'stock_date'   => date('Y-m-d', strtotime($this->input->post('grn_date'))),
+// 					'year'         => date('Y', strtotime($this->input->post('grn_date'))),
+// 					'stock_type'   => 'IN',
+// 					'warehouse_id' => $this->input->post('warehouse_id'),
+// 					'product_id'   => $product_id,
+// 					'unit_id'      => $_POST['item_unit'][$i],
+// 					'quantity'     => 1,
+// 					'price'        => $_POST['unit_price'][$i],
+// 					'remark'       => 'Purchase GRN',
+// 					'created_by'   => $user_id,
+// 					'created_date' => date('Y-m-d H:i:s')
+// 				]);
+// 			}
+// 		}
+
+// 		/* ================= UPDATE PO ================= */
+// 				$status=$this->input->post('po_status');
+// $query=$this->db->query("update purchase_order_master set grn_status=$status where po_id=$po_id;");
+		
+// 		// $this->db->where('po_id', $po_id)
+// 		// 	->update('purchase_order_master', [
+// 		// 		'grn_status' => 1, 
+// 		// 		'grn_id'     => $insert_id
+// 		// 	]);
+
+// 		/* ================= ACCOUNT ENTRY ================= */
+// 		$vid = null;
+// 		$AccountCode = $this->input->post('grn_code');
+// 		$vdate = $this->input->post('date');
+// 		$vtime = date('H:i:s');
+
+// 		foreach ($_POST['inv_debtor'] as $i => $debtor) {
+// 			if ($_POST['inv_dr_amount'][$i] > 0) {
+// 				$this->db->insert('voucher_transaction', [
+// 					'voucher_code' => $AccountCode,
+// 					'voucher_date' => date('Y-m-d H:i:s', strtotime("$vdate $vtime")),
+// 					'voucher_type' => 'G',
+// 					'customer_id'  => $this->input->post('supplier_id'),
+// 					'account_id'   => $debtor,
+// 					'amount'       => $_POST['inv_dr_amount'][$i],
+// 					'drcr_type'    => 'Dr',
+// 					'trans_id'     => $insert_id,
+// 					'trans_type'   => 'G',
+// 					'recordCreatedBy' => $user_id
+// 				]);
+// 				$vid = $this->db->insert_id();
+// 			}
+// 		}
+
+// 		foreach ($_POST['inv_creditor'] as $i => $creditor) {
+// 			if ($_POST['inv_cr_amount'][$i] > 0) {
+// 				$this->db->insert('voucher_transaction', [
+// 					'voucher_code' => $AccountCode,
+// 					'voucher_date' => date('Y-m-d H:i:s', strtotime("$vdate $vtime")),
+// 					'voucher_type' => 'G',
+// 					'customer_id'  => $this->input->post('supplier_id'),
+// 					'account_id'   => $creditor,
+// 					'amount'       => $_POST['inv_cr_amount'][$i],
+// 					'drcr_type'    => 'Cr',
+// 					'trans_id'     => $insert_id,
+// 					'trans_type'   => 'G',
+// 					'recordCreatedBy' => $user_id
+// 				]);
+// 				$vid = $this->db->insert_id();
+// 			}
+// 		}
+
+// 		/* ================= LOGGING ================= */
+// 		if ($insert_id) {
+// 			$ci = get_instance();
+// 			$ci->load->helper('log');
+// 			$page_name = explode('index.php/', $_SERVER['PHP_SELF']);
+// 			add_log_entry($user_id, 1, $page_name[1], 'purchase_grn_master', 'grn_id', $insert_id);
+// 		}
+
+// 		/* ================= COMMIT / ROLLBACK ================= */
+// 		if ($this->db->trans_status() === FALSE) {
+// 			$this->db->trans_rollback();
+// 			return false;
+// 		}
+
+// 		$this->db->trans_commit();
+// 		return $insert_id;
+// 	}
+
+function add_grn_records($grn_type = 'po')
 	{
 
 		$this->db->trans_begin(); // 🔐 START TRANSACTION
 
 		$user_id = $this->session->userdata('user_id');
-		$po_id   = $this->input->post('po_id');
+		$po_id   = $this->input->post('po_id') ?: null;
 
 		/* ================= GRN MASTER ================= */
 		$data = array(
 			'grn_code'          => $this->input->post('grn_code'),
+			'grn_type'          => $grn_type,
 			'grn_date'          => date('Y-m-d', strtotime($this->input->post('grn_date'))),
 			'branch_id'         => $this->input->post('branch_id'),
 			'supplier_id'       => $this->input->post('supplier_id'),
+			'ref_no' => $this->input->post('ref_no'),
 			'warehouse_id'      => $this->input->post('warehouse_id'),
 			'po_id'             => $po_id,
 			'delivery_details'  => $this->input->post('remarks'),
@@ -1088,6 +1335,8 @@ function approve_purchase_order($po_id, $approved_by)
 			'currency'          => $this->input->post('currency'),
 			'currency_rate'     => $this->input->post('currancy_value'),
 			'other_expence'     => $this->input->post('other_expence'),
+			'customs_charge'   => $this->input->post('customs_charge'),
+            'bank_charge'      => $this->input->post('bank_charge'),
 			'total_beforevat'   => $this->input->post('total_beforevat'),
 			'grand_total'       => $this->input->post('grand_total'),
 			'converted_total'   => $this->input->post('converted_total'),
@@ -1154,6 +1403,7 @@ function approve_purchase_order($po_id, $approved_by)
 			for ($s = 0; $s < $rec_qty; $s++) {
 				$this->db->insert('stock_details', [
 					'trans_id'     => $insert_id,
+                     'grn_id'       => $insert_id,
 					'stock_date'   => date('Y-m-d', strtotime($this->input->post('grn_date'))),
 					'year'         => date('Y', strtotime($this->input->post('grn_date'))),
 					'stock_type'   => 'IN',
@@ -1170,15 +1420,12 @@ function approve_purchase_order($po_id, $approved_by)
 		}
 
 		/* ================= UPDATE PO ================= */
-				$status=$this->input->post('po_status');
-$query=$this->db->query("update purchase_order_master set grn_status=$status where po_id=$po_id;");
-		
-		// $this->db->where('po_id', $po_id)
-		// 	->update('purchase_order_master', [
-		// 		'grn_status' => 1, 
-		// 		'grn_id'     => $insert_id
-		// 	]);
-
+		if (!empty($po_id)) {
+			$status = $this->input->post('po_status') ?: 0;
+			$this->db->where('po_id', $po_id)->update('purchase_order_master', [
+				'grn_status' => $status
+			]);
+		}
 		/* ================= ACCOUNT ENTRY ================= */
 		$vid = null;
 		$AccountCode = $this->input->post('grn_code');
@@ -1238,6 +1485,7 @@ $query=$this->db->query("update purchase_order_master set grn_status=$status whe
 		$this->db->trans_commit();
 		return $insert_id;
 	}
+	
 	function add_grn_records_old()
 	{
 		$po_id = $this->input->post('po_id');
@@ -1399,7 +1647,14 @@ $query=$this->db->query("update purchase_order_master set grn_status=$status whe
 	}
 	function get_grn_tr_by_id($grn_id)
 	{
-		$query = $this->db->query("select * from purchase_grn_transaction tr left join item_master pm on tr.product_id = pm.item_id left join unit_master um on pm.item_unit = um.unit_id  where  grn_master_id=$grn_id ");
+		$grn_id = (int) $grn_id;
+		// po_description: description saved on the PO line (GRN has no description column of its own)
+		$query = $this->db->query("select *, 
+			(select pt.`desc` from purchase_grn_master gm 
+				join purchase_order_transaction pt on pt.po_master_id = gm.po_id and pt.product_id = tr.product_id 
+				where gm.grn_id = tr.grn_master_id and pt.`desc` is not null and pt.`desc` <> '' 
+				limit 1) as po_description 
+			from purchase_grn_transaction tr left join item_master pm on tr.product_id = pm.item_id left join unit_master um on pm.item_unit = um.unit_id  where  grn_master_id=$grn_id ");
 		return $query->result();
 	}
 	function delete_grn($grn_id)
@@ -1556,6 +1811,37 @@ $query=$this->db->query("update purchase_order_master set grn_status=$status whe
 			->get()
 			->result();
 	}
+	/**
+	 * Codes of the RFQs, supplier quotes and POs made from a PR.
+	 * They only record the PR as its code in their Reference field.
+	 */
+	public function get_pr_usage($pr_id)
+	{
+		$pr = $this->get_pr_by_id($pr_id);
+		if (!$pr || trim((string) $pr->pr_code) === '') {
+			return array();
+		}
+		$code = trim($pr->pr_code);
+		$used = array();
+
+		$rfqs = $this->db->select('rfq_code')->like('ref', $code)->get('purchase_rfq')->result();
+		foreach ($rfqs as $rfq) {
+			$used[] = $rfq->rfq_code;
+		}
+
+		$quotes = $this->db->select('quotation_id, quotation_code')->like('reference', $code)
+			->get('purchase_quotation_master')->result();
+		foreach ($quotes as $quote) {
+			$used[] = $quote->quotation_code;
+			$orders = $this->db->select('po_code')->where('qtn_id', $quote->quotation_id)
+				->get('purchase_order_master')->result();
+			foreach ($orders as $order) {
+				$used[] = $order->po_code;
+			}
+		}
+		return array_values(array_unique($used));
+	}
+
 	public function get_pr_by_id($pr_id)
 	{
 		return $this->db->get_where('purchase_requests', ['pr_id' => $pr_id])->row();
@@ -1641,4 +1927,844 @@ function get_po_supplier_details($po_id)
 	}
 
 
+	public function get_po_grn_status_summary()
+	{
+		$sql = "
+        SELECT
+            -- PO Status Summary
+            SUM(CASE WHEN po_status = 0 THEN 1 ELSE 0 END) AS po_pending,
+            SUM(CASE WHEN po_status = 1 THEN 1 ELSE 0 END) AS po_active,
+            SUM(CASE WHEN cancelled = 1 THEN 1 ELSE 0 END) AS po_cancelled,
+
+            -- GRN Status Summary
+            SUM(CASE WHEN grn_status = 1 THEN 1 ELSE 0 END) AS grn_completed,
+            SUM(CASE WHEN grn_status = 0 THEN 1 ELSE 0 END) AS grn_partial
+        	FROM purchase_order_master";
+
+		return $this->db->query($sql)->row_array();
+	}
+	function get_quote_summary($firstDay, $lastDay)
+	{
+		$res = $this->db
+			->select('COUNT(*) as total_count, SUM(grand_total) as total_value')
+			->where('created_date >=', $firstDay)
+			->where('created_date <=', $lastDay)
+			->get('purchase_quotation_master')
+			->row();
+
+		// Return as an array for easy access
+		return [
+			'count' => $res->total_count ?? 0,
+			'total_value' => $res->total_value ?? 0
+		];
+	}	
+	function get_po_summary($firstDay, $lastDay)
+	{
+		$res = $this->db
+			->select('COUNT(*) as total_count, SUM(grand_total) as total_value')
+			->where('created_date >=', $firstDay)
+			->where('created_date <=', $lastDay)
+			->get('purchase_order_master')
+			->row();
+
+		// Return as an array for easy access
+		return [
+			'count' => $res->total_count ?? 0,
+			'total_value' => $res->total_value ?? 0
+		];
+	}
+	function get_grn_summary($firstDay, $lastDay)
+	{
+		$res = $this->db
+			->select('COUNT(*) as total_count, SUM(grand_total) as total_value')
+			->where('timestamp >=', $firstDay)
+			->where('timestamp <=', $lastDay)
+			->get('purchase_grn_master')
+			->row();
+
+		// Return as an array for easy access
+		return [
+			'count' => $res->total_count ?? 0,
+			'total_value' => $res->total_value ?? 0
+		];
+	}
+	public function get_last_grn($limit = 10)
+	{
+		$this->db->select('g.grn_id, g.grn_code, g.rev_version, g.grn_date, g.invoice_no, g.po_id, g.grand_total, g.status,
+                       s.supplier_name, s.supplier_code');
+		$this->db->from('purchase_grn_master g');
+		$this->db->join('supplier_master s', 's.supplier_id = g.supplier_id', 'left');
+		$this->db->order_by('g.grn_date', 'DESC');
+		$this->db->limit($limit);
+		$query = $this->db->get();
+		return $query->result_array();
+	}
+	public function get_recent_purchase($limit = 10)
+	{
+		return $this->db
+			->select('g.grn_code, s.supplier_name, g.grn_date, g.grand_total')
+			->from('purchase_grn_master g')
+			->join('supplier_master s', 's.supplier_id = g.supplier_id', 'left')
+			->order_by('g.grn_date', 'DESC')
+			->limit($limit)
+			->get()
+			->result();
+	}
+
+	private function normalize_post_array($key)
+{
+    $data = $this->input->post($key);
+
+    if (!is_array($data)) {
+        return [];
+    }
+
+    return array_values($data);
+}
+
+public function save_purchase_return()
+{
+    $this->db->trans_begin();
+
+    $grn_id      = $this->input->post('grn_id');
+    $warehouse_id = $this->input->post('warehouse_id');
+
+    $master = array(
+        'return_code'  => $this->input->post('return_code'),
+        'return_date'  => date(
+            'Y-m-d',
+            strtotime($this->input->post('return_date'))
+        ),
+        'grn_id'       => $grn_id,
+        'supplier_id'  => $this->input->post('supplier_id'),
+        'warehouse_id' => $warehouse_id,
+        'remarks'      => $this->input->post('remarks'),
+        'created_by'   => $this->session->userdata('user_id')
+    );
+
+    $this->db->insert('purchase_return_master', $master);
+
+    $return_id = $this->db->insert_id();
+
+    $products = $this->input->post('product_id');
+    $qtys     = $this->input->post('return_qty');
+    $reasons  = $this->input->post('reason');
+
+    if (empty($products)) {
+        $this->db->trans_rollback();
+        return false;
+    }
+
+    foreach ($products as $i => $product_id)
+    {
+        $qty = isset($qtys[$i]) ? (float)$qtys[$i] : 0;
+
+        if ($qty <= 0) {
+            continue;
+        }
+
+        // Check how much is still allowed to return
+        $balance = $this->get_balance_qty(
+            $grn_id,
+            $product_id
+        );
+
+        if ($qty > $balance)
+        {
+            $this->db->trans_rollback();
+            return false;
+        }
+
+        // Get GRN purchase price
+        $price = $this->get_grn_price(
+            $grn_id,
+            $product_id
+        );
+
+        // -----------------------------------------
+        // SAVE PURCHASE RETURN DETAIL
+        // -----------------------------------------
+        $detail = array(
+            'return_id'  => $return_id,
+            'grn_id'     => $grn_id,
+            'product_id' => $product_id,
+            'qty'        => $qty,
+            'price'      => $price,
+            'total'      => $qty * $price,
+            'reason'     => isset($reasons[$i])
+                ? $reasons[$i]
+                : ''
+        );
+
+        $this->db->insert(
+            'purchase_return_transaction',
+            $detail
+        );
+
+        // -----------------------------------------
+        // GET ITEM STOCK DETAILS
+        // -----------------------------------------
+        $stock = $this->db
+            ->where('product_id', $product_id)
+            ->where('warehouse_id', $warehouse_id)
+            ->where('stock_type', 'IN')
+            ->order_by('stock_id', 'DESC')
+            ->get('stock_details')
+            ->row();
+
+        // -----------------------------------------
+        // CREATE STOCK OUT FOR PURCHASE RETURN
+        // -----------------------------------------
+        $out = array(
+            'trans_id'     => $return_id,
+            'grn_id'       => $grn_id,
+            'stock_date'   => date('Y-m-d'),
+            'year'         => date('Y'),
+            'stock_type'   => 'OUT',
+            'warehouse_id' => $warehouse_id,
+            'product_id'   => $product_id,
+
+            'unit_id' => !empty($stock)
+                ? $stock->unit_id
+                : null,
+
+            'quantity' => $qty,
+
+            'price' => $price,
+
+            'stock_value' => $qty * $price,
+
+            'storage_location' => !empty($stock)
+                ? $stock->storage_location
+                : '',
+
+            'inv_type' => !empty($stock)
+                ? $stock->inv_type
+                : '',
+
+            'remark' => 'Purchase Return',
+
+            'created_by' => $this->session->userdata(
+                'user_id'
+            ),
+
+            'created_date' => date('Y-m-d H:i:s'),
+
+            'status' => 0
+        );
+
+        $this->db->insert(
+            'stock_details',
+            $out
+        );
+    }
+
+    if ($this->db->trans_status() === FALSE)
+    {
+        $this->db->trans_rollback();
+        return false;
+    }
+
+    $this->db->trans_commit();
+
+    return $return_id;
+}
+
+public function get_balance_qty($grn_id,$product_id)
+{
+
+    $received=$this->db
+
+    ->select_sum('rec_quantity')
+
+    ->where('grn_master_id',$grn_id)
+
+    ->where('product_id',$product_id)
+
+    ->get('purchase_grn_transaction')
+
+    ->row()
+
+    ->rec_quantity;
+
+    $returned=$this->db
+
+    ->select_sum('qty')
+
+    ->where('grn_id',$grn_id)
+
+    ->where('product_id',$product_id)
+
+    ->get('purchase_return_transaction')
+
+    ->row()
+
+    ->qty;
+
+    return ($received-$returned);
+
+}
+public function get_grn_price($grn_id,$product_id)
+{
+
+    $row=$this->db
+
+    ->where('grn_master_id',$grn_id)
+
+    ->where('product_id',$product_id)
+
+    ->get('purchase_grn_transaction')
+
+    ->row();
+
+    if($row)
+
+        return $row->price;
+
+    return 0;
+
+}
+public function get_purchase_return_list()
+{
+    return $this->db->select('prm.*,s.supplier_name, gm.grn_code')
+    ->from('purchase_return_master prm')
+    ->join('supplier_master s','s.supplier_id=prm.supplier_id')
+    ->join('purchase_grn_master gm','gm.grn_id=prm.grn_id')
+    ->order_by('prm.return_id','DESC')
+    ->get()
+    ->result();
+}
+
+public function get_return_master($id)
+{
+return $this->db
+->select('
+prm.*,
+gm.grn_code,
+gm.branch_id,
+s.supplier_name,
+s.billing_address,
+s.contact_number
+')
+->from('purchase_return_master prm')
+->join('purchase_grn_master gm','gm.grn_id=prm.grn_id')
+->join('supplier_master s','s.supplier_id=prm.supplier_id')
+->where('prm.return_id',$id)
+->get()
+->row();
+}
+public function get_return_items($id)
+{
+
+return $this->db->select('prt.*,p.item_model,p.item_name')
+->from('purchase_return_transaction prt')
+->join('item_master p','p.item_id=prt.product_id')
+->where('return_id',$id)
+->get()
+->result();
+}
+
+public function delete_purchase_return($return_id)
+{
+    $this->db->trans_begin();
+
+    // Delete only stock OUT entries created by Purchase Return
+    $this->db->where('trans_id', $return_id);
+    $this->db->where('stock_type', 'OUT');
+    $this->db->where('remark', 'Purchase Return');
+    $this->db->delete('stock_details');
+
+    // Delete purchase return items
+    $this->db->where('return_id', $return_id);
+    $this->db->delete('purchase_return_transaction');
+
+    // Delete purchase return master
+    $this->db->where('return_id', $return_id);
+    $this->db->delete('purchase_return_master');
+
+    if ($this->db->trans_status() === FALSE)
+    {
+        $this->db->trans_rollback();
+        return false;
+    }
+
+    $this->db->trans_commit();
+
+    return true;
+}
+
+
+public function update_grn_records($grn_id)
+{
+    $this->db->trans_begin();
+
+    $user_id = $this->session->userdata('user_id');
+
+    /* ================= GET EXISTING GRN ================= */
+
+    $old_grn = $this->get_grn_master_by_id($grn_id);
+
+    if (empty($old_grn)) {
+        $this->db->trans_rollback();
+        return false;
+    }
+
+    $old_grn = $old_grn[0];
+
+    $old_po_id = $old_grn->po_id;
+
+
+    /* ================= NEW VALUES ================= */
+
+    $po_id = $this->input->post('po_id') ?: null;
+
+
+    /* ================= GRN MASTER ================= */
+
+    $data = array(
+        'grn_date'         => date(
+            'Y-m-d',
+            strtotime($this->input->post('grn_date'))
+        ),
+
+        'branch_id'        => $this->input->post('branch_id'),
+
+        'supplier_id'      => $this->input->post('supplier_id'),
+
+        'ref_no'           => $this->input->post('ref_no'),
+
+        'warehouse_id'     => $this->input->post('warehouse_id'),
+
+        'po_id'            => $po_id,
+
+        'delivery_details' => $this->input->post('remarks'),
+
+        'sub_total'        => $this->input->post('sub_total'),
+
+        'vat_amt'          => $this->input->post('vat_amount'),
+
+        'vat_percent'      => $this->input->post('vat_per'),
+
+        'discount_percent' => $this->input->post('discount_percent'),
+
+        'discount'         => $this->input->post('discount'),
+
+        'currency'         => $this->input->post('currency'),
+
+        'currency_rate'    => $this->input->post('currancy_value'),
+
+        'other_expence'    => $this->input->post('other_expence'),
+
+        'customs_charge'  => $this->input->post('customs_charge'),
+
+        'bank_charge'     => $this->input->post('bank_charge'),
+
+        'total_beforevat' => $this->input->post('total_beforevat'),
+
+        'grand_total'     => $this->input->post('grand_total'),
+
+        'converted_total' => $this->input->post('converted_total'),
+
+		'remark'         => $this->input->post('remark')
+    );
+
+
+    $this->db
+        ->where('grn_id', $grn_id)
+        ->update('purchase_grn_master', $data);
+
+
+    /* =====================================================
+       DELETE OLD GRN TRANSACTIONS
+       ===================================================== */
+
+    $this->db
+        ->where('grn_master_id', $grn_id)
+        ->delete('purchase_grn_transaction');
+
+
+    /* =====================================================
+       DELETE OLD STOCK CREATED BY THIS GRN
+       ===================================================== */
+
+    $this->db
+        ->where('grn_id', $grn_id)
+        ->delete('stock_details');
+
+
+    /* =====================================================
+       GRN ITEMS & STOCK
+       ===================================================== */
+
+    if (!empty($_POST['item_id'])) {
+
+        foreach ($_POST['item_id'] as $i => $product_id) {
+
+            $ord_quantity = isset($_POST['item_quantity'][$i])
+                ? $_POST['item_quantity'][$i]
+                : 0;
+
+            $rec_quantity = isset($_POST['rec_quantity'][$i])
+                ? $_POST['rec_quantity'][$i]
+                : 0;
+
+            $price = isset($_POST['unit_price'][$i])
+                ? $_POST['unit_price'][$i]
+                : 0;
+
+            $unit = isset($_POST['item_unit'][$i])
+                ? $_POST['item_unit'][$i]
+                : 0;
+
+            $landing_price = isset($_POST['landing_price'][$i])
+                ? $_POST['landing_price'][$i]
+                : 0;
+
+            $total = isset($_POST['total_price'][$i])
+                ? $_POST['total_price'][$i]
+                : 0;
+
+
+            /* ================= GRN TRANSACTION ================= */
+
+            $this->db->insert(
+                'purchase_grn_transaction',
+                array(
+                    'grn_master_id' => $grn_id,
+
+                    'srn'           => $i + 1,
+
+                    'product_id'    => $product_id,
+
+                    'ord_quantity'  => $ord_quantity,
+
+                    'rec_quantity'  => $rec_quantity,
+
+                    'price'         => $price,
+
+                    'unit'          => $unit,
+
+                    'landing_price' => $landing_price,
+
+                    'total'         => $total
+                )
+            );
+
+
+            /* ================= STOCK ================= */
+
+            $remaining_qty = (int)$rec_quantity;
+
+
+            /* ===== ALLOCATE TO PENDING REQUESTS ===== */
+
+            if ($remaining_qty > 0) {
+
+                $pendingRows = $this->db
+                    ->where('product_id', $product_id)
+                    ->where('pending_quantity >', 0)
+                    ->order_by('reserve_priority', 'ASC')
+                    ->get('stock_details')
+                    ->result();
+
+
+                foreach ($pendingRows as $row) {
+
+                    if ($remaining_qty <= 0) {
+                        break;
+                    }
+
+                    $pending  = (int)$row->pending_quantity;
+
+                    $reserved = (int)$row->reserved_quantity;
+
+
+                    if ($remaining_qty >= $pending) {
+
+                        $new_reserved = $reserved + $pending;
+
+                        $new_pending = 0;
+
+                        $remaining_qty -= $pending;
+
+                    } else {
+
+                        $new_reserved = $reserved + $remaining_qty;
+
+                        $new_pending = $pending - $remaining_qty;
+
+                        $remaining_qty = 0;
+                    }
+
+
+                    $this->db
+                        ->where('stock_id', $row->stock_id)
+                        ->update(
+                            'stock_details',
+                            array(
+                                'reserved_quantity' => $new_reserved,
+                                'pending_quantity'  => $new_pending
+                            )
+                        );
+                }
+            }
+
+
+            /* ===== INSERT REMAINING STOCK ===== */
+
+            for ($s = 0; $s < $remaining_qty; $s++) {
+
+                $this->db->insert(
+                    'stock_details',
+                    array(
+                        'trans_id'     => $grn_id,
+
+                        'grn_id'       => $grn_id,
+
+                        'stock_date'   => date(
+                            'Y-m-d',
+                            strtotime(
+                                $this->input->post('grn_date')
+                            )
+                        ),
+
+                        'year'         => date(
+                            'Y',
+                            strtotime(
+                                $this->input->post('grn_date')
+                            )
+                        ),
+
+                        'stock_type'   => 'IN',
+
+                        'warehouse_id' => $this->input->post(
+                            'warehouse_id'
+                        ),
+
+                        'product_id'   => $product_id,
+
+                        'unit_id'      => $unit,
+
+                        'quantity'     => 1,
+
+                        'price'        => $price,
+
+                        'remark'       => 'Purchase GRN',
+
+                        'created_by'   => $user_id,
+
+                        'created_date' => date(
+                            'Y-m-d H:i:s'
+                        )
+                    )
+                );
+            }
+        }
+    }
+
+
+    /* =====================================================
+       UPDATE OLD PO
+       ===================================================== */
+
+    if (!empty($old_po_id)) {
+
+        // Reset old PO status if GRN PO was changed
+        if ($old_po_id != $po_id) {
+
+            $this->db
+                ->where('po_id', $old_po_id)
+                ->update(
+                    'purchase_order_master',
+                    array(
+                        'grn_status' => 0
+                    )
+                );
+        }
+    }
+
+
+    /* =====================================================
+       UPDATE NEW PO
+       ===================================================== */
+
+    if (!empty($po_id)) {
+
+        $status = $this->input->post('po_status') ?: 0;
+
+        $this->db
+            ->where('po_id', $po_id)
+            ->update(
+                'purchase_order_master',
+                array(
+                    'grn_status' => $status
+                )
+            );
+    }
+
+
+    /* =====================================================
+       DELETE OLD ACCOUNT ENTRIES
+       ===================================================== */
+
+    $this->db
+        ->where('trans_id', $grn_id)
+        ->where('trans_type', 'G')
+        ->delete('voucher_transaction');
+
+
+    /* =====================================================
+       ACCOUNT ENTRY
+       ===================================================== */
+
+    $AccountCode = $this->input->post('grn_code');
+
+    /*
+     * Your Add function uses:
+     *
+     * $this->input->post('date')
+     *
+     * But your GRN form has:
+     *
+     * grn_date
+     *
+     * Therefore use grn_date here.
+     */
+
+    $vdate = $this->input->post('grn_date');
+
+    $vtime = date('H:i:s');
+
+
+    /* ================= DEBIT ================= */
+
+    if (!empty($_POST['inv_debtor'])) {
+
+        foreach ($_POST['inv_debtor'] as $i => $debtor) {
+
+            if (
+                isset($_POST['inv_dr_amount'][$i]) &&
+                $_POST['inv_dr_amount'][$i] > 0
+            ) {
+
+                $this->db->insert(
+                    'voucher_transaction',
+                    array(
+                        'voucher_code' => $AccountCode,
+
+                        'voucher_date' => date(
+                            'Y-m-d H:i:s',
+                            strtotime("$vdate $vtime")
+                        ),
+
+                        'voucher_type' => 'G',
+
+                        'customer_id'  =>
+                            $this->input->post('supplier_id'),
+
+                        'account_id'   => $debtor,
+
+                        'amount'       =>
+                            $_POST['inv_dr_amount'][$i],
+
+                        'drcr_type'    => 'Dr',
+
+                        'trans_id'     => $grn_id,
+
+                        'trans_type'   => 'G',
+
+                        'recordCreatedBy' => $user_id
+                    )
+                );
+            }
+        }
+    }
+
+
+    /* ================= CREDIT ================= */
+
+    if (!empty($_POST['inv_creditor'])) {
+
+        foreach ($_POST['inv_creditor'] as $i => $creditor) {
+
+            if (
+                isset($_POST['inv_cr_amount'][$i]) &&
+                $_POST['inv_cr_amount'][$i] > 0
+            ) {
+
+                $this->db->insert(
+                    'voucher_transaction',
+                    array(
+                        'voucher_code' => $AccountCode,
+
+                        'voucher_date' => date(
+                            'Y-m-d H:i:s',
+                            strtotime("$vdate $vtime")
+                        ),
+
+                        'voucher_type' => 'G',
+
+                        'customer_id'  =>
+                            $this->input->post('supplier_id'),
+
+                        'account_id'   => $creditor,
+
+                        'amount'       =>
+                            $_POST['inv_cr_amount'][$i],
+
+                        'drcr_type'    => 'Cr',
+
+                        'trans_id'     => $grn_id,
+
+                        'trans_type'   => 'G',
+
+                        'recordCreatedBy' => $user_id
+                    )
+                );
+            }
+        }
+    }
+
+
+    /* =====================================================
+       LOGGING
+       ===================================================== */
+
+    $ci = get_instance();
+
+    $ci->load->helper('log');
+
+    $page_name = explode(
+        'index.php/',
+        $_SERVER['PHP_SELF']
+    );
+
+    add_log_entry(
+        $user_id,
+        1,
+        $page_name[1],
+        'purchase_grn_master',
+        'grn_id',
+        $grn_id
+    );
+
+
+    /* =====================================================
+       COMMIT / ROLLBACK
+       ===================================================== */
+
+    if ($this->db->trans_status() === FALSE) {
+
+        $this->db->trans_rollback();
+
+        return false;
+    }
+
+
+    $this->db->trans_commit();
+
+    return $grn_id;
+}
+
+	
 }

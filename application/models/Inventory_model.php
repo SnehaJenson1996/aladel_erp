@@ -79,36 +79,66 @@ class Inventory_model extends CI_Model
     //     }
     // }
 
-    public function allocate_stock_for_mi($product_id, $issue_qty, $mr_id)
+   public function allocate_stock_for_mi($product_id, $issue_qty, $mr_id, $warehouse_id, $branch_id)
     {
-        if ($issue_qty <= 0) return;
+       
+    if ($issue_qty <= 0) return;
 
         // Fetch only IN stock for the product
-        $stocks = $this->db
-            ->where('product_id', $product_id)
-            ->where('stock_type', 'IN')
-            // ->where('status', 1)
-            ->order_by('stock_id', 'ASC')
-            ->get('stock_details')
-            ->result();
+     $stocks = $this->db
+    ->select("
+        sd.stock_id,
+        sd.quantity,
+        (
+            sd.quantity -
+            COALESCE(
+                (
+                    SELECT SUM(out_sd.quantity)
+                    FROM stock_details out_sd
+                    WHERE out_sd.product_id = sd.product_id
+                    AND out_sd.warehouse_id = sd.warehouse_id
+                    AND out_sd.branch_id = sd.branch_id
+                    AND out_sd.stock_type = 'OUT'
+                ),0
+            )
+        ) AS available_qty
+    ")
+    ->from('stock_details sd')
+    ->where('sd.product_id', $product_id)
+    ->where('sd.warehouse_id', $warehouse_id)
+    ->where('sd.branch_id', $branch_id)
+    ->where('sd.stock_type', 'IN')
+    ->having('available_qty > 0')
+    ->order_by('sd.stock_id','ASC')
+    ->get()
+    ->result();
+
+    
 
         $remaining = $issue_qty;
 
         foreach ($stocks as $stock) {
             if ($remaining <= 0) break;
 
-            $available = $stock->quantity;
+           $available = $stock->available_qty;
             if ($available <= 0) continue;
 
             $deduct = min($available, $remaining);
 
-            $this->db->where('stock_id', $stock->stock_id)->update('stock_details', [
-                'stock_type'   => 'OUT',
-                'quantity'     => $deduct,
-                'item_remark'  => 'MI',
-                'allocation_id' => $mr_id,
-                'created_date' => date('Y-m-d H:i:s')
-            ]);
+            
+         $this->db->insert('stock_details', [
+    'product_id'      => $product_id,
+    'quantity'        => $deduct,
+    'stock_type'      => 'OUT',
+    'branch_id'       => $branch_id,
+    'warehouse_id'    => $warehouse_id,
+    'stock_date'      => date('Y-m-d'),
+    'item_remark'     => 'MI',
+   'allocation_id' => $stock->stock_id,
+'remark' => 'Material Issue - MR '.$mr_id,
+    'created_date'    => date('Y-m-d H:i:s'),
+    'created_by'      => $this->session->userdata('user_id')
+]);
 
             $remaining -= $deduct;
         }
@@ -157,12 +187,12 @@ class Inventory_model extends CI_Model
             im.unit_price,
 
             SUM(
-                CASE 
-                    WHEN sd.stock_type = 'IN' AND sd.status = 1 
-                    THEN sd.quantity 
-                    ELSE 0 
-                END
-            ) AS total_stock,
+        CASE 
+            WHEN sd.stock_type = 'IN' THEN sd.quantity
+            WHEN sd.stock_type = 'OUT' THEN -sd.quantity
+            ELSE 0
+        END
+    ) AS total_stock,
 
             SUM(
                 CASE 

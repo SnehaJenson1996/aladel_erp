@@ -8,16 +8,16 @@ $user = $this->session->userdata('user_id');
     <div class="x_panel">
       
     <?php if ($this->session->flashdata('success')): ?>
-    <div class="alert alert-success alert-dismissible fade show">
-        <?= $this->session->flashdata('success'); ?>
-    </div>
-<?php endif; ?>
+      <div class="alert alert-success alert-dismissible fade show">
+          <?= $this->session->flashdata('success'); ?>
+      </div>
+    <?php endif; ?>
 
-<?php if ($this->session->flashdata('error')): ?>
-    <div class="alert alert-danger alert-dismissible fade show">
-        <?= $this->session->flashdata('error'); ?>
-    </div>
-<?php endif; ?>
+    <?php if ($this->session->flashdata('error')): ?>
+        <div class="alert alert-danger alert-dismissible fade show">
+            <?= $this->session->flashdata('error'); ?>
+        </div>
+    <?php endif; ?>
 
       <div class="x_content">
          <!-- <div class="x_title">
@@ -51,7 +51,7 @@ $user = $this->session->userdata('user_id');
               <?php echo $this->session->flashdata('success'); ?>
           </div>
         <?php endif; ?> --> 
-<table id="customerTable" class="table table-hover">
+        <table id="customerTable" class="table table-hover">
           <thead>
             <tr>
               <th>#</th>
@@ -72,7 +72,7 @@ $user = $this->session->userdata('user_id');
                 <td><?= $customer->customer_code; ?></td>
                 <td><?= $customer->customer_email; ?></td>
                 <td><?= $customer->contact_number; ?></td>
-                <td>
+                <td class="action-icons">
                   <?php if (has_access($user, $page_name, 'E')): ?>
                     <a href="<?= base_url('index.php/Company/edit_customer/' . $customer->customer_id); ?>" title="Edit">
                       <span class="glyphicon glyphicon-pencil" aria-hidden="true"></span>
@@ -81,6 +81,14 @@ $user = $this->session->userdata('user_id');
 
                   &nbsp;&nbsp;&nbsp;
 
+                  <?php if (has_access($user, $page_name, 'A')): ?>
+                      <a href="<?= base_url('index.php/Company/duplicate_customer/'.$customer->customer_id); ?>"
+                        title="Duplicate Customer">
+                          <i class="fa fa-clone"></i>
+                      </a>
+                  <?php endif; ?>
+
+                  &nbsp;&nbsp;&nbsp;
                   <?php if (has_access($user, $page_name, 'D')): ?>
                               <a href="javascript:void(0);" onclick="confirmcancel(<?= $customer->customer_id ?>)" title="Delete">
                                   <span class="glyphicon glyphicon-trash" aria-hidden="true"></span>
@@ -95,6 +103,20 @@ $user = $this->session->userdata('user_id');
     </div>
   </div>
 </div>
+
+<style>
+  .action-icons {
+    white-space: nowrap;
+  }
+  .action-icons a {
+    margin-right: 10px;
+    color: #000;
+  }
+  .action-icons a:hover {
+    color: #007bff;
+  }
+</style>
+
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script>

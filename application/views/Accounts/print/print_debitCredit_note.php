@@ -114,7 +114,9 @@ foreach($receipt as $row)
 
                 <tr>
                   <td>&nbsp;Amount in word :</td>
-                  <td><?php echo convert_number_to_words($amount); ?></td>
+                  <td>
+                
+                 <?= function_exists('numberToWordsAED') ? numberToWordsAED($amount) : number_format($amount, 2); ?></td>
                 </tr>
                 <tr>
                   <td colspan="3" height="10px"></td>

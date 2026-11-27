@@ -14,6 +14,8 @@ Class Stock_Model extends CI_Model
 	$data = array(
 	    'stock_code' => $data['Code'],
 	    'stock_date'  => date('Y-m-d',strtotime($this->input->post('date'))),
+         'branch_id'     => $this->input->post("branch_id"), // Add this
+
 	    'warehouse_id'  => $this->input->post("warehouse_id"),
 	    'stock_type' => $this->input->post("inward_type"),
 	    'product_id'  => $this->input->post("product_id"),
@@ -45,6 +47,8 @@ Class Stock_Model extends CI_Model
 		    'trans_id' => $insert_id,
 		    'stock_date' => date('Y-m-d',strtotime($this->input->post('date'))),
 		    'stock_type' => $intype,
+            'branch_id'     => $this->input->post("branch_id"), // Add this
+
 	    	'warehouse_id' => $this->input->post("warehouse_id"),
 		    'product_id'  => $this->input->post("product_id"),
 		    //'year'  => $_POST['year'][$i],
@@ -52,7 +56,9 @@ Class Stock_Model extends CI_Model
     		'item_desc'  => $this->input->post("desc"),
    	    	//'brand'  => $this->input->post("brand"),
    	        //'model_code'  => $this->input->post("stock_code"),
-	   	    'bill_no'  => $_POST['bill_entry'],// $_POST['bill_entry'][$i],
+                'bill_no'           => $this->input->post('bill_entry'),
+
+	   	    // 'bill_no'  => $_POST['bill_entry'],// $_POST['bill_entry'][$i],
 	   	    'order_ref_no'  => $_POST['ref_no'],//$_POST['ref_no'][$i],
 	   	    //'box_no'  => $_POST['box_no'][$i],
 	   	    'quantity'  => $_POST['qty'],//1,
@@ -89,7 +95,7 @@ Class Stock_Model extends CI_Model
         //     }
        
     function get_stock_adjustment_list(){
-        $query=$this->db->query("SELECT a.*,i.item_code,i.item_model FROM stock_adjustment a left join item_master i on a.product_id=i.item_id order by a.stock_date desc");
+        $query=$this->db->query("SELECT a.*,i.item_code,i.item_name,i.item_model FROM stock_adjustment a left join item_master i on a.product_id=i.item_id order by a.stock_date desc");
 	    return $query->result();
     }
     // function get_stock_adjustment_by_id($doc_id){
@@ -127,7 +133,7 @@ Class Stock_Model extends CI_Model
             'stock_date'  => date('Y-m-d',strtotime($this->input->post('stock_date'))),
             'warehouse_id'  => $this->input->post("warehouse_id"),
             'stock_type' => $this->input->post("inward_type"),
-            'product_id'  => $this->input->post("item"),
+        'product_id'  => $this->input->post("product_id"),
             'item_desc'  => $this->input->post("description"),
             'remark'  => $this->input->post("remark"),
         );
@@ -144,30 +150,30 @@ Class Stock_Model extends CI_Model
             $intype='IN';
         else
             $intype='OUT';
-        for ($i = 0; $i < count($_POST["bill_entry"]); $i++)
-        {
-            for($k = 0; $k < $_POST['qty'][$i]; $k++)
-            {
-            $data2 = array(
-                'trans_id'      => $insert_id,
-                'stock_date'    => date('Y-m-d',strtotime($this->input->post('date'))),
-                'stock_type'    => $intype,
-                'warehouse_id'  => $this->input->post("warehouse_id"),
-                'product_id'    => $this->input->post("item"),             
-                'item_desc'     => $this->input->post("description"),
-                'bill_no'       => $_POST['bill_entry'][$i],
-                'order_ref_no'  => $_POST['ref_no'][$i],               
-                'quantity'      => $_POST['qty'][$i],
-                'price'         => $_POST['price'][$i],
-                'storage_location' => $_POST['storage_location'][$i],
-                'item_remark'   =>  $_POST['item_remark'][$i],
-                'remark'        => 'stock adjustment-'.$this->input->post("inward_type"),
-                'created_by'    => $this->session->userdata('user_id'),
-                'created_date'  =>  date('Y-m-d H:i:s'),
-            );
-            $this->db->insert('stock_details', $data2);
-            }
-         }
+       for ($k = 0; $k < $this->input->post('qty'); $k++)
+{
+    $data2 = array(
+        'trans_id'         => $sno,
+        'stock_date'       => date('Y-m-d', strtotime($this->input->post('stock_date'))),
+        'stock_type'       => $intype,
+        'warehouse_id'     => $this->input->post("warehouse_id"),
+        'product_id'  => $this->input->post("product_id"),
+        'item_desc'        => $this->input->post("description"),
+        'bill_no'          => $this->input->post("bill_entry"),
+            'year'             => $this->input->post("year"),   // add this
+
+        'order_ref_no'     => $this->input->post("ref_no"),
+        'quantity'         => 1,
+        'price'            => $this->input->post("price"),
+        'storage_location' => $this->input->post("storage_location"),
+        'item_remark'      => $this->input->post("item_remark"),
+        'remark'           => 'stock adjustment-'.$this->input->post("inward_type"),
+        'created_by'       => $this->session->userdata('user_id'),
+        'created_date'     => date('Y-m-d H:i:s'),
+    );
+
+    $this->db->insert('stock_details', $data2);
+}
         }
     function min_stock_add_records()
     {
@@ -425,5 +431,535 @@ Class Stock_Model extends CI_Model
 
     return $query->result();
 }
-    
+   public function get_stock_monthly_summary($warehouse_id, $product_id, $from_date, $to_date, $branch_id = '')
+{
+
+    $whereProduct = "";
+
+    if (!empty($product_id)) {
+        $whereProduct = " AND sd.product_id = '$product_id' ";
+    }
+
+
+    $whereBranch = "";
+
+    if (!empty($branch_id)) {
+
+        $whereBranch = "
+        AND (
+            sd.branch_id = '$branch_id'
+            OR pg.branch_id = '$branch_id'
+            OR im.branch_id = '$branch_id'
+        )";
+
+    }
+
+
+
+    /* ================= OPENING STOCK ================= */
+
+    $opening = $this->db->query("
+
+        SELECT
+
+        COALESCE(SUM(
+            CASE 
+                WHEN sd.stock_type='IN' THEN sd.quantity
+                WHEN sd.stock_type='OUT' THEN -sd.quantity
+                ELSE 0
+            END
+        ),0) AS opening_qty,
+
+
+        COALESCE(SUM(
+            CASE 
+                WHEN sd.stock_type='IN' THEN sd.quantity * COALESCE(sd.price,0)
+                WHEN sd.stock_type='OUT' THEN -(sd.quantity * COALESCE(sd.price,0))
+                ELSE 0
+            END
+        ),0) AS opening_value
+
+
+        FROM stock_details sd
+
+
+        LEFT JOIN purchase_grn_master pg
+        ON pg.grn_id = sd.grn_id
+
+
+        LEFT JOIN invoice_master im
+        ON im.invoice_id = sd.invoice_id
+
+
+        WHERE sd.warehouse_id = '$warehouse_id'
+
+        $whereProduct
+
+        $whereBranch
+
+        AND sd.stock_date < '$from_date'
+
+
+    ")->row();
+
+
+
+    /* ================= MONTHLY STOCK ================= */
+
+
+    $query = $this->db->query("
+
+        SELECT
+
+
+        DATE_FORMAT(sd.stock_date,'%Y-%m') AS month_key,
+
+        MONTH(sd.stock_date) AS month,
+
+        YEAR(sd.stock_date) AS year,
+
+        MONTHNAME(sd.stock_date) AS month_name,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type='IN' 
+                THEN sd.quantity 
+                ELSE 0 
+            END
+        ) AS in_qty,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type='IN'
+                THEN sd.quantity * COALESCE(sd.price,0)
+                ELSE 0
+            END
+        ) AS in_value,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type='OUT'
+                THEN sd.quantity
+                ELSE 0
+            END
+        ) AS out_qty,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type='OUT'
+                THEN sd.stock_value
+                ELSE 0
+            END
+        ) AS out_value,
+
+        SUM(
+    CASE 
+        WHEN sd.stock_type='RESERVE'
+        AND sd.status = 1
+        THEN sd.reserved_quantity
+        ELSE 0
+    END
+) AS reserve_qty
+
+
+
+        FROM stock_details sd
+
+
+        LEFT JOIN purchase_grn_master pg
+        ON pg.grn_id = sd.grn_id
+
+
+        LEFT JOIN invoice_master im
+        ON im.invoice_id = sd.invoice_id
+
+
+
+        WHERE sd.warehouse_id = '$warehouse_id'
+
+
+        $whereProduct
+
+
+        $whereBranch
+
+
+        AND sd.stock_date BETWEEN '$from_date' AND '$to_date'
+
+
+        GROUP BY DATE_FORMAT(sd.stock_date,'%Y-%m')
+
+
+        ORDER BY month_key
+
+
+    ");
+
+
+
+    $records = [];
+
+
+    $opening_qty   = $opening->opening_qty;
+    $opening_value = $opening->opening_value;
+
+
+
+    foreach($query->result() as $row)
+    {
+
+
+        $row->opening_qty = $opening_qty;
+
+        $row->opening_value = $opening_value;
+
+
+
+        $row->closing_qty =
+            $opening_qty 
+            + $row->in_qty 
+            - $row->out_qty;
+
+
+
+        $row->closing_value =
+            $opening_value
+            + $row->in_value
+            - $row->out_value;
+
+
+            $row->available_qty = 
+    $row->closing_qty - $row->reserve_qty;
+
+
+        $opening_qty = $row->closing_qty;
+
+        $opening_value = $row->closing_value;
+
+
+
+        $records[] = $row;
+
+    }
+
+
+    return $records;
+
+}
+
+public function get_stock_monthly_details($warehouse_id, $product_id, $month, $year, $branch_id = '')
+{
+
+    $this->db->select('
+
+        sd.stock_date,
+        sd.stock_type,
+
+        sd.grn_id,
+        sd.invoice_id,
+
+        pg.grn_code,
+
+        im.invoice_code,
+        im.invoice_type,
+
+        i.item_code,
+        i.item_name,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type="IN"
+                THEN sd.quantity
+                ELSE 0
+            END
+        ) AS in_qty,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type="IN"
+                THEN (sd.quantity * COALESCE(sd.price,0))
+                ELSE 0
+            END
+        ) AS in_value,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type="OUT"
+                THEN sd.quantity
+                ELSE 0
+            END
+        ) AS out_qty,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type="OUT"
+                THEN sd.stock_value
+                ELSE 0
+            END
+        ) AS out_value,
+
+
+        SUM(
+            CASE 
+                WHEN sd.stock_type="RESERVE"
+                AND sd.status = 1
+                THEN sd.reserved_quantity
+                ELSE 0
+            END
+        ) AS reserve_qty
+
+
+    ', FALSE);
+
+
+
+    $this->db->from('stock_details sd');
+
+
+    // GRN Details
+    $this->db->join(
+        'purchase_grn_master pg',
+        'pg.grn_id = sd.grn_id',
+        'left'
+    );
+
+
+    // Invoice Details
+    $this->db->join(
+        'invoice_master im',
+        'im.invoice_id = sd.invoice_id',
+        'left'
+    );
+
+
+    // Item Details
+    $this->db->join(
+        'item_master i',
+        'i.item_id = sd.product_id',
+        'left'
+    );
+
+
+    // Warehouse Filter
+    $this->db->where(
+        'sd.warehouse_id',
+        $warehouse_id
+    );
+
+
+    // Month Filter
+    $this->db->where(
+        'MONTH(sd.stock_date)',
+        $month
+    );
+
+
+    // Year Filter
+    $this->db->where(
+        'YEAR(sd.stock_date)',
+        $year
+    );
+
+
+    // Product Filter
+    if($product_id != 0)
+    {
+        $this->db->where(
+            'sd.product_id',
+            $product_id
+        );
+    }
+
+
+    // Branch Filter
+    if(!empty($branch_id))
+{
+    $this->db->where(
+        "(sd.branch_id = ".$this->db->escape($branch_id)." 
+        OR im.branch_id = ".$this->db->escape($branch_id)."
+        OR pg.branch_id = ".$this->db->escape($branch_id).")",
+        NULL,
+        FALSE
+    );
+}
+
+
+
+    $this->db->group_by([
+        'sd.stock_date',
+        'sd.stock_type',
+        'sd.grn_id',
+        'sd.invoice_id',
+        'sd.product_id',
+        'sd.status'
+    ]);
+
+
+    $this->db->order_by(
+        'sd.stock_date',
+        'ASC'
+    );
+
+
+    return $this->db->get()->result();
+
+}
+public function get_latest_stock($limit = 10)
+	{
+		$this->db->select('s.stock_id, i.item_code, i.item_description, w.warehouse_name, s.quantity, s.price, s.stock_value, s.expirydate');
+		$this->db->from('stock_details s');
+		$this->db->join('item_master i', 'i.item_id = s.product_id', 'left');
+		$this->db->join('warehouse_master w', 'w.warehouse_id = s.warehouse_id', 'left');
+		$this->db->order_by('s.stock_date', 'DESC');
+		$this->db->limit($limit);
+		$query = $this->db->get();
+		return $query->result_array();
+	}
+    public function get_min_stock_with_available()
+    {
+        $sql = "
+        SELECT 
+            m.item_id,
+            m.item_code,
+            m.item_description,
+            m.item_model,  
+            min_stock.min_stock_qty,
+            IFNULL(SUM(s.quantity),0) AS total_stock,
+            IFNULL(SUM(s.quantity),0) - IFNULL(SUM(sa.allocated_quantity),0) AS available_qty
+        FROM min_stock_qty min_stock
+        LEFT JOIN item_master m ON min_stock.item_id = m.item_id
+        LEFT JOIN stock_details s ON s.product_id = m.item_id AND s.status=1
+        LEFT JOIN stock_allocation_details sa 
+            ON sa.request_detail_id = s.stock_id AND sa.allocation_detail_status=1
+        GROUP BY m.item_id
+        HAVING available_qty <= min_stock_qty
+        ORDER BY available_qty ASC";
+        return $this->db->query($sql)->result();
+    } 
+
+       public function get_item_stock_report_list($warehouse_id, $product_id)
+{
+    $warehousecondition = '';
+    $itemcondition = '';
+
+    if ($warehouse_id != '') {
+        $warehousecondition = " AND s.warehouse_id = " . $this->db->escape($warehouse_id);
+    }
+
+    if ($product_id != '') {
+        $itemcondition = " AND s.product_id = " . $this->db->escape($product_id);
+    }
+
+    $query = $this->db->query("
+        SELECT 
+            s.stock_id,
+            s.warehouse_id,
+            s.stock_type,
+            s.grn_id,
+            s.trans_id,
+            s.stock_date,
+            s.product_id,
+            s.item_desc,
+            s.unit_id,
+            SUM(s.quantity) AS quantity,
+            s.packing,
+            s.price,
+            SUM(s.stock_value) AS stock_value,
+            s.storage_location,
+            s.invoice_id,
+            s.dc_id,
+            s.request_id,
+            s.bill_no,
+            s.order_ref_no,
+            s.model_code,
+            s.barcode,
+            s.inv_type,
+            s.serial_number,
+            s.project,
+            s.branch_id,
+
+            /* Item */
+            MAX(i.item_code) AS product_code,
+            MAX(i.item_name) AS product_name,
+
+            /* Invoice */
+            MAX(im.invoice_code) AS invoice_code,
+            MAX(im.invoice_date) AS invoice_date,
+
+            /* Customer */
+            MAX(c.customer_id) AS customer_id,
+            MAX(c.customer_code) AS cust_code,
+            MAX(c.customer_name) AS cust_name,
+
+            /* GRN */
+            MAX(g.grn_code) AS grn_code,
+            MAX(g.grn_date) AS grn_date,
+            MAX(g.supplier_id) AS supplier_id,
+
+            /* Supplier */
+            MAX(sm.supplier_code) AS supplier_code,
+            MAX(sm.supplier_name) AS supplier_name
+
+        FROM stock_details s
+
+        /* Item */
+        LEFT JOIN item_master i
+            ON s.product_id = i.item_id
+
+        /* Invoice */
+        LEFT JOIN invoice_master im
+            ON s.invoice_id = im.invoice_id
+
+        /* Customer */
+        LEFT JOIN customer_master c
+            ON im.invoice_customer = c.customer_id
+
+        /* GRN */
+        LEFT JOIN purchase_grn_master g
+            ON s.grn_id = g.grn_id
+
+        /* Supplier */
+        LEFT JOIN supplier_master sm
+            ON g.supplier_id = sm.supplier_id
+
+        WHERE 1=1
+
+            $warehousecondition
+            $itemcondition
+
+            /* Only actual stock movements */
+            AND s.stock_type IN ('IN', 'OUT')
+
+            /* Include both existing statuses */
+            AND s.status IN ('0', '1')
+
+        GROUP BY
+            s.stock_date,
+            s.stock_type,
+            s.product_id,
+            s.grn_id,
+            s.invoice_id,
+            s.dc_id,
+            s.trans_id,
+            s.bill_no,
+            s.order_ref_no,
+            s.storage_location,
+            s.price
+
+        ORDER BY
+            s.stock_date DESC,
+            MIN(s.stock_id) DESC
+    ");
+
+    return $query->result();
+}
+
 }

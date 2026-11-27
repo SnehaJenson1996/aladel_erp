@@ -14,7 +14,7 @@
 
 					<tbody>
 					<?php $i=1; foreach($records as $row) :?>
-						<tr <?php if($row->cancel==1){ echo "class='bg-soft-danger'"; } ?> >
+						<tr <?php if(isset($row->cancel) && $row->cancel == 1){ echo "class='bg-soft-danger'"; } ?> >
 							<td><?php echo $i;$i++;?></td>
 							<td>
 								<a target='_blank' href="<?php echo base_url().'index.php/Accounts/view_account_transaction_details/'.$row->voucher_id;?>" title="details">
@@ -26,12 +26,20 @@
 								
 							</td>
 							<td>
-								<?php echo $row->amount;?>
+								<?php echo $row->total_debit;?>
 							</td>
 							<td>
 								<?php echo $row->narration;?>
 							</td>
 							<td>
+<a href="<?php echo site_url('Accounts/edit_journal/' . rawurlencode(base64_encode($row->voucher_code))); ?>"  title="Edit Journal">
+    <i class="fa fa-pencil"></i> &nbsp;  
+</a>
+							 <a target="_blank"
+       href="<?php echo base_url('index.php/Accounts/print_voucher/'.str_replace('/','/',$row->voucher_code)); ?>"
+       title="Print">
+        <i class="fa fa-print" style="font-size:18px;color:#007bff;"></i>
+    </a> &nbsp;&nbsp;
 							<?php if($row->cancel==0){?>
 							<a href="javascript:confirmcancel('<?php echo $row->voucher_code;?>')" title="Delete" class='delete' id='delete'><i class="fa fa-trash" style="color:red; cursor:pointer;" title="Delete"></i></a>
 							<?php } else echo 'Cancelled'; ?>
@@ -70,7 +78,7 @@ function confirmcancel(voucher_code)
         			 window.location.href="<?php echo $_SERVER['PHP_SELF']?>";   		                    		  
 			}
 		        else {
-			      	alert("Can't Cancel record. Data already exist!!!");
+			      	alert(msg && msg != 0 ? msg : "Can't cancel this record.");
 		       }
 		    },
 		});

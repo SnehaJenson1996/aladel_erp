@@ -130,33 +130,34 @@
             display: block;
             margin: 0 auto;
         }
-         @page {
-    margin: 1mm 12mm 12mm 12mm; /* top right bottom left */
-}
-  .header-img {
-    margin-top: -2mm;
-}
+        @page {
+            margin: 1mm 12mm 12mm 12mm; /* top right bottom left */
+        }
+        .header-img {
+            margin-top: -15px; /* Pulls logo image upward */
+            display: block;
+        }
     </style>
 </head>
 <body>
 
-<!-- Header -->
 <!-- Header + Sales Order aligned in one row -->
 <table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
     <tr>
         <!-- Left: Logo -->
-        <td style="width:60%; padding:30px 20px 20px 20px;">
+        <td style="width:60%; padding:0px 20px 20px 20px; vertical-align:top;">
             <img src="<?= $headerPath ?>" class="header-img" style="max-height:120px;">
         </td>
 
         <!-- Right: Sales Order Info -->
         <td style="width:40%; text-align:right; vertical-align:top; padding:30px 20px 20px 20px;">
-            <div style="font-size:24px; font-weight:bold; color:#2C2C2C;">Sales Order</div>
+            <div style="font-size:25px; font-weight:bold; color:#2C2C2C;">Sales Order</div>
             <div style="font-size:14px;"><?= $so_master['so_code'] ?> (Rev <?= $so_master['so_revision'] ?>)</div>
             <div style="font-size:14px;"><?= date('d-m-Y', strtotime($so_master['so_date'])) ?></div>
         </td>
     </tr>
 </table>
+
 <!-- Supplier / Buyer -->
 <table class="party-table">
     <tr>
@@ -269,7 +270,6 @@
 <!-- Footer -->
 <div class="footer">
     <img src="<?= $footerPath ?>" alt="Logo">
-  
 </div>
 
 </body>

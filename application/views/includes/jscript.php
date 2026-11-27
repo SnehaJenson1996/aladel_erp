@@ -59,6 +59,41 @@
     <!-- Select2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
+// Global keyboard helpers for date fields (native type=date inputs)
+$(document).on('keydown', 'input[type="date"]', function (e) {
+  var el = this;
+  // T = today, Delete/Backspace on a full-field selection is handled natively
+  if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    el.value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    $(el).trigger('input').trigger('change');
+    return;
+  }
+  // F4 opens the calendar picker
+  if (e.key === 'F4' && el.showPicker) { e.preventDefault(); try { el.showPicker(); } catch (x) {} return; }
+  // Enter moves to the next field instead of submitting
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    var f = $(el).closest('form');
+    var fields = (f.length ? f : $(document)).find('input:visible:not([readonly]):not([disabled]), select:visible:not([disabled]), textarea:visible:not([disabled]), button[type="submit"]:visible');
+    var idx = fields.index(el);
+    if (idx > -1 && idx < fields.length - 1) fields.eq(idx + 1).focus();
+  }
+});
+
+// Global: in every Select2 search, list items that START with the typed text first
+if ($.fn.select2 && $.fn.select2.defaults) {
+  $.fn.select2.defaults.set('sorter', function (results) {
+    var term = ($('.select2-container--open .select2-search__field').last().val() || '').toLowerCase().trim();
+    if (!term) return results;
+    var starts = [], others = [];
+    results.forEach(function (r) {
+      ((r.text || '').toLowerCase().trim().indexOf(term) === 0 ? starts : others).push(r);
+    });
+    return starts.concat(others);
+  });
+}
 
 function initializeSelect2(selectElement) {
   selectElement.select2({
@@ -93,6 +128,37 @@ function initializeSelect2(selectElement) {
     initializeSelect2($('.item-select2'));
   });
 </script>
+    <script src="<?php echo base_url()."public/build/css/setup_ui.js"; ?>"></script>
+    <script>
+    // Log out after a period with no mouse or keyboard activity in any tab
+    (function () {
+      var limit = <?= (int) $this->config->item('idle_timeout') ?> * 1000;
+      if (limit <= 0) { return; } // idle logout not configured
+      var key = 'erp_last_activity', pinged = Date.now();
+      function touch() {
+        var now = Date.now();
+        if (now - Number(localStorage.getItem(key)) > limit) { return check(); }
+        localStorage.setItem(key, now);
+        if (now - pinged > 60000) {
+          pinged = now;
+          fetch('<?= base_url('index.php/Login/keepalive') ?>', { credentials: 'same-origin' });
+        }
+      }
+      function check() {
+        if (Date.now() - Number(localStorage.getItem(key)) > limit) {
+          window.location.replace('<?= base_url('index.php/Login/logout') ?>');
+        }
+      }
+      localStorage.setItem(key, Date.now());
+      ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(function (e) {
+        document.addEventListener(e, touch, { passive: true, capture: true });
+      });
+      document.addEventListener('visibilitychange', check);
+      setInterval(check, 15000);
+      // Reload pages restored from the Back/Forward cache so the login check runs again
+      window.addEventListener('pageshow', function (e) { if (e.persisted) { window.location.reload(); } });
+    })();
+    </script>
     
 	
   </body>

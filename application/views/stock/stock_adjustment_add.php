@@ -12,22 +12,49 @@
 
 <div class="card-body">
 <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Stock/stock_adjustment_details" id="addform" autocomplete="off" enctype="multipart/form-data" onSubmit="formsubmit();">
-	<div class="form-group row">	
-              <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Warehouse <span style="color: red;"> * </span></label>
-              <div class="col-xs-12 col-sm-2 col-md-4 col-lg-4">	     
-	         <select name="warehouse_id" id="warehouse_id" class="form-control select2" required tabindex='1' >
-		      <option value="">Select warehouse</option>
-		      <?php foreach($store_records as $g) { ?>
-			   <option selected value="<?php echo $g->warehouse_id;?>"><?php echo $g->warehouse_name; ?></option>
-		      <?php } ?>
-	      	  </select>
-	      </div>  	
-	    <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Stock Date<span style="color: red;"> * </span></label>
-	    <div class="col-xs-12 col-sm-9 col-md-2 col-lg-2">
-	      <input type="text" name="date" id="date" class="form-control" tabindex='2'  value="<?php echo date('d-M-Y'); ?>" required >
-	      </div>	
-	</div>
 	<div class="form-group row">
+
+    <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">
+        Branch <span style="color:red;">*</span>
+    </label>
+    <div class="col-xs-12 col-sm-10 col-md-4 col-lg-4">
+        <select name="branch_id" id="branch_id" class="form-control select2" required tabindex="1">
+            <option value="">Select Branch</option>
+            <?php foreach($branch_records as $b) { ?>
+                <option value="<?php echo $b->branch_id; ?>">
+                    <?php echo $b->branch_name; ?>
+                </option>
+            <?php } ?>
+        </select>
+    </div>
+
+    <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">
+        Warehouse <span style="color:red;">*</span>
+    </label>
+    <div class="col-xs-12 col-sm-10 col-md-4 col-lg-4">
+        <select name="warehouse_id" id="warehouse_id" class="form-control select2" required tabindex="2">
+            <option value="">Select Warehouse</option>
+            <?php foreach($store_records as $g) { ?>
+                <option value="<?php echo $g->warehouse_id; ?>">
+                    <?php echo $g->warehouse_name; ?>
+                </option>
+            <?php } ?>
+        </select>
+    </div>
+
+</div>
+
+<div class="form-group row">
+
+    <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">
+        Stock Date <span style="color:red;">*</span>
+    </label>
+    <div class="col-xs-12 col-sm-10 col-md-4 col-lg-4">
+        <input type="text" name="date" id="date" class="form-control" tabindex="3"
+               value="<?php echo date('d-M-Y'); ?>" required>
+    </div>
+
+</div>	<div class="form-group row">
 	    <label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Remark</label>
 	    <div class="col-xs-12 col-sm-10 col-md-4 col-lg-4">
 	    	<textarea name="remark" id="remark" class="form-control" rows="1" cols="2" placeholder="enter remark" tabindex='3' ></textarea>
@@ -195,4 +222,11 @@ function get_product_info()
 	}
 }
 
+  $(document).ready(function () {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+});
 </script>

@@ -1,3 +1,6 @@
+<?php if ($this->session->flashdata('error')): ?>
+<div class="alert alert-danger"><?= html_escape(strip_tags($this->session->flashdata('error'))) ?></div>
+<?php endif; ?>
 <style>
 label,h4 {
   color: black;
@@ -27,10 +30,13 @@ label,h4 {
 							<label>Branch <span class="text-danger">*</span></label>
 							<?= form_error('branch', '<small class="text-danger">', '</small>') ?>
 							<select name="branch" class="form-control">
-								<option value=''>Select</option>
-								<?php foreach($branch_list as $branch): ?>
-									<option value="<?= $branch->branch_id ?>"><?= $branch->branch_name ?></option>
-								<?php endforeach; ?>
+							<option value="">Select</option>
+							<?php foreach($branch_list as $branch): ?>
+							<option value="<?= $branch->branch_id ?>"
+							<?= (isset($customer) && $customer->branch_id==$branch->branch_id)?'selected':''; ?>>
+							<?= $branch->branch_name ?>
+							</option>
+							<?php endforeach; ?>
 							</select>
 						</div>
 					</div>
@@ -42,14 +48,13 @@ label,h4 {
 						<div class="form-group">
 							<label>Customer Name <span class="text-danger">*</span></label>
 							<?= form_error('customer_name', '<small class="text-danger">', '</small>') ?>
-							<input type="text" name="customer_name" class="form-control">
+							<input type="text" name="customer_name"	class="form-control" value="<?= isset($customer) ? $customer->customer_name : set_value('customer_name') ?>">
 						</div>
 					</div>
 					<div class="col-md-6">
 						<div class="form-group">
 							<label>Email </label>
-							
-							<input type="email" name="customer_email" class="form-control">
+							<input type="email" name="customer_email" class="form-control" value="<?= isset($customer) ? $customer->customer_email : set_value('customer_email') ?>">
 						</div>
 					</div>
 				</div>
@@ -58,16 +63,16 @@ label,h4 {
 				<div class="row">
 					<div class="col-md-6">
 						<div class="form-group">
-							<label>Contact Number <span class="text-danger">*</span></label>
+							<label>Contact Number</label>
 							<?= form_error('customer_number', '<small class="text-danger">', '</small>') ?>
-							<input type="text" name="customer_number" class="form-control" pattern="[0-9]+" title="Enter a valid phone number">
+							<input type="text" name="customer_number" class="form-control" value="<?= isset($customer) ? $customer->contact_number : set_value('customer_number') ?>">
 						</div>
 					</div>
 					<div class="col-md-6">
 						<div class="form-group">
 							<label>TRN No</label>
 							<?= form_error('trn_no', '<small class="text-danger">', '</small>') ?>
-							<input type="text" name="trn_no" class="form-control">
+							<input type="text" name="trn_no" class="form-control" value="<?= isset($customer) ? $customer->customer_TR_no : set_value('trn_no') ?>">
 						</div>
 					</div>
 				</div>
@@ -79,14 +84,14 @@ label,h4 {
 						<div class="form-group">
 							<label>Trade License No</label>
 							<?= form_error('trade_license_no', '<small class="text-danger">', '</small>') ?>
-							<input type="text" name="trade_license_no" class="form-control">
+							<input type="text" name="trade_license_no" class="form-control" value="<?= isset($customer) ? $customer->customer_TL_no : set_value('trade_license_no') ?>">
 						</div>
 					</div>
 					<div class="col-md-6">
 						<div class="form-group">
 							<label>License Issue Date</label>
 							<?= form_error('license_issue_date', '<small class="text-danger">', '</small>') ?>
-							<input type="date" name="license_issue_date" class="form-control">
+							<input type="date" name="license_issue_date" class="form-control" value="<?= isset($customer) ? $customer->licence_issue_date : set_value('license_issue_date') ?>">
 						</div>
 					</div>
 				</div>
@@ -97,7 +102,7 @@ label,h4 {
 						<div class="form-group">
 							<label>License Expiry Date</label>
 							<?= form_error('license_expiry_date', '<small class="text-danger">', '</small>') ?>
-							<input type="date" name="license_expiry_date" class="form-control">
+							<input type="date" name="license_expiry_date" class="form-control" value="<?= isset($customer) ? $customer->licence_exp_date : set_value('license_expiry_date') ?>">
 						</div>
 					</div>
 					<div class="col-md-6">
@@ -105,47 +110,78 @@ label,h4 {
 							<label>Upload License</label>
 							<?= form_error('trade_license_file', '<small class="text-danger">', '</small>') ?>
 							<input type="file" name="trade_license_file" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+                            <?php if (isset($customer) && !empty($customer->licence_file)): ?>
+                                <small>Current File: <a href="<?= base_url('public/customer/' . $customer->licence_file) ?>" target="_blank"><?= $customer->licence_file ?></a></small>
+                            <?php endif; ?>							
 						</div>
 					</div>
+					<input type="hidden" name="existing_file_type" value="<?= isset($customer) ? $customer->file_type : '' ?>">
+					<input type="hidden" name="existing_licence_file" value="<?= isset($customer) ? $customer->licence_file : '' ?>">					
 				</div>
 				<div class="row">
 					<div class="col-md-6">
 						<div class="form-group">
-							<label>Location <span class="text-danger">*</span></label>
-							<?= form_error('emirate', '<small class="text-danger">', '</small>') ?>
-							<select name="emirate" class="form-control">
-								<option value="">Select</option>
-								<option value="Abu Dhabi">Abu Dhabi</option>
-								<option value="Dubai">Dubai</option>
-								<option value="Sharjah">Sharjah</option>
-								<option value="Ajman">Ajman</option>
-								<option value="Umm Al Quwain">Umm Al Quwain</option>
-								<option value="Ras Al Khaimah">Ras Al Khaimah</option>
-								<option value="Fujairah">Fujairah</option>
-							</select>
+							<label>Location</label>
+								<?= form_error('location_id', '<small class="text-danger">', '</small>') ?>
+								<?php
+								$selected_location = set_value('location_id',isset($customer) ? $customer->location_id : '');
+								?>
+								<select name="location_id" class="form-control">
+									<option value="">Select</option>
+									<?php foreach ($location_list as $location): ?>
+										<option value="<?= $location->location_id ?>"<?= ($selected_location == $location->location_id) ? 'selected' : ''; ?>><?= $location->location_name ?></option>
+									<?php endforeach; ?>
+								</select>
 						</div>
 					</div>
 					<div class="col-md-6">
 						<div class="form-group">
-							<label>Address <span class="text-danger">*</span></label>
+							<label>Address</label>
 							<?= form_error('customer_address', '<small class="text-danger">', '</small>') ?>
-							<textarea name="customer_address" class="form-control"></textarea>
+							<textarea name="customer_address" class="form-control"><?= isset($customer) ? $customer->customer_address : set_value('customer_address') ?></textarea>
 						</div>
 					</div>
 					
 				
-				</div>	
+				</div>
 				<!-- Row 7: Contact Person Table -->
 				<div class="form-group">
 					<label class="col-form-label">Contacts Person</label>
 					<div class="col-md-12">
 						<table class="table">
+							<?php if(isset($contacts) && count($contacts)>0){ ?>
+							<?php foreach($contacts as $i=>$contact){ ?>
+							<tr id="addr<?= $i ?>">
+								<td>
+									<input type="text" name="contact_name[]" class="form-control" value="<?= $contact->contact_name ?>">
+								</td>
+								<td>
+									<input type="text" name="contact_phone[]" class="form-control" value="<?= $contact->contact_phone ?>">
+								</td>
+								<td>
+									<input type="email" name="contact_email[]" class="form-control" value="<?= $contact->contact_email ?>">
+								</td>
+								<td>
+									<?php if($i==0){ ?>
+									<a href="javascript:add_row()" class="btn btn-primary btn-sm"><span class="glyphicon glyphicon-plus"></span></a>
+									<?php }else{ ?>
+									<a onclick="delete_row(<?= $i ?>)"class="btn btn-danger btn-sm"><span class="glyphicon glyphicon-trash"></span></a>
+									<?php } ?>
+								</td>
+							</tr>
+							<?php } ?>
+							<input type="hidden" id="num_rows" value="<?= count($contacts)-1 ?>">
+							<?php }
+							else{ ?>
+
 							<tr id="addr0">
 								<td><input type="text" name="contact_name[]" placeholder="Enter Name" class="form-control"></td>
 								<td><input type="text" name="contact_phone[]" placeholder="Enter Phone" class="form-control"></td>
 								<td><input type="email" name="contact_email[]" placeholder="Enter Email" class="form-control"></td>
 								<td><a href="javascript:add_row()" class="btn btn-sm btn-primary"><span class="glyphicon glyphicon-plus"></span></a></td>
 							</tr>
+							<?php } ?>							
+
 						</table>
 						<input type="hidden" id="num_rows" name="num_rows" value="0">
 					</div>
@@ -166,6 +202,23 @@ label,h4 {
 </div>
 
 <script>
+
+	// Prevent Enter key auto submit
+$("#customerForm").on("keypress", function(e) {
+
+    if (e.which === 13) {
+
+        // Allow Enter in textarea (Address)
+        if ($(e.target).is("textarea")) {
+            return true;
+        }
+
+        e.preventDefault();
+        return false;
+    }
+
+});
+
     function add_row() {
     var num_rows = parseInt($('#num_rows').val());
     var i = num_rows + 1;
@@ -173,7 +226,7 @@ label,h4 {
     var new_row = `
         <tr id="addr${i}">
             <td><input class="form-control" id="contact_name${i}" name="contact_name[]" type="text" placeholder="Enter Name"></td>
-            <td><input class="form-control" id="contact_number${i}" name="contact_number[]" type="text" placeholder="Enter Contact Number"></td>
+            <td><input class="form-control" id="contact_number${i}" name="contact_phone[]" type="text" placeholder="Enter Contact Number"></td>
             <td><input class="form-control" id="contact_email${i}" name="contact_email[]" type="text" placeholder="Enter Email ID"></td>
             <td><a onclick="delete_row(${i})" title="Delete" class="btn btn-sm bg-blue"><span class="glyphicon glyphicon-trash"></span></a></td>
         </tr>
@@ -209,84 +262,25 @@ document.getElementById('customerForm').addEventListener('submit', function (e) 
 
     // Static fields validation
     isEmpty(form.customer_name, 'Customer Name');
-    // isEmpty(form.customer_email, 'Customer Email');
-    isEmpty(form.customer_number, 'Contact Number');
-    // isEmpty(form.trn_no, 'TRN No');
-    // isEmpty(form.trade_license_no, 'Trade License No');
-    // isEmpty(form.license_issue_date, 'License Issue Date');
-    // isEmpty(form.license_expiry_date, 'License Expiry Date');
-    isEmpty(form.customer_address, 'Customer Address');
-
     // Select boxes
     if (form.branch.value.trim() === '') {
         errorMessages.push('Branch is required.');
         valid = false;
         form.branch.classList.add('is-invalid');
     }
-
-    if (form.emirate.value.trim() === '') {
-        errorMessages.push('Location (Emirate) is required.');
-        valid = false;
-        form.emirate.classList.add('is-invalid');
-    }
-
-    // File upload validation
-    // const fileInput = form.trade_license_file;
-    // if (!fileInput || fileInput.files.length === 0) {
-    //     errorMessages.push('Trade License File is required.');
-    //     valid = false;
-    //     fileInput.classList.add('is-invalid');
-    // } else {
-    //     const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
-    //     const fileType = fileInput.files[0].type;
-    //     if (!allowedTypes.includes(fileType)) {
-    //         errorMessages.push('Trade License File must be PDF or Image.');
-    //         valid = false;
-    //         fileInput.classList.add('is-invalid');
-    //     }
-    // }
-
-    // Contact Person validation
-    // const contactNames = document.getElementsByName('contact_name[]');
-    // const contactPhones = document.getElementsByName('contact_phone[]');
-    // const contactEmails = document.getElementsByName('contact_email[]');
-
-    // let atLeastOneFilled = false;
-
-    // for (let i = 0; i < contactNames.length; i++) {
-    //     const name = contactNames[i];
-    //     const phone = contactPhones[i];
-    //     const email = contactEmails[i];
-
-    //     const anyFilled = name.value.trim() !== '' || phone.value.trim() !== '' || email.value.trim() !== '';
-
-    //     if (anyFilled) {
-    //         atLeastOneFilled = true;
-
-    //         if (name.value.trim() === '') {
-    //             errorMessages.push('Contact Name #' + (i + 1) + ' is required.');
-    //             name.classList.add('is-invalid');
-    //             valid = false;
-    //         }
-    //         if (phone.value.trim() === '') {
-    //             errorMessages.push('Contact Phone #' + (i + 1) + ' is required.');
-    //             phone.classList.add('is-invalid');
-    //             valid = false;
-    //         }
-            
-    //     }
-    // }
-
-    // if (!atLeastOneFilled) {
-    //     errorMessages.push('At least one contact person must be fully filled.');
-    //     valid = false;
-    // }
-
     // Show alert or submit
     if (!valid) {
         alert("Please fix the following errors:\n\n" + errorMessages.join('\n'));
     } else {
-        form.submit(); // ✅ All validations passed, now submit
+        $.post('<?= base_url('index.php/Company/check_customer') ?>', $(form).serialize(), null, 'json')
+            .done(function (res) {
+                if (res.errors.length) {
+                    alert('Please fix the following errors:\n\n' + res.errors.join('\n'));
+                } else {
+                    form.submit();
+                }
+            })
+            .fail(function () { alert('Could not validate the customer. Please try again.'); });
     }
 });
 </script>

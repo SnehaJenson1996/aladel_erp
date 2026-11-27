@@ -1,4 +1,11 @@
-<div class="card-body">
+<style>
+  /* status dropdowns were too narrow to show their text */
+  #dataTable1 select, #dataTable2 select { min-width:135px; height:38px; padding:4px 8px; }
+  #dataTable2 { min-width:1400px; }
+</style>
+<div class="x_panel">
+  <div class="x_content">
+
 	<form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>AMC/update_ppm_data" autocomplete="off" enctype="multipart/form-data">
 	<?php  foreach($records as $row) :?>
 			<div class="form-group row">
@@ -51,6 +58,7 @@
 					<th width="10%">Schedule Date</th>
 					<th width="10%">Finished Date</th>
 					<th width="10%">Total Amount</th>
+					<th width="15%">Technician</th>
 					<th width="20%">Remarks</th>
 					<th width="20%">Status</th>
 					
@@ -67,10 +75,19 @@
 				<td><input type="date" class="form-control" id="ppm_sch_date0" name="ppm_sch_date[]" value="<?php echo $r->ppm_sch_date; ?>"></td>
 				<td><input type="date" class="form-control" id="ppm_finish_date0" name="ppm_finish_date[]" value="<?php echo $r->ppm_finish_date; ?>"></td>
 				<td><input type="text" class="form-control" id="ppm_amt0" name="ppm_amt[]" value="<?php echo $r->ppm_amt; ?>"></td>
+				<td>
+					<select class="form-control ppm-tech" name="ppm_technician_id[]">
+						<option value="">-- Select Technician --</option>
+						<?php foreach($employees as $e){ ?>
+						<option value="<?php echo $e->employee_id; ?>" <?php echo (isset($r->technician_id) && $r->technician_id==$e->employee_id)?'selected':''; ?>><?php echo htmlspecialchars($e->employee_name); ?></option>
+						<?php } ?>
+					</select>
+				</td>
 				<td><input type="text" class="form-control" id="ppm_remarks0" name="ppm_remarks[]" value="<?php echo $r->ppm_remarks; ?>"></td>
 				<td>
 					<select class="form-control" id="ppm_status0" name="ppm_status[]">
 						<option <?php if($r->ppm_status=="Scheduled") echo 'selected'; ?> value="Scheduled">Scheduled</option>
+						<option <?php if($r->ppm_status=="In Progress") echo 'selected'; ?> value="In Progress">In Progress</option>
 						<option <?php if($r->ppm_status=="Finished") echo 'selected'; ?> value="Finished">Finished</option>
 
 					</select>
@@ -120,7 +137,18 @@
 				<td><input type="text" class="form-control" id="ppm_rate0" name="ppm_rate[]" value="<?php echo $d->ppm_rate; ?>" onkeyup="calculate_cost(0);"></td>
 				<td><input type="text" class="form-control" id="ppm_cost0" name="ppm_cost[]" value="<?php echo $d->ppm_cost; ?>"></td>
 
-				<td><input type="text" class="form-control" id="ppm_tech0" name="ppm_tech[]" value="<?php echo $d->ppm_tech; ?>"></td>
+				<td>
+					<?php $legacy = ($d->ppm_tech !== '' && $d->ppm_tech !== null); $found = false; ?>
+					<select class="form-control ppm-tech" id="ppm_tech0" name="ppm_tech[]">
+						<option value="">-- Select Technician --</option>
+						<?php foreach($employees as $e){ $isSel = ($d->ppm_tech == $e->employee_id); if($isSel) $found = true; ?>
+						<option value="<?php echo $e->employee_id; ?>" <?php echo $isSel?'selected':''; ?>><?php echo htmlspecialchars($e->employee_name); ?></option>
+						<?php } ?>
+						<?php if($legacy && !$found){ /* old typed name: keep it so nothing is lost */ ?>
+						<option value="<?php echo htmlspecialchars($d->ppm_tech); ?>" selected><?php echo htmlspecialchars($d->ppm_tech); ?> (old entry)</option>
+						<?php } ?>
+					</select>
+				</td>
 				<td><input type="text" class="form-control" id="ppm_notes0" name="ppm_notes[]" value="<?php echo $d->ppm_notes; ?>"></td>
 				
 				<td>
@@ -154,8 +182,13 @@
 </div>
 </div>
 </div>
+</div>
 
 <script>
+var techOptions = <?php
+  $o = '<option value="">-- Select Technician --</option>';
+  foreach ($employees as $e) { $o .= '<option value="'.$e->employee_id.'">'.htmlspecialchars($e->employee_name).'</option>'; }
+  echo json_encode($o); ?>;
 
 
 
@@ -238,6 +271,7 @@ function addRow1() {
   cell6.innerHTML = '<input type="text" class="form-control" id="ppm_remarks' + rowNum + '" name="ppm_remarks[]">';
   var optionsHTML = '<select class="form-control" id="ppm_status' + rowNum + '" name="ppm_status[]">' +
                   '<option value="Scheduled">Scheduled</option>' +
+                  '<option value="In Progress">In Progress</option>' +
                   '<option value="Finished">Finished</option>' +
                   '</select>';
 
@@ -271,7 +305,7 @@ function addRow2() {
   cell6.innerHTML = '<input type="text" class="form-control" id="ppm_acnum' + rowNum + '" name="ppm_acnum[]" onkeyup="calculate_cost(' + rowNum + ');">';
   cell7.innerHTML = '<input type="text" class="form-control" id="ppm_rate' + rowNum + '" name="ppm_rate[]" onkeyup="calculate_cost(' + rowNum + ');" value="50">';
   cell8.innerHTML = '<input type="text" class="form-control" id="ppm_cost' + rowNum + '" name="ppm_cost[]">';
-  cell9.innerHTML = '<input type="text" class="form-control" id="ppm_tech' + rowNum + '" name="ppm_tech[]">';
+  cell9.innerHTML = '<select class="form-control ppm-tech" id="ppm_tech' + rowNum + '" name="ppm_tech[]">' + techOptions + '</select>';
   cell10.innerHTML = '<input type="text" class="form-control" id="ppm_notes' + rowNum + '" name="ppm_notes[]">';
   var optionsHTML = '<select class="form-control" id="ppmstatus' + rowNum + '" name="ppmstatus[]">' +
 					'<option value="Scheduled">Scheduled</option>' +
@@ -281,7 +315,8 @@ function addRow2() {
 
 	cell11.innerHTML = optionsHTML;				
 	cell12.innerHTML = '<a href="" onclick="deleteRow(this)"><span class="fa fa-trash"></span></a>';
-  	rowNum++; 
+  	rowNum++;
+	initTechSelect();
 }
 function deleteRow(btn) {
   var row = btn.parentNode.parentNode;
@@ -320,10 +355,12 @@ function get_project_div()
             <td><input type="date" class="form-control" id="ppm_sch_date${i}" name="ppm_sch_date[${i}]"></td>
             <td><input type="date" class="form-control" id="ppm_finish_date${i}" name="ppm_finish_date[${i}]"></td>
             <td><input type="text" class="form-control" id="ppm_amt${i}" name="ppm_amt[${i}]"></td>
+            <td><select class="form-control ppm-tech" id="ppm_technician${i}" name="ppm_technician_id[${i}]">${techOptions}</select></td>
             <td><input type="text" class="form-control" id="ppm_remarks${i}" name="ppm_remarks[${i}]"></td>
             <td>
                 <select class="form-control" id="ppm_status${i}" name="ppm_status[${i}]">
                     <option value="Scheduled">Scheduled</option>
+                    <option value="In Progress">In Progress</option>
                     <option value="Finished">Finished</option>
                 </select>
           </td>
@@ -331,7 +368,18 @@ function get_project_div()
 
         tableBody.appendChild(row);
     }
+    initTechSelect();
 }
+
+// Searchable technician dropdowns (also used for rows added later)
+function initTechSelect() {
+    $('select.ppm-tech').not('.select2-hidden-accessible').select2({
+        placeholder: "Select Technician",
+        allowClear: true,
+        width: '100%'
+    });
+}
+$(document).ready(initTechSelect);
 
 function deleteRow(link) {
     var row = link.closest('tr');

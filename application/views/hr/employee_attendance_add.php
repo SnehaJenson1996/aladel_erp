@@ -1,11 +1,11 @@
 <div class="x_panel">
-  <div class="x_title">
+  <!-- <div class="x_title">
     <h2>Employee Attendance Entry</h2>
     <ul class="nav navbar-right panel_toolbox">
       <li><a class="collapse-link"><i class="fa fa-chevron-up"></i></a></li>
     </ul>
     <div class="clearfix"></div>
-  </div>
+  </div> -->
 
   <div class="x_content">
     <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Hr/add_emp_attendance_data" autocomplete="off" enctype="multipart/form-data" class="form-horizontal form-label-left">
@@ -39,14 +39,13 @@
 
       <!-- Attendance -->
       <div class="form-group row">
-        <label class="control-label col-md-3 col-sm-3 col-xs-12">Attendance <span style="color:red">*</span></label>
+        <label class="control-label col-md-3 col-sm-3 col-xs-12">Attendance </label>
         <div class="col-md-5 col-sm-6 col-xs-12">
-          <select tabindex="3" class="form-control" id="attendance" name="attendance" required onchange="showFields()">
-            <option value="">Select</option>
-            <option value="present">Present</option>
-            <option value="absent">Absent</option>
-            <option value="half_day">Half Day</option>    
-          </select>
+        <select class="form-control" id="attendance" name="attendance" onchange="showFields()">
+    <option value="">Select</option>
+    <option value="absent">Absent</option>
+    <option value="half_day">Half Day</option>
+</select>
         </div>
       </div>
 
@@ -89,15 +88,16 @@
 
 
 <script>
-    function showFields() {
-        var attendance = document.getElementById("attendance").value;
-        var inOutTimeFields = document.getElementById("inOutTimeFields");
-        if (attendance === "present" || attendance === "half_day") {
+   function showFields() {
+    var attendance = document.getElementById("attendance").value;
+    var inOutTimeFields = document.getElementById("inOutTimeFields");
+
+    if (attendance === "half_day") {
         inOutTimeFields.style.display = "block";
     } else {
-            inOutTimeFields.style.display = "none";
-        }
+        inOutTimeFields.style.display = "none";
     }
+}
     $(document).ready(function() {
  $('#employee_id').select2({
         placeholder: "Select Employee",
@@ -145,26 +145,29 @@ document.getElementById("main").addEventListener("submit", function(e) {
     }
 
     // Attendance selection validation
-    let attendance = document.getElementById("attendance").value;
-    if (!attendance) {
-        showError('attendance', 'Please select attendance.');
+   let attendance = document.getElementById("attendance").value;
+
+// Attendance selection validation
+if (attendance === '') {
+    showError('attendance', 'Please select attendance.');
+    valid = false;
+}
+
+// Only Half Day requires time
+if (attendance === 'half_day') {
+
+    let inTime = document.getElementById("in_time").value;
+    let outTime = document.getElementById("out_time").value;
+
+    if (!inTime || !outTime) {
+        showError('in_time', 'Please enter both In Time and Out Time.');
+        valid = false;
+    } 
+    else if (inTime >= outTime) {
+        showError('out_time', 'Out Time must be after In Time.');
         valid = false;
     }
-
-    // In/Out time validation for present
-    if (attendance === 'present') {
-        let inTime = document.getElementById("in_time").value;
-        let outTime = document.getElementById("out_time").value;
-
-        if (!inTime || !outTime) {
-            showError('in_time', 'Please enter both In Time and Out Time.');
-            valid = false;
-        } else if (inTime >= outTime) {
-            showError('out_time', 'Out Time must be after In Time.');
-            valid = false;
-        }
-    }
-
+}
     if (!valid) {
         e.preventDefault(); // Prevent form submission
     }

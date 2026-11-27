@@ -47,6 +47,18 @@
             <?php } ?>
           </select>
         </div>
+		<label class="col-md-2 col-sm-3 col-form-label">Branch</label>
+<div class="col-md-3 col-sm-4">
+   <select class="form-control select2" id="branch_id" name="branch_id">
+        <option value="">All Branches</option>
+        <?php foreach($branch_list as $branch){ ?>
+            <option value="<?php echo $branch->branch_id; ?>"
+                <?php if($branch_id == $branch->branch_id) echo 'selected'; ?>>
+                <?php echo $branch->branch_name; ?>
+            </option>
+        <?php } ?>
+    </select>
+</div>
 
         <div class="col-md-5 col-sm-12 d-flex flex-wrap align-items-center mt-2 mt-md-0">
           <!-- Go Button -->
@@ -60,6 +72,7 @@
           <input type="hidden" name="from_date" value="<?php echo $from_date; ?>" />
           <input type="hidden" name="to_date" value="<?php echo $to_date; ?>" />
           <input type="hidden" name="account_id" value="<?php echo $account_id; ?>" />
+		  <input type="hidden" name="branch_id" value="<?php echo $branch_id; ?>" />
           <button type="submit" id="print" class="btn btn-warning btn-sm">
             <i class="fa fa-print"></i> Print
           </button>
@@ -70,6 +83,7 @@
           <input type="hidden" name="from_date" value="<?php echo $from_date; ?>" />
           <input type="hidden" name="to_date" value="<?php echo $to_date; ?>" />
           <input type="hidden" name="account_id" value="<?php echo $account_id; ?>" />
+		  <input type="hidden" name="branch_id" value="<?php echo $branch_id; ?>" />
           <button type="submit" id="export" class="btn btn-success btn-sm">
             <i class="fa fa-file-excel-o"></i> Export
           </button>
@@ -100,7 +114,7 @@
 			   		$val_from =date('d-m-Y',strtotime($from_date));
 					$debit_amount_new =0;$credit_amount_new=0;$display_total_row=0;
 			 		$this->load->helper('myopeningbalance');
-		                        $opening_bal=calculate_opening_bal($from_date,$account_id);
+		                       $opening_bal = calculate_opening_bal($from_date,$account_id,$branch_id);
 		                       
 			 		if($for_loop == 0){
 		      	  		        if($opening_bal > 0) : ?>
@@ -134,22 +148,35 @@
 				   			<td><?php echo $new_date; ?></td>
 				   			<td>
 				   				<?php 
-				   				if($row->voucher_type == 'S') 
-			   						echo 'Ref No: '.$row->ref_no.'<br>Invoice Date: '.
-			   						(isset($row->invoice_date)?date('d-M-Y',strtotime($row->invoice_date)):"").'<br> 
-			   					        Client PO: '.$row->po_code;
-			   					else if($row->voucher_type == 'G') 
-			   						echo 'Invoice No: '.$row->ref_no.'<br>
-			   					      Invoice Date: '.date('d-M-Y',strtotime($row->invoice_date)).'<br> 
-			   					      Ref No: '.$row->po_code;
-			   					//else if($row->voucher_type == 'P') 
-			   						//echo 'Invoice No: '.$row->ref_no.'<br>
-			   					     // Invoice Date: '.date('d-M-Y',strtotime($row->invoice_date ?? '')).'<br> 
-			   					     // Ref No: '.$row->po_code.'<br>'.$row->narration;
-		   						else
-			   						echo $row->narration;?>
+								// Extract values safely with fallbacks
+								$ref_no       = $row->ref_no ?? '-';
+								$po_code      = $row->po_code ?? '-';
+								$narration    = $row->narration ?? '';
+								$invoice_date = !empty($row->invoice_date) ? date('d-M-Y', strtotime($row->invoice_date)) : '-';
+
+								if ($row->voucher_type == 'S') {
+									echo 'Ref No: ' . $ref_no . '<br>' .
+										'Invoice Date: ' . $invoice_date . '<br>' .
+										'Client PO: ' . $po_code;
+								} 
+								else if ($row->voucher_type == 'G') {
+									echo 'Invoice No: ' . $ref_no . '<br>' .
+										'Invoice Date: ' . $invoice_date . '<br>' .
+										'Ref No: ' . $po_code;
+								} 
+								else {
+									echo !empty($narration) ? $narration : '-';
+								}
+								?>
 		   					</td>
-					   		<td><?php echo $row->voucher_code; ?></td>
+					   		
+<td>
+    <a href="javascript:void(0);" 
+       class="view-voucher-drilldown font-weight-bold text-primary" 
+       data-voucher-code="<?php echo $row->voucher_code; ?>">
+        <?php echo $row->voucher_code; ?>
+    </a>
+</td>
 					   		<td>
 								<?php
 						   			if($row->voucher_type == 'S')
@@ -168,6 +195,8 @@
 										echo 'Journal';
 									if($row->voucher_type == 'N')
 										echo 'Contra Entry';
+									if($row->voucher_type == 'EX')
+										echo 'Expense Entry';
 									?>
 					   		</td>
 
@@ -268,7 +297,59 @@
 
                 </div>
     		
+<!-- Drilldown Modal -->
+<div class="modal fade" id="voucherModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    Voucher Details: <span id="modalVoucherCode" class="font-weight-bold"></span>
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="voucherLoading" class="text-center my-4">
+                    <i class="fa fa-spinner fa-spin fa-2x text-primary"></i>
+                </div>
+                <div id="voucherContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
+<script>
+$(document).ready(function() {
+    $('.view-voucher-drilldown').on('click', function(e) {
+        e.preventDefault();
+        
+        var voucherCode = $(this).data('voucher-code');
+
+        $('#modalVoucherCode').text(voucherCode);
+        $('#voucherContent').html('');
+        $('#voucherLoading').show();
+        $('#voucherModal').modal('show');
+
+        $.ajax({
+            url: '<?= base_url("index.php/Accounts/ajax_voucher_drilldown"); ?>',
+            type: 'POST',
+            data: { voucher_code: voucherCode },
+            success: function(response) {
+                $('#voucherLoading').hide();
+                $('#voucherContent').html(response);
+            },
+            error: function() {
+                $('#voucherLoading').hide();
+                $('#voucherContent').html('<div class="alert alert-danger">Failed to load voucher details.</div>');
+            }
+        });
+    });
+});
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/css/bootstrap-datepicker.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/js/bootstrap-datepicker.min.js"></script>
 
@@ -432,5 +513,23 @@ function check_total()
 	     return false;
 	}
 }
+
+$(document).ready(function () {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true,
+        sorter: function (results) {
+            // Show items starting with the searched text first
+            var term = ($(".select2-search__field").val() || "").toLowerCase().trim();
+            if (!term) return results;
+            var starts = [], others = [];
+            results.forEach(function (r) {
+                ((r.text || "").toLowerCase().trim().indexOf(term) === 0 ? starts : others).push(r);
+            });
+            return starts.concat(others);
+        }
+    });
+});
   
 </script>

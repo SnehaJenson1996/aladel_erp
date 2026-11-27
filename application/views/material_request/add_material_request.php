@@ -1,4 +1,5 @@
-
+<div class="x_panel">
+  <div class="x_content">
 <form id="mr_form" action="<?= base_url('index.php/Project/save_material_request') ?>" method="post">
 
 <!-- Select Approved Project -->
@@ -86,6 +87,9 @@
 </div>
 
 </form>
+        </div>
+        </div>
+        
 <script>
 $(document).ready(function(){
     $('#project_id').change(function(){

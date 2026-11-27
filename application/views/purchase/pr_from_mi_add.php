@@ -97,7 +97,7 @@
         <!-- Items Table -->
         <div class="row col-md-12" style="overflow-x:auto; margin-top:20px;">
             <div class="x_content">
-                <table id="datatable-responsive" class="table table-striped table-bordered dt-responsive nowrap">
+                <table id="mi_items_table" class="table table-striped table-bordered nowrap" style="width:100%">
                    <thead>
     <tr>
         <th>Product</th>
@@ -139,6 +139,24 @@
 
 <script>
 $(document).ready(function() {
+
+    // Rows must be added and removed through this, or Search and paging lose them
+    var itemsTable = $('#mi_items_table').DataTable({
+        pageLength: 10,
+        lengthMenu: [10, 25, 50, 100],
+        order: [],
+        columnDefs: [{ orderable: false, targets: [3, 4, 5] }]
+    });
+
+    // Save: bring back rows hidden by search or paging, so all of them are submitted
+    $('#saveBtn').on('click', function () {
+        itemsTable.search('').page.len(-1).draw();
+    });
+
+    // Enter in the search box must not save the form
+    $('#main').on('keydown', '.dataTables_filter input', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); }
+    });
 
     $('#mi_id').change(function() {
         var mi_id = $(this).val();
@@ -182,7 +200,9 @@ $(document).ready(function() {
                         </tr>`;
                     });
 
-                    $('#mi_items_body').html(tbody);
+                    itemsTable.search('').clear()
+                        .rows.add($($.parseHTML(tbody.trim())).filter('tr'))
+                        .draw();
                 }
             });
 
@@ -213,7 +233,7 @@ $(document).ready(function() {
             });
 
         } else {
-            $('#mi_items_body').html('');
+            itemsTable.clear().draw();
             $('#project').val('');
             $('#branch_id').val('').trigger('change');
         }
@@ -224,7 +244,7 @@ $(document).ready(function() {
     ============================= */
     $(document).on('click', '.deleteRow', function(e) {
         e.preventDefault();
-        $(this).closest('tr').remove();
+        itemsTable.row($(this).closest('tr')).remove().draw(false);
     });
 
     /* =============================

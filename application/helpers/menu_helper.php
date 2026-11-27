@@ -24,6 +24,40 @@
     
     }
 
+    /**
+     * Name and logo URL of the logged-in user's branch (via their employee record).
+     * Returns null when the user has no branch. 'logo' is null when the branch has
+     * no displayable image, so another company's logo is never shown in its place.
+     */
+    function get_user_branch_brand()
+    {
+        $CI =& get_instance();
+        $employee_id = (int) $CI->session->userdata('employee_id');
+        if (!$employee_id) {
+            return null;
+        }
+
+        $branch = $CI->db->select('b.branch_id, b.branch_name, b.branch_logo')
+            ->from('employee_master e')
+            ->join('branch_master b', 'b.branch_id = e.branch_id')
+            ->where('e.employee_id', $employee_id)
+            ->get()->row();
+        if (!$branch) {
+            return null;
+        }
+
+        $path = preg_replace('~^\./~', '', (string) $branch->branch_logo);
+        $is_image = preg_match('~\.(png|jpe?g|gif|webp|svg)$~i', $path) && is_file(FCPATH.$path);
+
+        $logo = $is_image ? base_url(implode('/', array_map('rawurlencode', explode('/', $path)))) : null;
+        // Branch 1 is the head office, which owns the default logo
+        if (!$logo && (int) $branch->branch_id === 1) {
+            $logo = base_url('public/assets/images/adellogo.png');
+        }
+
+        return array('name' => $branch->branch_name, 'logo' => $logo);
+    }
+
     function get_menu_sid_count($temppid)
     {
         $CI =& get_instance();
@@ -31,24 +65,20 @@
         return $query->row('mcount');
     }
 
+    // Only menus with View ticked; Add/Edit/Delete alone don't show a menu
     function get_menu_sid($temppid,$uid)
     {
         $CI =& get_instance();
-        
-        $query = $CI->db->query("
-        SELECT menu_url, menu_name,indexid 
-        FROM user_access u
-        JOIN menu_access m ON m.menu_id = u.access_id
-        WHERE menu_sid = '$temppid' AND user_id = '$uid' AND active = 1
-        UNION
-        SELECT menu_url, menu_name,indexid  
-        FROM page_access p
-        JOIN menu_access m ON p.menu_id = m.menu_id
-        WHERE menu_sid = '$temppid' AND user_id = '$uid' AND active = 1
-        ORDER BY indexid
-        ");
 
-        return $query->result();
+        return $CI->db->distinct()
+            ->select('m.menu_url, m.menu_name, m.indexid')
+            ->from('user_access u')
+            ->join('menu_access m', 'm.menu_id = u.access_id')
+            ->where('m.menu_sid', $temppid)
+            ->where('u.user_id', $uid)
+            ->where('m.active', 1)
+            ->order_by('m.indexid')
+            ->get()->result();
     }
 
     function accesscontrol($id)
@@ -81,6 +111,7 @@
 
     function has_access($user,$page,$access){
         //echo $user->user_id;
+		// Look the menu up before starting this query, or the two get merged
 		$menu_id = get_menu_id_for_page($page);
 
 		$CI=&get_instance();
@@ -92,12 +123,32 @@
 
 		if($CI->db->get()->num_rows())
 			return true;
-		else
+
+		$linked = get_linked_page($page);
+		if(!$linked)
 			return false;
+
+		// Granting the HR "add" menu itself is enough to add
+		if($access == 'A' && has_view_access($user,$linked,false))
+			return true;
+
+		$CI->db->where('menu_id',get_menu_id_for_page($linked));
+		$CI->db->where('user_id',$user);
+		$CI->db->where('attribute',$access);
+		return $CI->db->get('page_access')->num_rows() > 0;
 
 	}
 
-    function has_view_access($user,$page){
+    // Page reached from a second menu entry (HR Module) => that menu's URL
+    function get_linked_page($page){
+        $linked = array(
+            'Company/list_employee'    => 'Company/add_employee',
+            'Company/list_designation' => 'Company/add_designation',
+        );
+        return isset($linked[$page]) ? $linked[$page] : null;
+    }
+
+    function has_view_access($user,$page,$follow_linked = true){
         $menu_id = get_menu_id_for_page($page);
 
         $CI=&get_instance();
@@ -108,8 +159,9 @@
 
 		if($CI->db->get()->num_rows())
 			return true;
-		else
-			return false;
+
+		$linked = $follow_linked ? get_linked_page($page) : null;
+		return $linked ? has_view_access($user,$linked,false) : false;
     }
 
     function get_menu_id_for_page($page){
@@ -196,4 +248,38 @@ function numberToWordsAED($number)
     return $words . ' Only';
 }
 
+function numberToWordsCurrency(float $amount, ?string $currency = 'AED'): string
+{
+    // If $currency is null, empty string, or missing, default to 'AED'
+    $currencyKey = !empty($currency) ? strtoupper(trim($currency)) : 'AED';
+
+    // Configure currency label mapping
+    $currencies = [
+        'AED' => ['main' => 'Dirham', 'main_plural' => 'Dirhams', 'sub' => 'Fil', 'sub_plural' => 'Fils'],
+        'EUR' => ['main' => 'Euro',   'main_plural' => 'Euros',   'sub' => 'Cent', 'sub_plural' => 'Cents'],
+        'USD' => ['main' => 'Dollar', 'main_plural' => 'Dollars', 'sub' => 'Cent', 'sub_plural' => 'Cents'],
+    ];
+
+    $labels =$currencies[$currencyKey] ?? $currencies['AED'];
+
+    $amount = round($amount, 2);
+    $units = floor($amount);
+    $fraction = round(($amount - $units) * 100);
+
+    // Converts integer to words (using PHP's built-in NumberFormatter if intl extension is active)
+    $formatter = new NumberFormatter('en', NumberFormatter::SPELLOUT);
+
+    $unitsWords = ucfirst($formatter->format($units));
+    $mainLabel = ($units == 1) ? $labels['main'] : $labels['main_plural'];
+
+    $result = "{$unitsWords} {$mainLabel}";
+
+    if ($fraction > 0) {
+        $fractionWords = $formatter->format($fraction);
+        $subLabel = ($fraction == 1) ? $labels['sub'] : $labels['sub_plural'];
+        $result .= " and " . ucfirst($fractionWords) . " {$subLabel}";
+    }
+
+    return $result . " Only";
+}
 ?>

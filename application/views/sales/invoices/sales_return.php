@@ -99,18 +99,18 @@
                         <tr>
                             <td><?= $prod['item_name'] ?> (<?= $prod['item_code'] ?>)</td>
                             <td><?= $prod['product_description']?></td>
-                            <td><?= $prod['order_quantity'] ?></td>
+                            <td><?= $prod['deliver_quantity'] ?></td>
                             <td><?= $prod['unit_name'] ?? $prod['unit_id'] ?></td>
                             <td>
                               <?= number_format($prod['unit_price'], 2) ?>
                               <input type="hidden" name="unit_price[<?= $prod['product_id'] ?>]" value="<?= $prod['unit_price'] ?>">
                             </td>
-                            <td class="total_amount" data-unit-price="<?= $prod['unit_price'] ?>" data-delivered-qty="<?= $prod['order_quantity'] ?>">
+                            <td class="total_amount" data-unit-price="<?= $prod['unit_price'] ?>" data-delivered-qty="<?= $prod['deliver_quantity'] ?>">
                     <?= number_format($prod['total_amount'], 2) ?>
                           </td>
                             <td>
                             <input type="number" name="return_quantity[<?= $prod['product_id'] ?>]" 
-                                    class="form-control" max="<?= $prod['order_quantity'] ?>" value="0">
+                                    class="form-control" max="<?= $prod['deliver_quantity'] ?>" value="0">
                             </td>
                             <td>
                             <select class="form-control" name="return_reason[<?= $prod['product_id'] ?>]">
@@ -243,8 +243,25 @@
       <!-- Submit Buttons -->
       <div class="row">
         <div class="col-md-12 text-end">
-          <button type="reset" class="btn btn-primary">Cancel</button>
-          <button type="submit" class="btn btn-success">Submit</button>
+         <input type="hidden" name="return_status" id="return_status" value="Draft">
+
+<button type="button"
+        class="btn btn-secondary"
+        onclick="window.history.back();">
+    Cancel
+</button>
+
+<button type="submit"
+        class="btn btn-warning"
+        onclick="document.getElementById('return_status').value='Draft'">
+    <i class="fa fa-save"></i> Save as Draft
+</button>
+
+<button type="submit"
+        class="btn btn-success"
+        onclick="document.getElementById('return_status').value='Posted'">
+    <i class="fa fa-check"></i> Post Return
+</button>
         </div>
       </div>
 

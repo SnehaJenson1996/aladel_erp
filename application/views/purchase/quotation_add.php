@@ -12,7 +12,7 @@
           </div>
           <div class="col-md-6">
             <label for="rfq_id" class="form-label">Select RFQ/PR</label>
-            <select class="form-control" id="rfq_id" name="rfq_id" required onchange="get_enquiry_info()">
+            <select class="form-control select2" id="rfq_master_id" name="rfq_master_id" required onchange="get_enquiry_info()">
     <option value="">Select</option>
 
     <!-- RFQs -->
@@ -173,6 +173,12 @@ let selected = '<?php echo isset($selected_rfq_id) ? $selected_rfq_id : ''; ?>';
 /* ================= INIT ================= */
 $(document).ready(function () {
 
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+
     if (selected) {
         $('#rfq_id').val(selected).trigger('change');
         setTimeout(function () {
@@ -197,7 +203,7 @@ $(document).ready(function () {
 /* ================= RFQ / PR INFO ================= */
 function get_enquiry_info() {
 
-    let selected = $('#rfq_id').val();
+   let selected = $('#rfq_master_id').val();
     if (!selected) return;
 
     let type = selected.split('-')[0];
@@ -342,8 +348,8 @@ $('#main').on('submit', function (e) {
     let valid = true;
     let msg = '';
 
-    if (!$('#rfq_id').val()) {
-        valid = false;
+if (!$('#rfq_master_id').val()) {
+          valid = false;
         msg += "Select RFQ/PR\n";
     }
 
@@ -359,4 +365,9 @@ $('#main').on('submit', function (e) {
     }
 });
 
+$(document).ready(function () {
+    <?php if (!empty($selected_rfq_id)) { ?>
+        $('#rfq_master_id').val('RFQ-<?php echo $selected_rfq_id; ?>').trigger('change');
+    <?php } ?>
+});
 </script>

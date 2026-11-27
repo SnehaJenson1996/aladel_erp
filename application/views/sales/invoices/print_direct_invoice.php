@@ -103,7 +103,7 @@ $this->load->helper('menu_helper.php');
     <td style="width:40%; text-align:right; padding:5px 5px 5px 5px;">
       <div style="text-align:right; color:#2e6da4;">
         <b>Invoice No:</b> <?= $invoice_master['invoice_code'] ?><br>
-        <b>Date:</b> <?= date('d-M-Y', strtotime($invoice_master['invoice_date'])) ?><br>
+        <b>Date:</b> <?= date('d-m-Y', strtotime($invoice_master['invoice_date'])) ?><br>
         <!-- <b>Currency:</b> AED -->
       </div>
     </td>
@@ -134,7 +134,7 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
 
       <td width="25%" valign="top" style="padding:4px;">
         <strong>Dated:</strong><br>
-        <?= date('d-M-Y', strtotime($invoice_master['invoice_date'])) ?>
+        <?= date('d-m-Y', strtotime($invoice_master['invoice_date'])) ?>
       </td>
     </tr>
 
@@ -147,7 +147,8 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
           foreach (explode("\n", $invoice_master['payment_term']) as $term) {
             $term = trim($term);
             if (!empty($term)) {
-              echo '<li>' . htmlspecialchars($term) . '</li>';
+                // echo '<li>' . htmlspecialchars($term) . '</li>';
+                echo $term;
             }
           }
           ?>
@@ -186,7 +187,7 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
 
       <td style="padding:4px;">
         <strong>Dated:</strong><br>
-        <?= htmlspecialchars($invoice_master['buyers_order_date'] ?? '') ?>
+        <?= date('d-m-Y', strtotime($invoice_master['buyers_order_date'] ?? '')) ?>
       </td>
     </tr>
 
@@ -199,7 +200,8 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
           foreach (explode("\n", $invoice_master['delivery_term']) as $term) {
             $term = trim($term);
             if (!empty($term)) {
-              echo '<li>' . htmlspecialchars($term) . '</li>';
+                // echo '<li>' . htmlspecialchars($term) . '</li>';
+                echo $term;
             }
           }
           ?>
@@ -218,9 +220,17 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
        <th>Description</th>
       <th>Qty</th>
       <th>Unit</th>
-      <th>Unit Price</th>
-      <!-- <th>Discount</th> -->
-      <th>Amount</th>
+      <th>
+    Unit Price
+    (<img src="<?= base_url('assets/images/currency/uae-dirham.svg') ?>"
+         style="width:10px; height:10px; filter: brightness(0) invert(1);">)
+</th>
+
+<th>
+    Amount
+    (<img src="<?= base_url('assets/images/currency/uae-dirham.svg') ?>"
+         style="width:10px; height:10px; filter: brightness(0) invert(1);">)
+</th>
       
       <!-- <th>Taxable</th> -->
     </tr>
@@ -231,7 +241,7 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
       <tr>
         <td style="text-align:center;"><?= $i ?></td>
         <td><?= $detail['item_name'] ?></td>
-        <td><?= $detail['product_description'] ?></td>
+        <td><?php $pd = (string)$detail['product_description']; echo ($pd === strip_tags($pd)) ? nl2br($pd) : $pd; ?></td>
 
         <td style="text-align:center;"><?= $detail['deliver_quantity'] ?></td>
         <td style="text-align:center;"><?= $detail['unit_name'] ?></td>
@@ -259,14 +269,14 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
     <?php endif; ?>
     <?php if ($invoice_master['advance_amount'] > 0): ?>
     <tr>
-      <td>Payment/Advance Received:</td>
-      <td><?= number_format($invoice_master['advance_amount'], 2) ?></td>
+      <td>Less : Payment/Advance Received:<br><?= $invoice_master['advance_desc'] ?></td>
+      <td>(-)<?= number_format($invoice_master['advance_amount'], 2) ?></td>
     </tr>
     <?php endif; ?>
     <?php if ($invoice_master['retention_amount'] > 0): ?>    
     <tr>
-      <td>Retention:</td>
-      <td><?= number_format($invoice_master['retention_amount'], 2) ?></td>
+      <td>Less : Retention:<br><?= $invoice_master['retention_desc'] ?></td>
+      <td>(-)<?= number_format($invoice_master['retention_amount'], 2) ?></td>
     </tr>
     <?php endif; ?>
     <?php if ($invoice_master['vat_amount'] > 0): ?>
@@ -277,8 +287,13 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
     <?php endif; ?>
   <tr>
     <td><b>Grand Total:</b></td>
-    <td><b style="color:#2e6da4;"><?= number_format($invoice_master['grand_total'], 2) ?></b></td>
-  </tr>
+<td>
+    <b>
+        <img src="<?= base_url('assets/images/currency/uae-dirham-black.svg') ?>"
+             style="width:10px; height:10px; filter: brightness(0); vertical-align:middle;">
+        <?= number_format($invoice_master['grand_total'], 2) ?>
+    </b>
+</td></tr>
 </table>
 
 <!-- AMOUNT IN WORDS -->
@@ -314,7 +329,7 @@ TRN: <?= htmlspecialchars($branch_trn ?? '') ?><br>        E-Mail: <?= htmlspeci
 <?php endif; ?>
 <div style="margin-top:15px; font-size:12px;">
   <strong><u>Declaration<u></strong><br><br>
-  We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.
+  <?= nl2br(htmlspecialchars(!empty($invoice_master['declaration']) ? $invoice_master['declaration'] : 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.')) ?>
 </div>
 <div style="width:100%; margin-top:40px;">
 

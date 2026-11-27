@@ -7,10 +7,12 @@ public function __construct() {
 		parent::__construct();
 
         if (!$this->session->userdata('is_logged_in')) {
-			redirect('Login/login');
+			redirect('Login');
 		}
         $this->load->model('Company_model');
         $this->load->helper('menu_helper');
+        $this->load->model('Setup_model');
+
 		
 		// Prevent browser caching
 		$this->output->set_header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
@@ -67,6 +69,14 @@ public function add_branch_data() {
         $this->load->view('includes/template', $data);
         return;
     }else{    
+    if ($error = $this->branch_trn_error()) {
+        if ($this->input->is_ajax_request()) {
+            $this->output->set_status_header(422)->set_output($error);
+            return;
+        }
+        $this->session->set_flashdata('error', $error);
+        redirect('Company/branch');
+    }
     // if (!$this->validate_branch_data()) {
     //     $this->session->set_flashdata('error', validation_errors());
     //     redirect('Company/branch');
@@ -79,12 +89,12 @@ public function add_branch_data() {
         'branch_contact'  => $this->input->post('branch_contact'),
         'branch_email'    => $this->input->post('branch_email'),
         'branch_web'    => $this->input->post('branch_website'),
-        'branch_trn'    => $this->input->post('branch_trn'),
+        'branch_trn'    => trim((string) $this->input->post('branch_trn')),
         'branch_location' => $this->input->post('branch_location'),
         'branch_address'  => $this->input->post('branch_address'),
         'created_on'      => date('Y-m-d H:i:s')
     ];
-    $file_fields = ['branch_logo', 'branch_header', 'branch_footer', 'branch_stamp'];
+    $file_fields = ['branch_logo', 'branch_header', 'branch_footer', 'branch_stamp', 'cover_page'];
     foreach ($file_fields as $field) {
         if (!empty($_FILES[$field]['name'])) {
             $uploaded_file = $this->upload_branch_file($field, $data['branch_code']);
@@ -103,6 +113,7 @@ public function add_branch_data() {
     if ($branch_id) {
         // Collect bank account fields
         $bank_names     = $this->input->post('bname');
+        $bank_acc_names = $this->input->post('baccname');
         $bank_accs      = $this->input->post('bacc');
         $bank_branches  = $this->input->post('bbranch');
         $bank_ibans     = $this->input->post('biban');
@@ -116,6 +127,7 @@ public function add_branch_data() {
                 $bank_data[] = [
                     'branch_id'    => $branch_id,
                     'bank_name'    => $bank_names[$i],
+                    'bank_account_name' => $bank_acc_names[$i] ?? '',
                     'bank_account' => $bank_accs[$i] ?? '',
                     'bank_branch'  => $bank_branches[$i] ?? '',
                     'bank_iban'    => $bank_ibans[$i] ?? '',
@@ -162,6 +174,11 @@ function edit_branch($id){
 public function update_branch_data() {
     $branch_id = $this->input->post('branch_id');
 
+    if ($error = $this->branch_trn_error()) {
+        $this->session->set_flashdata('error', $error);
+        redirect('Company/edit_branch/' . (int) $branch_id);
+    }
+
     // Validate form data
     // if (!$this->validate_branch_data($branch_id)) {
     //     $this->session->set_flashdata('error', validation_errors());
@@ -169,10 +186,10 @@ public function update_branch_data() {
     // }
 
     // Upload files if provided
-    $branch_logo = $this->upload_branch_file('branch_logo', 'branch_logo_' . $branch_id);
-    $branch_header = $this->upload_branch_file('branch_header', 'header_' . $branch_id);
-    $branch_footer = $this->upload_branch_file('branch_footer', 'footer_' . $branch_id);
-    $branch_stamp = $this->upload_branch_file('branch_stamp', 'stamp_' . $branch_id);
+    // $branch_logo = $this->upload_branch_file('branch_logo', 'branch_logo_' . $branch_id);
+    // $branch_header = $this->upload_branch_file('branch_header', 'header_' . $branch_id);
+    // $branch_footer = $this->upload_branch_file('branch_footer', 'footer_' . $branch_id);
+    // $branch_stamp = $this->upload_branch_file('branch_stamp', 'stamp_' . $branch_id);
 
     // Branch main data
     $branch_data = [
@@ -182,17 +199,25 @@ public function update_branch_data() {
         'branch_contact'  => $this->input->post('branch_contact'),
         'branch_email'    => $this->input->post('branch_email'),
         'branch_web'      => $this->input->post('branch_website'),
-        'branch_trn'      => $this->input->post('branch_trn'),
+        'branch_trn'      => trim((string) $this->input->post('branch_trn')),
         'branch_location' => $this->input->post('branch_location'),
         'branch_address'  => $this->input->post('branch_address'),
         'updated_on'      => date('Y-m-d H:i:s')
     ];
 
-    if ($branch_logo) $branch_data['branch_logo'] = $branch_logo;
-    if ($branch_header) $branch_data['branch_header'] = $branch_header;
-    if ($branch_footer) $branch_data['branch_footer'] = $branch_footer;
-    if ($branch_stamp) $branch_data['branch_stamp'] = $branch_stamp;
+    $file_fields = ['branch_logo', 'branch_header', 'branch_footer', 'branch_stamp', 'cover_page'];
 
+    foreach ($file_fields as $field) {
+
+        if (!empty($_FILES[$field]['name'])) {
+
+            $uploaded_file = $this->upload_branch_file($field, $branch_id);
+
+            if ($uploaded_file) {
+                $branch_data[$field] = $uploaded_file;
+            }
+        }
+    }
     // Update branch table
     $this->Company_model->update_branch($branch_id, $branch_data);
 
@@ -200,6 +225,7 @@ public function update_branch_data() {
     $this->Company_model->delete_branch_bank($branch_id);
 
     $bname   = $this->input->post('bname');
+    $baccname = $this->input->post('baccname');
     $bacc    = $this->input->post('bacc');
     $bbranch = $this->input->post('bbranch');
     $biban   = $this->input->post('biban');
@@ -211,6 +237,7 @@ public function update_branch_data() {
             $bank_data[] = [
                 'branch_id'    => $branch_id,
                 'bank_name'    => $bname[$i],
+                'bank_account_name' => $baccname[$i],
                 'bank_account' => $bacc[$i],
                 'bank_branch'  => $bbranch[$i],
                 'bank_iban'    => $biban[$i],
@@ -225,41 +252,58 @@ public function update_branch_data() {
     $this->session->set_flashdata('success', 'Branch updated successfully.');
     redirect('Company/list_branch');
 }
-private function upload_branch_file($field_name, $branch_code) {
+private function upload_branch_file($field_name, $branch_code)
+{
+    if (!isset($_FILES[$field_name]) || $_FILES[$field_name]['error'] == 4) {
+        return false;
+    }
+
     $this->load->library('upload');
-    $folder_name = '';
+
     if (strpos($field_name, 'branch_header') !== false) {
         $folder_name = 'header';
     } elseif (strpos($field_name, 'branch_footer') !== false) {
         $folder_name = 'footer';
     } elseif (strpos($field_name, 'branch_stamp') !== false) {
         $folder_name = 'stamp';
-    } else {
-        $folder_name = 'branch_logo'; 
+    } 
+     elseif (strpos($field_name, 'cover_page') !== false) {
+        $folder_name = 'cover_page';
+    } 
+    else {
+        $folder_name = 'branch_logo';
     }
-    $upload_dir = './public/' . $folder_name . '_' . $branch_code . '/';
+
+    $upload_dir = './public/'.$folder_name.'/';
 
     if (!is_dir($upload_dir)) {
-        mkdir($upload_dir, 0755, true);
+        mkdir($upload_dir, 0777, true);
     }
 
-    $config = [
-        'upload_path'   => $upload_dir,
-        'allowed_types' => 'jpeg|jpg|png|pdf',
-        'max_size'      => 2048, // 2MB
-        'encrypt_name'  => TRUE,
-        'overwrite'     => FALSE,
-    ];
+
+    $config = array(
+        'upload_path'      => $upload_dir,
+        'allowed_types'    => '*',
+        'max_size'         => 2048,
+        'encrypt_name'     => TRUE,
+        'remove_spaces'    => TRUE
+    );
+
 
     $this->upload->initialize($config);
 
-    if ($this->upload->do_upload($field_name)) {
-        $file_data = $this->upload->data();
-        return $upload_dir . $file_data['file_name']; // relative path
-    } else {
-        log_message('error', $this->upload->display_errors()); // optional: log for debugging
-        return false;
+
+    if (!$this->upload->do_upload($field_name)) {
+
+        echo $this->upload->display_errors();
+        exit;
+
     }
+
+
+    $upload_data = $this->upload->data();
+
+    return $upload_dir.$upload_data['file_name'];
 }
 function upload_branch_logo(){
         $this->load->library('upload');
@@ -360,113 +404,138 @@ public function add_customer(){
 			$data['title']          ='Add Customer';
             $data['customer_code']  = $this->Company_model->generate_customer_code();
             $data['branch_list']    =$this->Company_model->get_all_branches();
-        	$data['main_content']   ='company/add_customer.php';
+        	$data['location_list']  = $this->Setup_model->get_active_location_list();
+
+            $data['main_content']   ='company/add_customer.php';
 		}
 		
 		$this->load->view('includes/template',$data);
 	}
+// Called by the Add/Edit Customer pages before they submit
+public function check_customer() {
+    $errors = $this->Company_model->customer_errors($this->input->post(), $this->input->post('customer_id'));
+    $this->output->set_content_type('application/json')->set_output(json_encode(array('errors' => $errors)));
+}
 public function save_customer() {
-    $this->validate_customer();
-
-    if ($this->form_validation->run() == FALSE) {
-        $data['title']              = 'Add Customer';
-        $data['customer_code']      = $this->Company_model->generate_customer_code();
-        $data['branch_list']        = $this->Company_model->get_all_branches();
-        $data['main_content']       = 'company/add_customer.php';
-        $this->load->view('includes/template', $data);
-    } else {
-        // === File Upload Handling ===
-        $file_type = '';
-        $licence_file_name = '';
-        if (!empty($_FILES['trade_license_file']['name'])) {
-            $config['upload_path']   = './public/customer/';
-            $config['allowed_types'] = 'pdf|jpg|jpeg|png';
-            $config['max_size']      = 2048;
-            $config['encrypt_name']  = TRUE;
-
-            $this->load->library('upload', $config);
-            if (!$this->upload->do_upload('trade_license_file')) {
-                $this->session->set_flashdata('error', $this->upload->display_errors());
-                redirect('Company/add_customer');
-            } else {
-                $upload_data = $this->upload->data();
-                $licence_file_name = $upload_data['file_name'];
-                $ext = strtolower($upload_data['file_ext']);
-                $file_type = ($ext == '.pdf') ? 'pdf' : 'image';
-            }
+        $errors = $this->Company_model->customer_errors($this->input->post());
+        if ($errors) {
+            $this->session->set_flashdata('error', implode(' ', $errors));
+            redirect('Company/add_customer');
         }
+        $this->validate_customer();
 
-        // === Prepare Customer Data ===
-        $data = [
-            'branch_id'          => $this->input->post('branch'),
-            'customer_name'      => $this->input->post('customer_name'),
-            'customer_code'      => $this->input->post('customer_code'),
-            'customer_email'     => $this->input->post('customer_email'),
-            'contact_number'     => $this->input->post('customer_number'),
-            'emirate'            => $this->input->post('emirate'),
-            'customer_address'   => $this->input->post('customer_address'),
-            'customer_TR_no'     => $this->input->post('trn_no'),
-            'customer_TL_no'     => $this->input->post('trade_license_no'),
-            'licence_issue_date' => $this->input->post('license_issue_date'),
-            'licence_exp_date'   => $this->input->post('license_expiry_date'),
-            'file_type'          => $file_type,
-            'licence_file'       => $licence_file_name
-        ];
+        if ($this->form_validation->run() == FALSE) {
+            $data['title']              = 'Add Customer';
+            $data['customer_code']      = $this->Company_model->generate_customer_code();
+            $data['branch_list']        = $this->Company_model->get_all_branches();
+            $data['location_list']      = $this->Setup_model->get_active_location_list();
 
-        $customer_id = $this->Company_model->insert_customer($data);
+            $data['main_content']       = 'company/add_customer.php';
+            $this->load->view('includes/template', $data);
+        } else {
+            // === File Upload Handling ===
+            $file_type = $this->input->post('existing_file_type');
+            $licence_file_name = $this->input->post('existing_licence_file');
 
-        if ($customer_id) {
-            // === Create Ledger Entry ===
-            $grp_no = 30; // or dynamic if needed
-            $customer_name = $this->input->post('customer_name');
-            $customer_code = $this->input->post('customer_code'); // already generated
-            $ledger_data = [
-                'account_name'     => $customer_name . ' ' . $customer_code,
-                'group_no'         => $grp_no,
-                'customer_id'      => $customer_id,
-                'opening_bal_type' => 'Dr'
+            if (!empty($_FILES['trade_license_file']['name'])) {
+
+                $config['upload_path']   = './public/customer/';
+                $config['allowed_types'] = 'pdf|jpg|jpeg|png';
+                $config['max_size']      = 2048;
+                $config['encrypt_name']  = TRUE;
+
+                $this->load->library('upload', $config);
+
+                if (!$this->upload->do_upload('trade_license_file')) {
+                    $this->session->set_flashdata('error', $this->upload->display_errors());
+                    redirect('Company/add_customer');
+
+                } else {
+                    $upload_data = $this->upload->data();
+                    $licence_file_name = $upload_data['file_name'];
+                    $ext = strtolower($upload_data['file_ext']);
+                    $file_type = ($ext == '.pdf') ? 'pdf' : 'image';
+                }
+            }
+
+            // === Prepare Customer Data ===
+            $location_id = $this->input->post('location_id');
+
+            $data = [
+                'branch_id'          => $this->input->post('branch'),
+                'customer_name'      => $this->input->post('customer_name'),
+                'customer_code'      => $this->input->post('customer_code'),
+                'customer_email'     => $this->input->post('customer_email'),
+                'contact_number'     => $this->input->post('customer_number'),
+                'location_id'        => $location_id,
+
+                // 'emirate'            => $this->input->post('emirate'),
+                'customer_address'   => $this->input->post('customer_address'),
+                'customer_TR_no'     => $this->input->post('trn_no'),
+                'customer_TL_no'     => $this->input->post('trade_license_no'),
+                'licence_issue_date' => $this->input->post('license_issue_date'),
+                'licence_exp_date'   => $this->input->post('license_expiry_date'),
+                'file_type'          => $file_type,
+                'licence_file'       => $licence_file_name
             ];
 
-            $this->db->insert('general_ledger', $ledger_data);
-            $ledger_id = $this->db->insert_id();
+            $customer_id = $this->Company_model->insert_customer($data);
+            $branch_id = $this->input->post('branch'); 
 
-            // === Optional: update customer with ledger_id (if schema allows)
-            // $this->db->update('customers', ['ledger_id' => $ledger_id], ['id' => $customer_id]);
 
-            // === Save Customer Contacts ===
-            $contact_names  = $this->input->post('contact_name');
-            $contact_phones = $this->input->post('contact_phone');
-            $contact_emails = $this->input->post('contact_email');
+            if ($customer_id) {
+                // === Create Ledger Entry ===
+                $grp_no = 30; // or dynamic if needed
+                $customer_name = $this->input->post('customer_name');
+                $customer_code = $this->input->post('customer_code'); // already generated
+                $ledger_data = [
+                    'account_name'     => $customer_name . ' ' . $customer_code,
+                    'group_no'         => $grp_no,
+                    'customer_id'      => $customer_id,
+                    'opening_bal_type' => 'Dr',
+                    'branch_id' => $branch_id
+                ];
 
-            $contacts = [];
-            for ($i = 0; $i < count($contact_names); $i++) {
-                if (!empty($contact_names[$i])) {
-                    $contacts[] = [
-                        'customer_id'   => $customer_id,
-                        'contact_name'  => $contact_names[$i],
-                        'contact_phone' => $contact_phones[$i] ?? '',
-                        'contact_email' => $contact_emails[$i] ?? ''
-                    ];
+                $this->db->insert('general_ledger', $ledger_data);
+                $ledger_id = $this->db->insert_id();
+
+                // === Optional: update customer with ledger_id (if schema allows)
+                // $this->db->update('customers', ['ledger_id' => $ledger_id], ['id' => $customer_id]);
+
+                // === Save Customer Contacts ===
+                $contact_names  = $this->input->post('contact_name');
+                $contact_phones = $this->input->post('contact_phone');
+                $contact_emails = $this->input->post('contact_email');
+
+                $contacts = [];
+                for ($i = 0; $i < count($contact_names); $i++) {
+                    if (!empty($contact_names[$i])) {
+                        $contacts[] = [
+                            'customer_id'   => $customer_id,
+                            'contact_name'  => $contact_names[$i],
+                            'contact_phone' => $contact_phones[$i] ?? '',
+                            'contact_email' => $contact_emails[$i] ?? ''
+                        ];
+                    }
                 }
-            }
 
-            if (!empty($contacts)) {
-                $status = $this->Company_model->insert_customer_contacts($contacts);
-                if ($status) {
-                    $this->session->set_flashdata('success', 'Customer and ledger saved successfully.');
+                if (!empty($contacts)) {
+                    $status = $this->Company_model->insert_customer_contacts($contacts);
+                    if ($status) {
+                        $this->session->set_flashdata('success', 'Customer and ledger saved successfully.');
+                    } else {
+                        $this->session->set_flashdata('error', 'Customer saved, but contact person(s) failed.');
+                    }
                 } else {
-                    $this->session->set_flashdata('error', 'Customer saved, but contact person(s) failed.');
+                    $this->session->set_flashdata('success', 'Customer and ledger saved successfully.');
                 }
             } else {
-                $this->session->set_flashdata('success', 'Customer and ledger saved successfully.');
+                $this->session->set_flashdata('error', 'An error occurred while saving the customer.');
             }
-        } else {
-            $this->session->set_flashdata('error', 'An error occurred while saving the customer.');
-        }
 
-        redirect('Company/list_customers');
+            redirect('Company/list_customers');
+        }
     }
-}
 
 public function edit_customer($id){
     $user = $this->session->userdata('user_id');
@@ -481,6 +550,10 @@ public function edit_customer($id){
             $customer = $this->Company_model->get_customer_by_id($id);
             $data['customer_data'] = array_shift($customer);
             $data['contact_data'] = $this->Company_model->get_customer_contact_by_cust_id($id);            
+              $data['location_list']  = $this->Setup_model->get_active_location_list();                
+                $selected_location_id = !empty($data['customer_data']->location_id) ? $data['customer_data']->location_id : null;
+                $data['selected_location_id'] = $selected_location_id;
+
             $data['main_content']='company/edit_customer.php';
 
             $this->load->view('includes/template',$data);
@@ -490,6 +563,14 @@ public function edit_customer($id){
 public function update_customer() {
     
     $customer_id = $this->input->post('customer_id');
+        $location_id = $this->input->post('location_id');
+
+    $errors = $this->Company_model->customer_errors($this->input->post(), $customer_id);
+    if ($errors) {
+        $this->session->set_flashdata('error', implode(' ', $errors));
+        redirect('Company/edit_customer/' . $customer_id);
+    }
+
     // Collect core form values
     $data = [
         'branch_id'           => $this->input->post('branch'),
@@ -502,7 +583,7 @@ public function update_customer() {
         'customer_TL_no'      => $this->input->post('trade_license_no'),
         'licence_issue_date'  => $this->input->post('license_issue_date'),
         'licence_exp_date'    => $this->input->post('license_expiry_date'),
-        'emirate'             => $this->input->post('emirate'),
+        'location_id'         => $location_id,
         'customer_address'    => $this->input->post('customer_address')
     ];
     
@@ -639,6 +720,11 @@ public function add_supplier(){
 		$this->load->view('includes/template',$data);
 	}
 public function save_supplier() {
+    if (trim((string) $this->input->post('supplier_name')) === '' || trim((string) $this->input->post('supplier_contact')) === '') {
+        $this->session->set_flashdata('error', 'Supplier Name and Contact Number are required.');
+        redirect('Company/add_supplier');
+    }
+
     // Validate required fields
     // $this->load->library('form_validation');
     // $this->form_validation->set_rules('currency', 'Currency', 'required');
@@ -715,6 +801,8 @@ public function save_supplier() {
     );
 
     $supplier_id = $this->Company_model->insert_supplier($data);
+         $branch_id = $this->input->post('branch');
+
 
     // ✅ Create General Ledger Entry for Supplier
     if ($supplier_id) {
@@ -727,6 +815,8 @@ public function save_supplier() {
             'group_no'         => $grp_no,
             'supplier_id'      => $supplier_id,
             'opening_bal_type' => 'Dr',
+             'branch_id'      => $branch_id
+
         );
 
         $this->db->insert('general_ledger', $ledger_data);
@@ -786,6 +876,11 @@ public function edit_supplier($id){
 }
 public function update_supplier() {
     $supplier_id = $this->input->post('supplierid');
+
+    if (trim((string) $this->input->post('supplier_name')) === '' || trim((string) $this->input->post('supplier_contact')) === '') {
+        $this->session->set_flashdata('error', 'Supplier Name and Contact Number are required.');
+        redirect('Company/edit_supplier/' . $supplier_id);
+    }
 
     // Handle trade license file upload
     $tr_file = '';
@@ -938,53 +1033,25 @@ public function delete_supplier() {
 //Employee
 public function list_employee() {
     $user = $this->session->userdata('user_id');
-    if(!has_view_access($user,'Company/list_supplier')){
+    if(!has_view_access($user,'Company/list_supplier') && !has_view_access($user,'Company/list_employee')){
         $data['title'] = 'Access Denied';
         $data['main_content']='errors/access_control.php';
     }
     else{
         $data['title'] = 'Employee List'; 
-        $raw_input = $this->input->post('filter');
+        $raw_input = trim((string) $this->input->post('filter'));
+        $field = '';
+        $term  = $raw_input;
 
-        if (!empty($raw_input)) {
-            list($filter_type, $filter_value) = explode(':', $raw_input, 2);
-            $filter_type = trim($filter_type);
-            $filter_value = trim($filter_value);
-
-            $column_map = [
-                'Employee Name' => 'employee_name',
-                'Employee Code' => 'employee_code'
-                // No 'Designation' here, handled separately
-            ];
-
-            if ($filter_type === 'Designation') {
-                // Get the designation ID
-                $designation = $this->db->where('designation_name', $filter_value)
-                                        ->get('designation_master')
-                                        ->row();
-
-                if ($designation) {
-                    // Fetch using the ID condition
-                    $data['employee_list'] = $this->Company_model->get_all_employees('designation_id', $designation->id);
-                } else {
-                    // No match, return empty list
-                    $data['employee_list'] = [];
-                }
-
-            } else {
-                // Use column mapping for name/code
-                $column = isset($column_map[$filter_type]) ? $column_map[$filter_type] : null;
-                if ($column && $filter_value !== '') {
-                    $data['employee_list'] = $this->Company_model->get_all_employees($column, $filter_value);
-                } else {
-                    $data['employee_list'] = $this->Company_model->get_all_employees();
-                }
-            }
-
-        } else {
-            // No filter input — fetch all employees
-            $data['employee_list'] = $this->Company_model->get_all_employees();
+        // Optional prefix, e.g. "Employee Name: Ali"; without one, all fields are searched
+        if (preg_match('/^(Employee Name|Employee Code|Designation)\s*:(.*)$/i', $raw_input, $m)) {
+            $fields = array('employee name' => 'name', 'employee code' => 'code', 'designation' => 'designation');
+            $field = $fields[strtolower($m[1])];
+            $term  = trim($m[2]);
         }
+
+        $data['filter'] = $raw_input;
+        $data['employee_list'] = $this->Company_model->search_employees($field, $term);
 
         $data['main_content']='company/list_employees.php';
     }
@@ -1014,6 +1081,22 @@ public function add_employee(){
 public function save_employee()
 {
     $post = $this->input->post();    
+
+    if (!empty($post['software_access']) && ($field = $this->Company_model->duplicate_user_field($post['employee_name'], $this->input->post('user_login')))) {
+        $this->session->set_flashdata('error', $field . ' already exists. Employee was not created.');
+        redirect('Company/add_employee');
+    }
+
+    if (!empty($post['software_access'])) {
+        if (!$this->Company_model->is_login_email(trim((string) $this->input->post('user_login')))) {
+            $this->session->set_flashdata('error', 'Enter a valid Email for Login ID. Employee was not created.');
+            redirect('Company/add_employee');
+        }
+        if (!$this->Company_model->is_strong_password($this->input->post('user_password'))) {
+            $this->session->set_flashdata('error', 'Password must be at least 8 characters, with a letter and a number. Employee was not created.');
+            redirect('Company/add_employee');
+        }
+    }
 
     // --- Handle file uploads ---
     $photo      = $this->_upload_file('employee_photo');
@@ -1062,6 +1145,8 @@ public function save_employee()
         // Salary
         'salary_mode'          => $post['salary_mode'],
         'card_number'          => $post['card_number'],
+       'dashboard_id'         => $post['dashboard_id'],
+
 
         'created_on'           => date('Y-m-d H:i:s'),
     ];
@@ -1078,8 +1163,8 @@ public function save_employee()
         $user_data = [
             'user_name'     => $post['employee_name'],
             'user_login'    => $this->input->post('user_login'),
-            'user_password' => $this->input->post('user_password'),
-            'gender'        => $post['gender'],
+           'user_password' => password_hash($this->input->post('user_password'), PASSWORD_DEFAULT), 
+            'gender'        => substr($post['gender'], 0, 1), // users.gender is M/F
             'dob'           => $post['birth_date'],
             'employee_id'   => $insert_id,
             'active'        => 1
@@ -1097,6 +1182,7 @@ public function save_employee()
             'group_no'         => $grp_no,
             'employee_id'      => $insert_id,
             'opening_bal_type' => 'Dr',
+             'branch_id'        => $post['branch_id']
         ];
 
         $this->db->insert('general_ledger', $ledger_data);
@@ -1180,6 +1266,8 @@ public function update_employee($id){
         'eid_expiry_date'       => $this->input->post('eid_expiry_date'),
         'salary_mode'           => $this->input->post('salary_mode'),
         'card_number'           => $this->input->post('card_number'),
+         'dashboard_id'          => $this->input->post('dashboard_id'),
+
         'updated_on'            => date('Y-m-d H:i:s')
     ];
 
@@ -1279,10 +1367,16 @@ public function add_user(){
 }
 
 public function save_user(){
+    if ($errors = $this->Company_model->user_errors($this->input->post(), $this->input->post('user_password'))) {
+        $this->session->set_flashdata('error', implode(' ', $errors) . ' User was not created.');
+        redirect('Company/add_user');
+    }
+    $_POST['user_login'] = trim($this->input->post('user_login'));
+    $_POST['dob'] = $this->Company_model->to_db_date($this->input->post('dob'));
     $data = [
         'user_name'         => $this->input->post('user_name'),
         'user_login'             => $this->input->post('user_login'),
-        'user_password'                => $this->input->post('user_password'),
+           'user_password' => password_hash($this->input->post('user_password'), PASSWORD_DEFAULT), 
         'gender'                => $this->input->post('gender'),
         'dob'            => $this->input->post('dob'),
         'active'                => 1
@@ -1291,7 +1385,7 @@ public function save_user(){
         $insert_status = $this->Company_model->insert_user($data);
 		
 		if($insert_status){
-			$this->session->set_flashdata('success', 'Employee updated successfully.');
+			$this->session->set_flashdata('success', 'Employee created  successfully.');
 		}
 		else{
 			 $this->session->set_flashdata('error', 'an error occured while adding new user .');
@@ -1318,6 +1412,13 @@ public function update_user() {
     // Fetch and sanitize input
     $user_id     = $this->input->post('user_id');
     
+    if ($errors = $this->Company_model->user_errors($this->input->post(), $this->input->post('new_password'), $user_id)) {
+        $this->session->set_flashdata('error', implode(' ', $errors) . ' User was not updated.');
+        redirect('Company/edit_user/' . $user_id);
+    }
+    $_POST['user_login'] = trim($this->input->post('user_login'));
+    $_POST['dob'] = $this->Company_model->to_db_date($this->input->post('dob'));
+
     // Prepare data array
     $data = array(
         'user_name'  => $this->input->post('user_name'),
@@ -1331,19 +1432,13 @@ public function update_user() {
 
     if (!empty($new_password)) {
 
-    // Check length
-    if (strlen($new_password) < 6) {  // minimum 6 characters
-        $this->session->set_flashdata('error', 'Password must be at least 6 characters long.');
-        redirect('Company/edit_user/' . $user_id);
-    }
-
         if ($new_password !== $confirm_password) {
             $this->session->set_flashdata('error', 'Password and Confirm Password do not match');
             redirect('Company/edit_user/' . $user_id);
         }
 
         // Secure password hash
-$data['user_password'] = $new_password;
+$data['user_password'] = password_hash($new_password, PASSWORD_DEFAULT);
 
        
     }
@@ -1379,6 +1474,16 @@ public function delete_user() {
                 return;
             }
 
+            // User 1 is the system Admin
+            if ((int) $id === 1) {
+                echo json_encode(['status' => 0, 'message' => 'Admin User cannot be deleted.']);
+                return;
+            }
+            if ($this->Company_model->user_has_transactions($id)) {
+                echo json_encode(['status' => 0, 'message' => 'This user has transactions and cannot be deleted.']);
+                return;
+            }
+
             $deleted = $this->Company_model->delete_user($id);
 
             if ($deleted) {
@@ -1397,7 +1502,7 @@ public function delete_user() {
 //Designation
 public function list_designation(){
 		$user = $this->session->userdata('user_id');
-		if (!has_view_access($user,'Company/list_users')) {
+		if (!has_view_access($user,'Company/list_users') && !has_view_access($user,'Company/list_designation')) {
 			$data['title'] = 'Access Denied';
 			$data['main_content']='errors/access_control.php';			
 		}
@@ -1532,6 +1637,10 @@ public function update_designation(){
 
 
 //----------validation-------------------//
+private function branch_trn_error() {
+    $trn = $this->input->post('branch_trn');
+    return ($trn !== null && !preg_match('/^[0-9]{15}$/', trim($trn))) ? 'TRN must be 15 digits.' : null;
+}
 private function validate_branch_data($id = "") {
     // Always validate branch_name
     if (!empty($id)) {
@@ -1585,14 +1694,14 @@ public function validate_customer() {
     $this->form_validation->set_rules('branch', 'Branch', 'required');
     $this->form_validation->set_rules('customer_name', 'Customer Name', 'required');
     $this->form_validation->set_rules('customer_code', 'Customer Code', 'required|is_unique[customer_master.customer_code]');
-    $this->form_validation->set_rules('customer_email', 'Email', 'valid_email');
-    $this->form_validation->set_rules('customer_number', 'Customer Number', 'required');
-    $this->form_validation->set_rules('customer_address', 'Customer Address', 'required');
+    // $this->form_validation->set_rules('customer_email', 'Email', 'valid_email');
+    // $this->form_validation->set_rules('customer_number', 'Customer Number', 'required');
+    // $this->form_validation->set_rules('customer_address', 'Customer Address', 'required');
 
-    // For dynamic contact person rows
-    if (!$this->input->post('contact_name') || count($this->input->post('contact_name')) == 0) {
-        $this->form_validation->set_rules('contact_name[]', 'Contact Person Name', 'required');
-    }
+    // // For dynamic contact person rows
+    // if (!$this->input->post('contact_name') || count($this->input->post('contact_name')) == 0) {
+    //     $this->form_validation->set_rules('contact_name[]', 'Contact Person Name', 'required');
+    // }
     return $this->form_validation->run();
 }
 
@@ -1602,5 +1711,41 @@ public function delete_designation() {
     $deleted = $this->Company_model->delete_designation($id);
     echo $deleted ? '1' : '0';
 }
+
+ public function duplicate_customer($customer_id)
+    {
+        $user = $this->session->userdata('user_id');
+
+        if (!has_access($user, 'Company/list_customers', 'A')) {
+            $data['title'] = 'Access Denied';
+            $data['main_content'] = 'errors/access_control.php';
+        } else {
+
+            // Existing customer
+            $customer = $this->Company_model->get_customer_by_id($customer_id);
+            //echo "<pre>";print_r($customer);exit();
+            if (empty($customer)) {
+                show_404();
+            }
+
+            // Existing contact persons
+            $contacts = $this->Company_model->get_customer_contact_by_cust_id($customer_id);
+
+            $data['title'] = 'Duplicate Customer';
+            $data['customer'] = $customer[0];
+            $data['contacts'] = $contacts;
+
+            // New customer code
+            $data['customer_code'] = $this->Company_model->generate_customer_code();
+
+            $data['branch_list'] = $this->Company_model->get_all_branches();
+            $data['location_list'] = $this->Setup_model->get_active_location_list();
+
+            // Reuse add customer page
+            $data['main_content'] = 'company/add_customer.php';
+        }
+
+        $this->load->view('includes/template', $data);
+    }
 
 }

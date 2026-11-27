@@ -25,7 +25,9 @@
         : base_url('index.php/Document_controller/print_sales_order/' . $so['so_id']) ?>', '_blank');">
     <i class="fa fa-print"></i> Print
 </button>
-                <form method="post" action="<?= base_url('index.php/Sales/process_sales_action/' . $so['so_id']); ?>">
+                <form id="salesOrderForm"
+      method="post"
+      action="<?= base_url('index.php/Sales/process_sales_action/' . $so['so_id']); ?>">
                     <!-- Buttons already here -->
                     <div class="d-flex">
                         <button type="submit" class="btn btn-primary btn-sm mr-2" name="action" value="delivery_challan">
@@ -37,11 +39,54 @@
    Create Project
 </a>
                         <?php if (empty($so['reserved_status'])) { ?>
-                            <button type="submit" class="btn btn-primary btn-sm" name="action" value="reserve_products">
-                                Reserve Products
-                            </button>
+                          <button type="button"
+        class="btn btn-primary btn-sm"
+        data-toggle="modal"
+        data-target="#reserveModal">
+    Reserve Products
+</button>
                         <?php } ?>
                     </div>
+
+
+                    <div class="modal fade" id="reserveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Select Warehouse</h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+
+                <label>Warehouse</label>
+
+                <select name="warehouse_id" class="form-control" form="salesOrderForm" required>
+                    <?php foreach($store_records as $w){ ?>
+                        <option value="<?php echo $w->warehouse_id; ?>">
+                            <?php echo $w->warehouse_name; ?>
+                        </option>
+                    <?php } ?>
+                </select>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="submit"
+                        form="salesOrderForm"
+                        name="action"
+                        value="reserve_products"
+                        class="btn btn-primary">
+                    Reserve
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
                 </form>
 
             </div>
@@ -154,3 +199,4 @@
 
     </div>
 </div>
+

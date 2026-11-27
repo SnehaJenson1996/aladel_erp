@@ -4,63 +4,67 @@
     <title>Warranty Certificate</title>
 
     <style>
-        body{
+        body {
             font-family: Arial, sans-serif;
             font-size: 13px;
-            color:#000;
-              margin: 0;
+            color: #000;
+            margin: 0;
             padding: 0;
         }
 
-        .header{
-            text-align:center;
-            margin-bottom:20px;
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
         }
 
-        .title{
-            font-size:18px;
-            font-weight:bold;
+        .title {
+            font-size: 18px;
+            font-weight: bold;
             text-decoration: underline;
         }
 
-        .content{
-            margin:20px;
-            line-height:1.6;
+        .content {
+            margin: 20px;
+            line-height: 1.6;
         }
 
-        table{
-            width:100%;
+        table {
+            width: 100%;
             border-collapse: collapse;
-            margin-top:15px;
+            margin-top: 15px;
         }
 
-        table, th, td{
-            border:1px solid #000;
+        table, th, td {
+            border: 1px solid #000;
         }
 
-        th, td{
-            padding:8px;
-            text-align:left;
+        th, td {
+            padding: 8px;
+            text-align: left;
         }
 
-       .footer {
-             position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
         }
+
         .footer img {
-             max-width: 100%;
-      height: auto;
-      display: block;
-      margin: 0 auto;
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
         }
-         @page {
-    margin: 1mm 12mm 12mm 12mm; /* top right bottom left */
-}
-  .header-img {
-    margin-top: -2mm;
-}
+
+        @page {
+            margin: 1mm 12mm 12mm 12mm; /* top right bottom left */
+        }
+
+        .header-img {
+            margin-top: -15px; /* Pulls the logo image upward */
+            display: block;
+        }
     </style>
 </head>
 
@@ -68,7 +72,7 @@
 
 <table style="width:100%; border-collapse:collapse; margin-bottom:5px; border:none;">
   <tr>
-    <td style="width:60%; padding:30px 20px 20px 20px; border:none;">
+    <td style="width:60%; padding:0px 20px 20px 20px; border:none; vertical-align:top;">
         <img src="<?= $headerPath ?>" class="header-img" style="max-height:120px;">
     </td>
   </tr>

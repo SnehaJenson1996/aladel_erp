@@ -11,7 +11,7 @@
 
                     <div class="col-md-4">
                         <label>Invoice No <span class="text-danger">*</span></label>
-                        <select class="form-control" name="invoice_id" id="invoice_id" required>
+                        <select class="form-control select2" name="invoice_id" id="invoice_id" required>
                             <option value="">Select Invoice</option>
                             <?php foreach($invoice_list as $row){ ?>
                                 <option value="<?= $row->invoice_id ?>">
@@ -113,6 +113,11 @@ However, warranty does not cover: <br>
 
 <script>
 $(document).ready(function(){
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
 
     $('#invoice_id').change(function(){
 

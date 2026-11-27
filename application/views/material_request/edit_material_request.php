@@ -1,3 +1,5 @@
+<div class="x_panel">
+  <div class="x_content">
 <form id="mr_form" action="<?= base_url('index.php/Project/update_material_request') ?>" method="post">
 
 <input type="hidden" name="mr_id" value="<?= $mr['mr_id'] ?>">
@@ -112,6 +114,8 @@
 </div>
 
 </form>
+</div>
+</div>
 
 <script>
 $(document).ready(function(){

@@ -1,10 +1,11 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 
 <head>
-	<title>
-		Sales Order Report
-	</title>
-	 <style>
+    <meta charset="UTF-8">
+    <title>Sales Order Report</title>
+
+    <style>
         @page {
             margin: 10mm 10mm 25mm 10mm;
 
@@ -13,95 +14,187 @@
             }
 
             @bottom-left {
-                content: "©<?php echo date('Y'); ?> For Al Adel Automatic Doors TR. LLC, Designed and developed by Concepts 360 Plus";
+                content: "©<?= date('Y') ?> For Al Adel Automatic Doors TR. LLC, Designed and developed by Concepts 360 Plus";
             }
-        }
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            color: #333;
+        }
+
+        /* Header Layout */
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .header-img {
+            max-width: 320px;
+            height: 110px;
+            object-fit: contain;
+        }
+
+        .main-heading {
+            font-size: 22px;
+            font-weight: bold;
+            color: #e8b41a; /* Gold theme */
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+            text-align: right;
+        }
+
+        .report-subtitle {
+            margin: 6px 0;
+            font-weight: bold;
+            font-size: 12px;
+            text-align: left;
+            color: #333;
+        }
+
+        .separator {
+            height: 3px;
+            background-color: #525453;
+            margin-bottom: 12px;
+        }
+
+        /* Data Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            table-layout: auto;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 6px 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        thead tr {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        thead th {
+            text-align: center;
+        }
+
+        /* Text Alignment Helper Classes */
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        /* Printable adjustments */
+        tr {
+            page-break-inside: avoid;
+        }
+
+        @media print {
+            body {
+                margin: 0;
+            }
+
+            .header-img {
+                height: 90px;
+            }
+
+            .main-heading {
+                font-size: 18px;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+        }
     </style>
 </head>
 
-<body style="margin-left: 5px; margin-top:5px; font-family:Arial;font-size: 12px;text-align:center">
-	<table width=100% style='border: 0'>
+<body>
 
-		<tbody id="table-body">
-			<tr class='calc'>
-				<td>
-					<table cellpadding=5 width=95% style='font-size: 20px;border:0;text-align:center'>
-						<thead>		
-							<th>					
-                                   <img src="<?= $headerPath ?>" alt="Company Logo" class="header-img">
-							</th>
-						</thead>
-						<tr height='22px'>
-							<td width=100% style="color:e8b41a">Sales order Report</td>
-						</tr>
-					</table>
-				</td>
-			</tr>
-			<tr class='calc'>
-				<td>
-					<table cellpadding=5 border=0 width=95% style=' border-collapse: collapse;border:0'>
-						<tr>
-							<td width='60%'>
-								<table width=100% style='font-size: 12px;'>
-									<tr>
-										<td align="center">Sales order Report from <?php echo $_GET["from_date"]; ?> to <?php echo $_GET["to_date"]; ?></td>
-									</tr>
-								</table>
-							</td>
-						</tr>
-					</table>
-				</td>
-			</tr>
-			<tr class='calc' height=5px style="background-color: #525453;">
-				<td></td>
-			</tr>
-			
-			<tr>
-				<td>
-					<table cellpadding="8" width="100%"
-						style="font-size: 12px; border-collapse: collapse; border: 1px solid black;">
-						<thead>
-							<tr style="background-color: #f2f2f2; border: 1px solid black;">
-								<th style="border: 1px solid black;">Sl. No</th>
-								<th style="border: 1px solid black;">Pi Code</th>
-								<th style="border: 1px solid black;">Date</th>
-								<th style="border: 1px solid black;">Quotation</th>
-								<th style="border: 1px solid black;">Grand Total</th>
+    <!-- Header Section -->
+    <div class="header-container">
+        <img src="<?= $headerPath ?>" alt="Company Logo" class="header-img">
+        <h1 class="main-heading">Sales Order Report</h1>
+    </div>
 
+    <!-- Date Subtitle -->
+    <div class="report-subtitle">
+        Sales Order Report from <?= htmlspecialchars($_POST['from_date'] ?? '') ?> to <?= htmlspecialchars($_POST['to_date'] ?? '') ?>
+    </div>
 
-								<th style="border: 1px solid black;">Created By</th>
-								<th style="border: 1px solid black;">Last Updated By</th>
-							</tr>
-						</thead>
-						<tbody>
-							<?php $i = 1;
-							foreach ($records as $row): ?>
-								<tr style="border: 1px solid black;">
-									<td style="border: 1px solid black; text-align: center;"><?php echo $i++; ?></td>
-									<td style="border: 1px solid black;"><?php echo $row->so_code; ?></td>
-									<td style="border: 1px solid black;"><?php echo date('d-m-Y', strtotime($row->so_date)); ?></td>
-									<td style="border: 1px solid black;"><?php echo $row->quotation_code; ?></td>
-									<td style="border: 1px solid black;"><?php echo $row->grand_total; ?></td>
+    <!-- Separator Line -->
+    <div class="separator"></div>
 
-									<td style="border: 1px solid black;"><?php echo $row->created; ?></td>
-									<td style="border: 1px solid black;"><?php echo $row->last_updated; ?></td>
-								</tr>
-							<?php endforeach; ?>
-						</tbody>
-					</table>
+    <!-- Data Table -->
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 4%;">Sl. No</th>
+                <th style="width: 9%;">SO Code</th>
+                <th style="width: 8%;">Date</th>
+                <th style="width: 9%;">Quotation</th>
+                <th style="width: 11%;">Customer</th>
+                <th style="width: 10%;">Project</th>
+                <th style="width: 11%;">Item</th>
+                <th style="width: 8%;">Brand</th>
+                <th style="width: 5%;">Qty</th>
+                <th style="width: 7%;">Unit Price</th>
+                <th style="width: 7%;">Amount</th>
+                <th style="width: 6%;">Status</th>
+                <th style="width: 5%;">Created By</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (!empty($records)): ?>
+                <?php $i = 1; foreach ($records as $row): ?>
+                <tr>
+                    <td class="text-center"><?= $i++; ?></td>
+                    <td><?= htmlspecialchars($row->so_code ?? '-') ?></td>
+                    <td class="text-center"><?= !empty($row->so_date) ? date('d-m-Y', strtotime($row->so_date)) : '-' ?></td>
+                    <td><?= htmlspecialchars($row->quotation_code ?? '-') ?></td>
+                    <td><?= htmlspecialchars($row->customer_name ?? '') ?></td>
+                    <td><?= htmlspecialchars($row->project_name ?? '') ?></td>
+                    <td><?= htmlspecialchars($row->item_name ?? '') ?></td>
+                    <td><?= htmlspecialchars($row->brand_name ?? '') ?></td>
+                    <td class="text-right"><?= htmlspecialchars($row->quantity ?? '') ?></td>
+                    <td class="text-right"><?= htmlspecialchars($row->unit_price ?? '') ?></td>
+                    <td class="text-right"><?= htmlspecialchars($row->amount ?? '') ?></td>
+                    <td class="text-center">
+                        <?php if (($row->active ?? 0) == 1): ?>
+                            <span class="label label-success">Active</span>
+                        <?php else: ?>
+                            <span class="label label-danger">Cancelled</span>
+                        <?php endif; ?>
+                    </td>
+                    <td><?= htmlspecialchars($row->created ?? '') ?></td>
+                </tr>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="13" class="text-center" style="padding: 12px;">No records found</td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
+    </table>
 
-				</td>
-			</tr>
-
-
-
-
-
-		</tbody>
-		<tfoot class='footer'>
-
-		</tfoot>
-	</table>
+    <script>
+        window.onload = function() {
+            window.print();
+        };
+    </script>
 </body>
 
 </html>

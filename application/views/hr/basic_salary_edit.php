@@ -88,10 +88,10 @@
 </style>
 
 <div class="x_panel">
-    <div class="x_title">
+    <!-- <div class="x_title">
         <h2>Edit Employee Salary Structure</h2>
         <div class="clearfix"></div>
-    </div>
+    </div> -->
 
     <div class="x_content">
             <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Hr/update_salary_structure" autocomplete="off" enctype="multipart/form-data">
@@ -112,22 +112,24 @@
 
     <label class="col-sm-2 col-form-label">Effective Date :</label>
     <div class="col-sm-3">
-        <div class="input-group date datepicker1">
-            <input type="text"
-                   class="form-control form-control-sm"
-                   id="effctive_date"
-                   name="effctive_date"
-                   value="<?php echo date('d-m-Y', strtotime($row->effective_date)); ?>"
-                   tabindex="2">
+           <div class="input-group date">
 
-            <input type="hidden"
-                   name="old_date"
-                   value="<?php echo date('d-m-Y', strtotime($row->effective_date)); ?>">
+    <input type="date"
+           class="form-control form-control-sm"
+           id="effctive_date"
+           name="effctive_date"
+           value="<?php echo date('Y-m-d', strtotime($row->effective_date)); ?>"
+           tabindex="2">
 
-            <span class="input-group-addon">
-                <i class="fa fa-calendar"></i>
-            </span>
-        </div>
+    <input type="hidden"
+           name="old_date"
+           value="<?php echo date('Y-m-d', strtotime($row->effective_date)); ?>">
+
+    <span class="input-group-addon">
+        <i class="fa fa-calendar"></i>
+    </span>
+
+</div>
     </div>
 </div>
 

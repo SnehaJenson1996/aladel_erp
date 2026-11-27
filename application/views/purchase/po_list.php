@@ -1,3 +1,101 @@
+<style>
+
+  #datatable {
+      width: 100% !important;
+      table-layout: fixed;
+  }
+
+  #datatable th,
+  #datatable td {
+      padding: 5px 6px !important;
+      vertical-align: middle !important;
+  }
+
+  #datatable th:nth-child(1),
+  #datatable td:nth-child(1) {
+      width: 5% !important;
+  }
+
+  #datatable th:nth-child(2),
+  #datatable td:nth-child(2) {
+      width: 13% !important;
+  }
+
+  #datatable th:nth-child(3),
+  #datatable td:nth-child(3) {
+      width: 11% !important;
+  }
+
+  #datatable th:nth-child(4),
+  #datatable td:nth-child(4) {
+      width: 13% !important;
+  }
+
+  #datatable th:nth-child(5),
+  #datatable td:nth-child(5) {
+      width: 25% !important;
+  }
+
+  #datatable th:nth-child(6),
+  #datatable td:nth-child(6) {
+      width: 20% !important;
+  }
+
+  #datatable th:nth-child(7),
+  #datatable td:nth-child(7) {
+      width: 13% !important;
+  }
+
+  .action-column {
+      white-space: nowrap;
+  }
+
+   .action-dropdown {
+        display: inline-block;
+        margin: 0 !important;
+    }
+
+    .action-dropdown .dropdown-toggle {
+        color: black !important;
+        background-color: white !important;
+        border: 1px solid #ccc !important;
+        padding: 2px 5px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        min-height: auto !important;
+    }
+
+    .action-dropdown .dropdown-toggle .caret {
+        border-top-color: black !important;
+        margin-left: 3px !important;
+    }
+
+    .action-dropdown .dropdown-menu {
+        min-width: 100px !important;
+        padding: 3px 0 !important;
+    }
+
+    .action-dropdown .dropdown-menu li a {
+        color: black !important;
+        padding: 5px 10px !important;
+        font-size: 12px !important;
+        display: block;
+        white-space: nowrap;
+    }
+
+    .action-dropdown .dropdown-menu li a i {
+        color: black !important;
+        width: 16px !important;
+        margin-right: 3px !important;
+        text-align: center;
+    }
+
+    .action-dropdown .dropdown-menu li a:hover {
+        color: black !important;
+        background-color: #f5f5f5 !important;
+    }
+
+</style>
    <!-- page content -->
    <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Purchase/add_direct_rfq_records" autocomplete="off" enctype="multipart/form-data">
 	
@@ -37,7 +135,7 @@
 			<table id="datatable" class="table table-striped" data-toggle="data-table">
           <thead>
               <tr>
-              <th>#</th>
+              <!-- <th>#</th> -->
 							<th>Sr.no</th>
               <th>PO Code</th>
               <th>PO Type</th>
@@ -53,6 +151,7 @@
 
 					<?php $i=1; foreach($records as $row) :?>
 						<tr>
+              <?php /*
               <td>
                   <!-- <a href="javascript:confirmcancel(<?php echo $row->po_id;?>)" title="Delete" class="delete" id="delete">
                   <i class="glyphicon glyphicon-trash"></i>
@@ -61,7 +160,8 @@
               <a href="#" title="Delete" class="delete" data-id="<?php echo $row->po_id; ?>">
   <i class="glyphicon glyphicon-trash"></i>
 </a>
-              </td>
+              </td> */ ?>
+
 							<td><?php echo $i;$i++;?></td>
 							<td>
 								<?php echo $row->po_code;?>
@@ -94,6 +194,40 @@
                 <?php endif; ?>
             </td>
 
+                <td class="action-column">
+                    <div class="dropdown action-dropdown">
+                        <button class="btn btn-default btn-xs dropdown-toggle" type="button"
+                                data-toggle="dropdown">
+                            Actions <span class="caret"></span>
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-right">
+
+                              <?php if (($row->po_status != 1) || (has_access_id(1))){ ?>
+                                <li>
+                                    <a href="<?php echo base_url().'index.php/Purchase/edit_po/'.$row->po_id.'/0/'.($row->po_type == 'direct' ? 2 : 1)?>" title="Edit">
+                                        <i class="fa fa-eye"></i> Edit
+                                    </a>
+                                </li>
+                              <?php } ?>
+
+                                <li>
+                                  <a href="#" title="Delete" class="delete" data-id="<?php echo $row->po_id; ?>">
+                                    <i class="fa fa-trash"></i> Delete
+                                  </a>
+                                </li>
+
+                                <li>
+                                    <a target="_blank" href="<?php echo base_url().'index.php/Purchase/print_po/'.$row->po_id.'/'.($row->po_type == 'direct' ? 2 : 1); ?>">
+                                        <i class="fa fa-print"></i> Print
+                                    </a>
+                                </li>
+
+                        </ul>
+                    </div>
+                </td>
+
+                <?php /*
               <td>
                  <?php if (($row->po_status != 1) || (has_access_id(1))){ ?>
                 <a href="<?php echo base_url().'index.php/Purchase/edit_po/'.$row->po_id.'/0/'.($row->po_type == 'direct' ? 2 : 1)?>" title="Edit" style="margin-right:10px;">
@@ -106,9 +240,8 @@
                       <i class="fa fa-print"></i>
                   </a>
 
+			      </td> */?>
 
-            
-			</td>
 						</tr>
 					<?php endforeach; ?>
 					</tbody>

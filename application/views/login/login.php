@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <title>Al Adel|ERP</title>
+    <link rel="icon" href="<?= base_url('public/assets/images/favicon.ico'); ?>" type="image/x-icon">
 
     <!-- Bootstrap -->
     <link href=<?php echo base_url()."/vendors/bootstrap/dist/css/bootstrap.min.css"; ?> rel="stylesheet">
@@ -22,6 +23,34 @@
     <link href=<?php echo base_url()."public/build/css/custom.min.css"; ?> rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 
+    <style>
+      /* Client colours, taken from the Al Adel logo */
+      :root { --brand: #b07d0a; --brand-dark: #7d5808; }
+      body.login {
+        min-height: 100vh;
+        background: #3d2c06 url("<?= base_url('public/assets/images/login_bg.svg'); ?>") center / cover no-repeat fixed;
+      }
+      .login_wrapper { max-width: 400px; margin: 0 auto; padding: 5vh 15px; }
+      .login_form { position: static; }
+      .login_content {
+        background: #fff; border-top: 5px solid var(--brand); border-radius: 10px;
+        box-shadow: 0 12px 35px rgba(0, 0, 0, .3); padding: 25px 30px; text-shadow: none;
+      }
+      .login_content h1 { color: var(--brand-dark); }
+      .login_content .field { margin-bottom: 15px; text-align: left; }
+      .login_content form .field input.form-control { margin: 0; }
+      .login_content form .field input.form-control:focus { border-color: var(--brand); }
+      .field-error { display: block; color: #c0392b; font-size: 12px; margin-top: 4px; }
+      .login_content .btn-login, .login_content .btn-login:focus {
+        float: none; width: 100%; margin: 0; background: var(--brand); border-color: var(--brand); color: #fff;
+      }
+      .login_content .btn-login:hover { background: var(--brand-dark); color: #fff; }
+      .login_content a { color: var(--brand-dark); }
+      @media (max-width: 480px) {
+        .login_wrapper { padding-top: 15px; }
+        .login_content { padding: 20px 18px; }
+      }
+    </style>
   </head>
 
   <body class="login">
@@ -30,19 +59,29 @@
         <div class="animate form login_form">
           <section class="login_content">
           <div class="text-center mb-3">
-          <img src="<?= base_url() ?>public/assets/images/adellogo.png" alt="AL Adel ERP Logo" class="img-circle" style="width:100px;height:auto;">
+          <img src="<?= base_url() ?>public/assets/images/adellogo.png" alt="AL Adel ERP Logo" style="width:100px;height:auto;">
           <!-- <h2 style="margin-top:10px;">AL Adel ERP</h2> -->
         </div>
-            <form action="<?php echo base_url().'index.php/Login/validate_credentials'; ?>"  method="post">
+            <?php
+              $errors   = $this->session->flashdata('login_errors') ?: array();
+              $failed   = $this->session->flashdata('login_error');
+              $username = $this->session->flashdata('login_username');
+            ?>
+            <form id="loginForm" action="<?php echo base_url().'index.php/Login/validate_credentials'; ?>" method="post" novalidate>
               <h1>Login</h1>
-              <div>
-                <input type="text" class="form-control" placeholder="Username" name="user_login" required="" />
+              <?php if ($failed): ?>
+                <div class="alert alert-danger" role="alert"><?= html_escape($failed) ?></div>
+              <?php endif; ?>
+              <div class="field">
+                <input type="text" class="form-control" placeholder="Username" name="user_login" value="<?= html_escape($username) ?>" />
+                <span class="field-error"><?= isset($errors['user_login']) ? html_escape($errors['user_login']) : '' ?></span>
+              </div>
+              <div class="field">
+                <input type="password" class="form-control" placeholder="Password" name="user_password" />
+                <span class="field-error"><?= isset($errors['user_password']) ? html_escape($errors['user_password']) : '' ?></span>
               </div>
               <div>
-                <input type="password" class="form-control" placeholder="Password"  name="user_password" required="" />
-              </div>
-              <div>
-                <button class="btn btn-default">Log in</button>
+                <button type="submit" class="btn btn-default btn-login">Log in</button>
                 <!-- <a class="reset_pass" href="#">Lost your password?</a> -->
               </div>
             </form>
@@ -67,47 +106,24 @@
                   </p>
                 </div>
               </div>
-            </form>
           </section>
         </div>
 
-        <div id="register" class="animate form registration_form">
-          <section class="login_content">
-            
-            <form>
-              <h1>Create Account</h1>
-              <div>
-                <input type="text" class="form-control" placeholder="Username" required="" />
-              </div>
-              <div>
-                <input type="email" class="form-control" placeholder="Email" required="" />
-              </div>
-              <div>
-                <input type="password" class="form-control" placeholder="Password" required="" />
-              </div>
-              <div>
-                <a class="btn btn-default submit" href="index.html">Submit</a>
-              </div>
-
-              <div class="clearfix"></div>
-
-              <div class="separator">
-                <p class="change_link">Already a member ?
-                  <a href="#signin" class="to_register"> Log in </a>
-                </p>
-
-                <div class="clearfix"></div>
-                <br />
-
-                <div>
-                  <h1><i class="fa fa-paw"></i> Gentelella Alela!</h1>
-                  <p>©2016 All Rights Reserved. Gentelella Alela! is a Bootstrap 4 template. Privacy and Terms</p>
-                </div>
-              </div>
-            </form>
-          </section>
-        </div>
       </div>
     </div>
+    <script>
+      // Validate both fields together before submitting
+      document.getElementById('loginForm').addEventListener('submit', function (e) {
+        var messages = { user_login: 'Username is required.', user_password: 'Password is required.' };
+        var first = null;
+        for (var name in messages) {
+          var input = this.elements[name];
+          var value = name === 'user_login' ? input.value.trim() : input.value;
+          input.parentNode.querySelector('.field-error').textContent = value ? '' : messages[name];
+          if (!value && !first) { first = input; }
+        }
+        if (first) { e.preventDefault(); first.focus(); }
+      });
+    </script>
   </body>
 </html>

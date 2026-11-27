@@ -2,10 +2,10 @@
 <div class="row">
     <div class="col-md-12 col-sm-12">
         <div class="x_panel">
-            <div class="x_title">
+            <!-- <div class="x_title">
                 <h2>Employee Registration</h2>
                 <div class="clearfix"></div>
-            </div>
+            </div> -->
             <div class="x_content">
                 <form action="<?= base_url('index.php/Company/update_employee/' . $employee->employee_id) ?>" method="post" enctype="multipart/form-data" autocomplete='off'>
 
@@ -117,7 +117,27 @@
                class="form-control">
     </div>
 </div>
-                        
+
+                    <div class="form-group row">
+                        <label class="col-md-3 col-form-label">Dashboard</label>
+                        <div class="col-md-3">
+                            <select name="dashboard_id" class="form-control">
+                                <option value="">Select Dashboard</option>
+                                <?php if (!empty($dashboard_list) && is_array($dashboard_list)): ?>
+                                    <?php foreach ($dashboard_list as $dash): ?>
+                                        <option value="<?= $dash->id ?>" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == $dash->id) ? 'selected' : '' ?>><?= $dash->name ?></option>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <option value="sales" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'sales') ? 'selected' : '' ?>>Sales</option>
+                                    <option value="purchase" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'purchase') ? 'selected' : '' ?>>Purchase</option>
+                                    <option value="accounts" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'accounts') ? 'selected' : '' ?>>Accounts</option>
+                                    <option value="management" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'management') ? 'selected' : '' ?>>Management</option>
+                                    <option value="complaints" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'complaints') ? 'selected' : '' ?>>Complaints</option>
+                                    <option value="hr" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'hr') ? 'selected' : '' ?>>HR</option>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                    </div>
 
                     <hr>
                     <h4>Passport Details</h4>
@@ -225,7 +245,6 @@
 
                     <hr>
                     <h4>Salary Details</h4>
-
                     <div class="form-group row">
                         <label class="col-md-3 col-form-label">Salary Withdrawing Via</label>
                         <div class="col-md-3">
@@ -241,6 +260,18 @@
                             <input type="text" name="card_number" class="form-control" value="<?= $employee->card_number ?>">
                         </div>
                     </div>
+
+                    <!-- <h4>User Access Details</h4>
+                    <div class="form-group row">
+                        <label class="col-md-3 col-form-label">Login ID (Company Email) <span class="required">*</span></label>
+                        <div class="col-md-3">
+                            <input type="email" id="user_login" name="user_login" class="form-control" value="<?= $employee->user_login ?>">
+                        </div>
+                        <label class="col-md-3 col-form-label">Password</label>
+                        <div class="col-md-3 col-sm-3 ">
+                            <input type="password" id="user_password" name="user_password" class="form-control">
+                        </div>
+                    </div> -->
 
                     <div class="ln_solid"></div>
                     <div class="form-group row">

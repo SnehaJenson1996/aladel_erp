@@ -1,7 +1,6 @@
 <?php
 $this->load->helper('menu_helper.php');
-
-$this->load->helper('myopeningbalance_helper.php'); // for convert_number_to_words()
+$this->load->helper('myopeningbalance_helper.php'); 
 
 // Company info from logo_details
 $company         = $logo_details[0] ?? null;
@@ -19,405 +18,422 @@ $receipt_date     = $header->voucher_date ?? '';
 $voucher_type     = $header->voucher_type ?? '';
 $cust_code        = $header->customer_id ?? '';
 $customer_name    = $header->customer_name ?? '';
-$total_amount     = $header->amount ?? 0;
 $transaction_type = $header->transaction_type ?? '';
 $transaction_no   = $header->transaction_no ?? '';
 $bank_name        = $header->bank_name ?? '';
 $credit_account   = $header->credit_account_name ?? '';
 $remark           = $header->narration ?? '';
-?>
 
-<style>
-  /* body {
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-  } */
+// Currency Information
+$currency_code = $header->currency_abbr ?? $header->currency_code ?? 'AED';
+$exchange_rate = floatval($header->exchange_rate ?? $header->conversion_rate ?? 1.0);
+$is_fc         = (strtoupper($currency_code) !== 'AED' && $exchange_rate != 1.0 && $exchange_rate > 0);
 
-  html,
-  body {
-    margin: 0;
-    padding: 0;
-  }
+// =========================================================================
+// DATA SEPARATION: Split Cr (Invoices) & Dr (Cash/Bank) directly from $details
+// =========================================================================
+$credit_entries = [];
+$debit_entries  = [];
 
-  body {
-    font-family: "Franklin Gothic Book", Arial, sans-serif;
-    font-size: 12px;
-    color: #333;
-  }
-  .header-wrapper {
-    display: flex;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-
-  /* header,
-  footer {
-    position: fixed;
-    width: 100%;
-  } */
-
-  .logo {
-    width: 120px;
-  }
-
-  .logo img {
-    width: 100%;
-    height: auto;
-  }
-
-  .company-info {
-    flex-grow: 1;
-    text-align: center;
-    font-size: 12px;
-    line-height: 1.2;
-    font-weight: 600;
-  }
-
-  .logo-container {
-    text-align: center;
-    margin-bottom: 10px;
-  }
-
-  .logo-container img {
-    max-width: 150px;
-    height: auto;
-    display: inline-block;
-  }
-
-  table {
-    border-collapse: collapse;
-    width: 100%;
-  }
-
-  table,
-  th,
-  td {
-    border: 1px solid #ddd;
-  }
-
-  .header-table,
-  .header-table td {
-    border: none;
-  }
-
-  .header-table {
-    margin-bottom: 0;
-  }
-
-  header {
-    background: white;
-  }
-
-  th {
-    background-color: #f0f0f0;
-    text-align: center;
-    padding: 8px;
-  }
-
-  td {
-    padding: 8px;
-  }
-
-  .right-align {
-    text-align: right;
-  }
-
-  .center-align {
-    text-align: center;
-  }
-
-  .title {
-    text-align: center;
-    font-weight: bold;
-    font-size: 18px;
-    margin-top: 10px;
-  }
-
-  .footer {
-      text-align: center;
-      font-size: 12px;
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      margin: 0;
-      padding: 0;
-  }
-  .footer img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-      margin: 0;
-  }
-
-  .signature-block {
-      margin-top: 20px;
-  }
-
-  /* .footer {
-    margin-top: 60px;
-  }
-
-  .footer-wrapper {
-    display: flex;
-    align-items: center;
-    margin-bottom: 10px;
-  } */
-
-  .center-align {
-    text-align: center;
-  }
-
-  .right-align {
-    text-align: right;
-  }
-
-  @media print {
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-    }
-
-    header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      z-index: 1000;
-    }
-
-    footer {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-    }
-
-    main {
-      margin-top: 130px;
-      margin-bottom: 0;
-      page-break-inside: avoid;
-    }
-  }
-  .header-img {
-    margin-top: 0;
-  }
-</style>
-<!-- <header style="margin-bottom: 20px;width:100%"> -->
-
-  <!-- <div class="header-wrapper" style="width:100%"> -->
-
-    <!-- <img src="<?= base_url('public/header/2.png'); ?> " width="100%"/> -->
-
-  <!-- </div> -->
-
-<!-- </header> -->
-
-<!-- Header -->
-<header>
-  <table class="header-table" style="width:100%; border:none; border-collapse:collapse; margin-bottom:5px;">
-  <tr>
-    <td style="width:60%; padding:0 5px 5px 0;">
-      <img src="<?= $headerPath ?>" class="header-img" style="max-height:120px;">
-    </td>
-    <td style="width:40%; text-align:right; padding:5px 5px 5px 5px;">
-      <!-- <div style="text-align:right; color:#2e6da4;">
-        <b>Invoice No:</b> <?= $invoice_master['invoice_code'] ?><br>
-        <b>Date:</b> <?= date('d-M-Y', strtotime($invoice_master['invoice_date'])) ?><br>
-        <b>Currency:</b> AED -->
-      </div>
-    </td>
-  </tr>
-</table>
-</header>
-
-<main>
-  <h3 align="center"> <?php
-                      if ($voucher_type == 'R') echo "Receipt Voucher";
-                      elseif ($voucher_type == 'D') echo "Debit Note";
-                      elseif ($voucher_type == 'C') echo "Credit Note";
-                      else echo "Receipt Voucher";
-                      ?></h3>
-
-
-  <table style="margin-top: 10px;">
-    <tr>
-      <td><strong>No.:</strong> <?= htmlspecialchars($receipt_no); ?></td>
-      <td class="right-align"><strong>Dated:</strong> <?= date('d-M-Y', strtotime($receipt_date)); ?></td>
-    </tr>
-    <tr>
-      <!-- <td><strong>Invoice(s):</strong> <?= $header->invoice_codes ?></td> -->
-      <td rowspan="2"><strong>[<?= htmlspecialchars($cust_code); ?>] <?= htmlspecialchars($customer_name); ?></strong></td>
-    </tr>
-  </table>
-
-<?php
-// echo "<pre>"; print_r($header);
-// echo "<pre>"; print_r($details);
-
-$invoice_codes = isset($header->invoice_codes) ? explode(',', $header->invoice_codes) : [];
-$invoice_amounts = isset($header->invoice_amounts) ? explode(',', $header->invoice_amounts) : [];
-
-// Create invoice lookup map from details
-$invoiceMap = [];
-
-if (!empty($details)) {
+if (!empty($details) && is_array($details)) {
     foreach ($details as $row) {
-        if (!empty($row->invoice_code)) {
-            $invoiceMap[trim($row->invoice_code)] = $row;
+        if ($row->drcr_type === 'Cr') {
+            $credit_entries[] = $row;
+        } elseif ($row->drcr_type === 'Dr') {
+            $debit_entries[] = $row;
         }
     }
 }
 
-// Calculate total
-$total_amount = 0;
-foreach ($invoice_amounts as $amt) {
-    $total_amount += floatval(trim($amt));
+// Calculate Totals directly from Credit Entries
+$total_amount_base = 0;
+$total_amount_fc   = 0;
+
+
+foreach ($credit_entries as $cr) {
+    $base_val           = floatval($cr->amount ?? 0);
+    $fc_val             = floatval($cr->fc_amount ?? ($is_fc ? ($base_val / $exchange_rate) : $base_val));
+    $total_amount_base += $base_val;
+    $total_amount_fc   += $fc_val;
+}
+
+// Fallback to Header Amount if Credit Entries calculation is 0
+if ($total_amount_base == 0 && !empty($header->amount)) {
+    $total_amount_base = floatval($header->amount);
+    $total_amount_fc   = $is_fc ? ($total_amount_base / $exchange_rate) : $total_amount_base;
 }
 ?>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Receipt Voucher - <?= htmlspecialchars($receipt_no); ?></title>
+<style>
+  @page {
+    size: A4;
+    margin: 10mm 15mm 20mm 15mm;
+  }
 
-<?php if (!empty($invoice_codes) && count($invoice_codes) > 0) { ?>
-<table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 11px;
+    color: #2b2b2b;
+    background: #fff;
+  }
+
+  /* Printable Header & Footer */
+  .header-container {
+    width: 100%;
+    margin-bottom: 10px;
+    border-bottom: 2px solid #2c3e50;
+    padding-bottom: 8px;
+  }
+
+  .footer-container {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    text-align: center;
+  }
+  .footer-container img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  main {
+    margin-bottom: 100px;
+  }
+
+  /* Metadata Panel */
+  .meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 15px;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+  }
+  .meta-table td {
+    padding: 8px 12px;
+    border: none;
+    font-size: 11px;
+  }
+
+  /* Ledger Table */
+  .ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 15px;
+  }
+  .ledger-table th {
+    background-color: #2c3e50;
+    color: #ffffff;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    padding: 7px 10px;
+    border: 1px solid #2c3e50;
+  }
+  .ledger-table td {
+    padding: 7px 10px;
+    border: 1px solid #dee2e6;
+    vertical-align: middle;
+  }
+  .section-row {
+    background-color: #f1f3f5;
+    font-weight: 700;
+    color: #495057;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .total-row td {
+    font-weight: 700;
+    background-color: #f8f9fa;
+    border-top: 2px solid #2c3e50;
+    font-size: 12px;
+  }
+
+  /* Info Card */
+  .info-box {
+    border: 1px solid #e9ecef;
+    background-color: #f8f9fa;
+    padding: 10px 12px;
+    margin-bottom: 20px;
+    border-left: 3px solid #2c3e50;
+  }
+  .info-line {
+    margin: 4px 0;
+    line-height: 1.4;
+  }
+
+  /* Signatures */
+  .signature-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 30px;
+    page-break-inside: avoid;
+  }
+  .signature-table td {
+    border: none;
+    vertical-align: bottom;
+  }
+  .sig-box {
+    border-top: 1px solid #adb5bd;
+    padding-top: 5px;
+    display: inline-block;
+    width: 80%;
+    font-weight: 600;
+    color: #495057;
+  }
+
+  /* Helper Utility Classes */
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .text-bold { font-weight: bold; }
+
+  @media print {
+    body { -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header Banner -->
+<header class="header-container">
+  <table style="width:100%; border:none;">
+    <tr>
+      <td style="width:60%; border:none; padding:0;">
+        <img src="<?= $headerPath ?>" style="max-height:90px; width:auto;">
+      </td>
+      <td style="width:40%; border:none; text-align:right; padding:0; vertical-align:middle;">
+        <span style="font-size: 20px; font-weight: bold; color: #2c3e50;">
+          <?= ($voucher_type == 'D') ? 'DEBIT NOTE' : (($voucher_type == 'C') ? 'CREDIT NOTE' : 'RECEIPT VOUCHER'); ?>
+        </span>
+      </td>
+    </tr>
+  </table>
+</header>
+
+<main>
+
+  <!-- Voucher Meta Info -->
+  <table class="meta-table">
+    <tr>
+      <td style="width: 33%;">
+        <strong>Voucher No:</strong> <span style="color:#2c3e50; font-weight:bold;"><?= htmlspecialchars($receipt_no); ?></span>
+      </td>
+      <td style="width: 33%;" class="text-center">
+        <strong>Currency:</strong> <span style="color:#2c3e50; font-weight:bold;"><?= htmlspecialchars($currency_code); ?></span>
+        <?php if ($is_fc): ?>
+          <small style="color:#6c757d;">(Ex. Rate: <?= number_format($exchange_rate, 4); ?>)</small>
+        <?php endif; ?>
+      </td>
+      <td style="width: 33%;" class="text-right">
+        <strong>Date:</strong> <?= !empty($receipt_date) ? date('d-M-Y', strtotime($receipt_date)) : ''; ?>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Particulars Table -->
+  <?php if (!empty($credit_entries)): ?>
+  <table class="ledger-table">
     <thead>
-        <tr style="background-color: #f0f0f0; border: 1px solid #ddd;">
-            <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">SL.No</th>
-            <th style="border: 1px solid #ddd; padding: 8px;">Particulars</th>
-            <th style="border: 1px solid #ddd; padding: 8px;">Date</th>
-            <th style="border: 1px solid #ddd; padding: 8px; text-align: right;">Amount (AED)</th>
-        </tr>
+      <tr>
+        <th style="width: 8%;" class="text-center">Sl No</th>
+        <th>Particulars</th>
+        <?php if ($is_fc): ?>
+          <th style="width: 18%;" class="text-right">Amount (<?= htmlspecialchars($currency_code); ?>)</th>
+        <?php endif; ?>
+        <th style="width: 20%;" class="text-right">Amount (Base)</th>
+      </tr>
     </thead>
-
     <tbody>
-        <?php foreach ($invoice_codes as $i => $inv_code): ?>
 
-            <?php
-            $inv_code = trim($inv_code);
-            $invoice_row = $invoiceMap[$inv_code] ?? null;
-            ?>
+      <!-- Account / Credit Entries -->
+      <tr class="section-row">
+        <td colspan="<?= $is_fc ? 4 : 3 ?>">Account Details</td>
+      </tr>
 
-            <tr>
-                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">
-                    <?= $i + 1 ?>
-                </td>
+      <?php 
+      $sl_no = 1;
+      foreach ($credit_entries as $row): 
+        $base_amt = floatval($row->amount ?? 0);
+        $fc_amt   = floatval($row->fc_amount ?? ($is_fc ? ($base_amt / $exchange_rate) : $base_amt));
+        $cust_display_name = !empty($row->customer_name) ? $row->customer_name : (!empty($customer_name) ? $customer_name : $row->account_name);
+      ?>
+      <tr>
+        <td class="text-center"><?= $sl_no++ ?></td>
+        <td>
+          <div class="text-bold">
+            <?= htmlspecialchars($cust_display_name); ?>
+          </div>
+          <div style="color: #495057; margin-top: 2px;">
+            Invoice: <strong><?= !empty($row->invoice_code) ? htmlspecialchars($row->invoice_code) : 'On Account / General Receipt'; ?></strong>
+            <?php if (!empty($row->invoice_date)): ?>
+              <span style="color: #868e96; margin-left: 8px;">(<?= date('d-M-Y', strtotime($row->invoice_date)); ?>)</span>
+            <?php endif; ?>
+          </div>
+        </td>
 
-                <td style="border: 1px solid #ddd; padding: 8px;">
-                    <?= htmlspecialchars($inv_code) ?>
-                </td>
+        <?php if ($is_fc): ?>
+          <td class="text-right text-bold">
+            <?= number_format($fc_amt, 2) ?> Cr
+          </td>
+        <?php endif; ?>
 
-                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">
-                    <?= (!empty($invoice_row->invoice_date))
-                        ? date('d-M-Y', strtotime($invoice_row->invoice_date))
-                        : '' ?>
-                </td>
+        <td class="text-right text-bold">
+          <?= number_format($base_amt, 2) ?> Cr
+        </td>
+      </tr>
+      <?php endforeach; ?>
 
-                <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">
-                    <?= number_format(floatval(trim($invoice_amounts[$i] ?? 0)), 2) ?>
-                </td>
-            </tr>
+      <!-- Debit / Through Entries -->
+      <?php if (!empty($debit_entries)): ?>
+      <tr class="section-row">
+        <td colspan="<?= $is_fc ? 4 : 3 ?>">Payment Through</td>
+      </tr>
 
-        <?php endforeach; ?>
+      <?php
+      $received_total_fc   = 0;
+      $received_total_base = 0;
+      foreach ($debit_entries as $row):
+        $base_row_amt = floatval($row->amount ?? 0);
+        $fc_row_amt   = floatval($row->fc_amount ?? ($is_fc ? ($base_row_amt / $exchange_rate) : $base_row_amt));
+        
+        $received_total_fc   += $fc_row_amt;
+        $received_total_base += $base_row_amt;
+      ?>
+      <tr>
+        <td></td>
+        <td><?= htmlspecialchars($row->account_name ?? 'Cash/Bank Account') ?></td>
+        <?php if ($is_fc): ?>
+          <td class="text-right"><?= number_format($fc_row_amt, 2) ?> Dr</td>
+        <?php endif; ?>
+        <td class="text-right"><?= number_format($base_row_amt, 2) ?> Dr</td>
+      </tr>
+      <?php endforeach; ?>
+      <?php endif; ?>
 
-        <!-- Total Row -->
-        <tr style="font-weight: bold; background-color: #eaeaea;">
-            <td colspan="3" style="border: 1px solid #ddd; padding: 8px; text-align: right;">
-                Total
-            </td>
+      <!-- Grand Total -->
+   <tr class="total-row">
+    <td colspan="2" class="text-right">TOTAL</td>
 
-            <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">
-                <?= number_format($total_amount, 2) ?>
-            </td>
-        </tr>
+    <?php if ($is_fc): ?>
+        <!-- Foreign Currency Total -->
+        <td class="text-right" style="color:#2c3e50;">
+            <?= htmlspecialchars($currency_code); ?>
+            <?= number_format($total_amount_fc, 2) ?>
+        </td>
+    <?php endif; ?>
+
+    <!-- AED Base Currency Total -->
+    <td class="text-right" style="color:#2c3e50;">
+        <img src="<?= base_url('assets/images/currency/uae-dirham-black.svg') ?>"
+             style="width:10px; height:10px; filter: brightness(0); vertical-align:middle;">
+        <?= number_format($total_amount_base, 2) ?>
+    </td>
+</tr>
 
     </tbody>
-</table>
+  </table>
+  <?php else: ?>
+    <p class="text-center" style="padding: 20px; color: #868e96;">No linked invoices found.</p>
+  <?php endif; ?>
 
-<?php } else { ?>
+  <!-- Payment Meta & Words Details -->
+  <div class="info-box">
+    <div class="info-line">
+      <strong>Payment Method:</strong> 
+      <?= !empty($transaction_type) ? ucwords(htmlspecialchars($transaction_type)) : 'Direct'; ?>
+      <?= !empty($transaction_no) ? ' &bull; <strong>Ref/Chk No:</strong> ' . htmlspecialchars($transaction_no) : ''; ?>
+      <?= !empty($bank_name) ? ' (' . htmlspecialchars($bank_name) . ')' : ''; ?>
+      <?php 
+        if (!empty($debit_entries)) {
+            $bank_acc_names = array_column($debit_entries, 'account_name');
+            echo ' via ' . htmlspecialchars(implode(', ', $bank_acc_names));
+        } elseif (!empty($credit_account)) {
+            echo ' via ' . htmlspecialchars($credit_account);
+        }
+      ?>
+    </div>
 
-<p>No linked invoices found.</p>
+    <div class="info-line">
+      <strong>Amount in Words:</strong> 
+      <?php if ($is_fc): ?>
+        <em><?= htmlspecialchars($currency_code); ?> <?= number_format($total_amount_fc, 2); ?></em>
+        <span style="color: #6c757d; margin-left: 8px;">
+          (Equivalent to Base Currency <?= number_format($total_amount_base, 2); ?> at Rate <?= number_format($exchange_rate, 4); ?>)
+        </span>
+      <?php else: ?>
+        <em><?= function_exists('numberToWordsAED') ? numberToWordsAED($total_amount_base) : 'AED ' . number_format($total_amount_base, 2); ?></em>
+      <?php endif; ?>
+    </div>
 
-<?php } ?>
+    <?php if (!empty($remark)): ?>
+    <div class="info-line" style="margin-top: 6px; border-top: 1px dashed #dee2e6; padding-top: 4px;">
+      <strong>Narration:</strong> <?= htmlspecialchars($remark); ?>
+    </div>
+    <?php endif; ?>
+  </div>
 
+  <!-- Signatures Block -->
+  <table class="signature-table">
+    <tr>
+      <td style="width: 33%;" class="text-left">
+        <?php if (!empty($prepared_signature)): ?>
+          <img src="<?= base_url('public/employee/' . $prepared_signature) ?>" style="height:50px; display:block; margin-bottom:5px;">
+        <?php else: ?>
+          <div style="height: 50px;"></div>
+        <?php endif; ?>
+        <div class="sig-box">
+          Prepared By<br>
+          <small style="font-weight:normal; color:#6c757d;"><?= htmlspecialchars($prepared_by_name ?? '') ?></small>
+        </div>
+      </td>
 
-  <p style="margin-top: 20px;">
-    <strong>Through:</strong>
-    <?= ucwords(htmlspecialchars($transaction_type)); ?>
-    <?= !empty($transaction_no) ? ' - ' . htmlspecialchars($transaction_no) : ''; ?>
-    <?= !empty($bank_name) ? ' (' . htmlspecialchars($bank_name) . ')' : ''; ?>
-    <?= !empty($credit_account) ? ' via ' . htmlspecialchars($credit_account) : ''; ?>
-  </p>
+      <td style="width: 34%;" class="text-center">
+        <?php if (!empty($branch_stamp)): ?>
+          <?php
+            $path = FCPATH . ltrim($branch_stamp, './');
+            if (file_exists($path)) {
+                $type = pathinfo($path, PATHINFO_EXTENSION);
+                $data = file_get_contents($path);
+                $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+                echo '<img src="' . $base64 . '" style="max-width:140px; max-height:80px;">';
+            }
+          ?>
+        <?php endif; ?>
+      </td>
 
- <?php if (($transaction_type ?? '') == 'cheque'): ?>
-  <p>
-    <strong>Cheque Number:</strong>
-    <?= htmlspecialchars($transaction_no ?? ''); ?>
-  </p>
-<?php endif; ?>
+      <td style="width: 33%;" class="text-right">
+        <?php if (!empty($approved_signature)): ?>
+          <img src="<?= base_url('public/employee/' . $approved_signature) ?>" style="height:50px; display:block; margin-left:auto; margin-bottom:5px;">
+        <?php else: ?>
+          <div style="height: 50px;"></div>
+        <?php endif; ?>
+        <div class="sig-box">
+          Approved By<br>
+          <small style="font-weight:normal; color:#6c757d;"><?= htmlspecialchars($approved_by_name ?? '') ?></small>
+        </div>
+      </td>
+    </tr>
+  </table>
 
-  <p>
-    <strong>Amount in words:</strong>
-    <?= function_exists('numberToWordsAED') ? numberToWordsAED($total_amount) : 'Function missing'; ?>
-  </p>
- <table width="100%" style="border-collapse:collapse; table-layout:fixed; border:none;">
-        <tr>
-
-            <!-- LEFT -->
-            <td style="text-align:left; vertical-align:top; width:33%; border:none;">
-                <strong>Prepared By:</strong><br>
-
-                <?php if (!empty($prepared_signature)) { ?>
-                    <img src="<?= base_url('public/employee/' . $prepared_signature) ?>"
-                         style="height:60px; margin-top:5px;"><br>
-                <?php } ?>
-
-                <span><?= htmlspecialchars($prepared_by_name ?? '') ?></span>
-            </td>
-
-            <!-- CENTER -->
-            <td style="text-align:center; vertical-align:top; width:33%; border:none;">
-
-                <?php if (!empty($branch_stamp)) { ?>
-                  <?php
-$path = FCPATH . ltrim($branch_stamp, './');
-
-$type = pathinfo($path, PATHINFO_EXTENSION);
-$data = file_get_contents($path);
-$base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
-?>
-
-<img src="<?= $base64 ?>" style="max-width:200px; max-height:140px;">
-                <?php } ?>
-            </td>
-
-            <!-- RIGHT -->
-            <td style="text-align:right; vertical-align:top; width:33%; border:none;">
-                <strong>Approved By:</strong><br>
-
-                <?php if (!empty($approved_signature)) { ?>
-                    <img src="<?= base_url('public/employee/' . $approved_signature) ?>"
-                         style="height:60px; margin-top:5px;"><br>
-                <?php } ?>
-
-                <span><?= htmlspecialchars($approved_by_name ?? '') ?></span>
-            </td>
-
-        </tr>
-    </table>
-  
 </main>
-<!-- Footer -->
-<div class="footer">
-    <img src="<?= $footerPath ?>">
+
+<!-- Footer Banner -->
+<div class="footer-container">
+  <img src="<?= $footerPath ?>">
 </div>
-<!-- <footer style="margin-top:30px; text-align:center; width:100%;">
-  <img src="<?= base_url('public/footer/2.png'); ?> " />
-</footer> -->
 
 <script>
   window.onload = function() {
     window.print();
   };
 </script>
+</body>
+</html>

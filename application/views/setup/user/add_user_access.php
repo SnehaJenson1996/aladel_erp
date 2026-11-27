@@ -1,5 +1,8 @@
 
 <div class="clearfix"></div>
+<?php if ($success = $this->session->flashdata('success')): ?>
+<div class="alert alert-success"><?= html_escape($success) ?></div>
+<?php endif; ?>
 <div class="x_content">
         <form action="<?php echo base_url().'index.php/'; ?>Setup/add_user_access" method="post" >
           <?php if($user_id==1){ ?>
@@ -36,19 +39,25 @@
             <?php foreach($menu as $row1):$xx=get_check_item_status_checked($user_id,$row1->menu_id);?>
             <tr>
               <td><li><span>* &nbsp&nbsp<?php echo $row1->menu_name ;?></span></td>
-              <td><input title="<?php echo $row1->menu_name;?>" type="checkbox" class="case" <?php if($xx==1) echo "checked";?>  name="check[]"  value="<?php echo $row1->menu_id ;?>" onclick="select_sub_childs(<?php echo $row1->menu_id;?>);" id="parent<?php echo $row1->menu_id ;?>"  ></td>
-              <td></td><td></td><td></td>
+              <td><label><input title="All View - <?php echo $row1->menu_name;?>" type="checkbox" class="case col-all" data-group="<?php echo $row1->menu_id;?>" data-col="view" <?php if($xx==1) echo "checked";?> name="check[]" value="<?php echo $row1->menu_id ;?>"> All</label></td>
+              <?php foreach (array('add' => 'Add', 'edit' => 'Edit', 'delete' => 'Delete') as $col => $label): ?>
+              <td><label><input title="All <?php echo $label.' - '.$row1->menu_name;?>" type="checkbox" class="col-all" data-group="<?php echo $row1->menu_id;?>" data-col="<?php echo $col;?>"> All</label></td>
+              <?php endforeach; ?>
             </tr>
             <?php $submenu = accesscontrol($row1->menu_pid);
             foreach($submenu as $row2): $yy=get_check_item_status_checked($user_id,$row2->menu_id);?>
             <tr>
                 <td><li style='padding-left:50px;'><span>&nbsp&nbsp<?php echo $row2->menu_name;?></span></td>
-                <td><input title="<?php echo $row2->menu_name;?>" type="checkbox" <?php if($yy==1) echo "checked";?> class="case case<?php echo $row1->menu_id;?>"  name="check[]"  value="<?php echo $row2->menu_id ;?>" id="<?php echo $row2->menu_id ;?>"  ></td>
+                <td><input title="<?php echo $row2->menu_name;?>" type="checkbox" <?php if($yy==1) echo "checked";?> class="case" data-group="<?php echo $row1->menu_id;?>" data-col="view" name="check[]"  value="<?php echo $row2->menu_id ;?>" id="<?php echo $row2->menu_id ;?>"  ></td>
                 <?php if($row2->menu_url!='blank') {?>
-                <td><input title="<?php echo $row2->menu_name;?> Add" type="checkbox" name="check_add[]" value="<?php echo $row2->menu_id ;?>" class="case case<?php echo $row1->menu_id;?>" <?php if(check_pageaccess_status($user_id,$row2->menu_id,'A')==1) echo "checked";?>></td>
-                <td><input title="<?php echo $row2->menu_name;?> Edit" type="checkbox" name="check_edit[]" value="<?php echo $row2->menu_id ;?>" class="case case<?php echo $row1->menu_id;?>" <?php if(check_pageaccess_status($user_id,$row2->menu_id,'E')==1) echo "checked";?>> </td>
-                <td><input title="<?php echo $row2->menu_name;?> Delete" type="checkbox" name="check_delete[]" value="<?php echo $row2->menu_id ;?>" class="case case<?php echo $row1->menu_id;?>" <?php if(check_pageaccess_status($user_id,$row2->menu_id,'D')==1) echo "checked";?>></td>
-                <?php } else echo "<td></td><td></td><td></td><td></td>";?></li>
+                <td><input title="<?php echo $row2->menu_name;?> Add" type="checkbox" name="check_add[]" value="<?php echo $row2->menu_id ;?>" class="case" data-group="<?php echo $row1->menu_id;?>" data-col="add" <?php if(check_pageaccess_status($user_id,$row2->menu_id,'A')==1) echo "checked";?>></td>
+                <td><input title="<?php echo $row2->menu_name;?> Edit" type="checkbox" name="check_edit[]" value="<?php echo $row2->menu_id ;?>" class="case" data-group="<?php echo $row1->menu_id;?>" data-col="edit" <?php if(check_pageaccess_status($user_id,$row2->menu_id,'E')==1) echo "checked";?>> </td>
+                <td>
+                  <?php if (!in_array($row2->menu_url, array('Setup/company_details', 'Setup/discount_limit'))): ?>
+                  <input title="<?php echo $row2->menu_name;?> Delete" type="checkbox" name="check_delete[]" value="<?php echo $row2->menu_id ;?>" class="case" data-group="<?php echo $row1->menu_id;?>" data-col="delete" <?php if(check_pageaccess_status($user_id,$row2->menu_id,'D')==1) echo "checked";?>>
+                  <?php endif; ?>
+                </td>
+                <?php } else echo "<td></td><td></td><td></td>";?></li>
             </tr>
             <?php endforeach ?>
             <?php endforeach ?>
@@ -75,16 +84,24 @@
     $('.select2').select2();
   });
 
-function select_sub_childs(a)
-{
-	if ($("#parent"+a).is(':checked'))
-	{
-        $(".case" + a).prop("checked", true).change();
-	}
-	else
-	{
-		$(".case" + a).prop("checked", false).change();
-	}
-}
+// View, Add, Edit and Delete are each selected separately
+$(function () {
+  function boxes(group, col) {
+    return $('input[data-group="' + group + '"][data-col="' + col + '"]').not('.col-all');
+  }
+  function sync(group, col) {
+    var all = boxes(group, col);
+    $('.col-all[data-group="' + group + '"][data-col="' + col + '"]')
+      .prop('checked', all.length > 0 && all.length === all.filter(':checked').length);
+  }
+  $('.col-all').on('change', function () {
+    boxes($(this).data('group'), $(this).data('col')).prop('checked', this.checked);
+  }).each(function () {
+    if ($(this).data('col') !== 'view') { sync($(this).data('group'), $(this).data('col')); }
+  });
+  $('input[data-col]').not('.col-all').on('change', function () {
+    sync($(this).data('group'), $(this).data('col'));
+  });
+});
 </script>
        

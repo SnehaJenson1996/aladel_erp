@@ -8,25 +8,28 @@
             <th>Unit</th>
             <th>Unit Price</th>
             <th>Total</th>
-            <th>discount Amount</th>
             <th>Taxable Amount</th>
         </tr>
     </thead>
     <tbody>
-        <?php if (!empty($qtn_products)) : ?>
-            <?php foreach ($qtn_products as $q) : 
-                // Find delivered qty from so_products
-               $delivered = 0;
+        <?php if (!empty($qtn_products)) :
+    foreach ($qtn_products as $q) :
 
-if(!empty($so_products)){
-    foreach($so_products as $so_p){
-        if($so_p['item_id'] == $q['prd_id'] || $so_p['product_id'] == $q['prd_id']){
-            $delivered = $so_p['so_qty'] ?? 0;
-            break;
+        $delivered = 0;
+
+        if (!empty($so_products)) {
+            foreach ($so_products as $so_p) {
+
+                $item_id    = $so_p['item_id'] ?? null;
+                $product_id = $so_p['product_id'] ?? null;
+
+                if ($item_id == $q['prd_id'] || $product_id == $q['prd_id']) {
+                    $delivered = $so_p['so_qty'] ?? 0;
+                    break;
+                }
+            }
         }
-    }
-}
-            ?>
+?>
                 <tr>
                     <td>
                         <?= $q['item_name'] ?>
@@ -58,20 +61,16 @@ if(!empty($so_products)){
                         <?= number_format(($delivered * $q['unit_price']), 2) ?>
                         <input type="hidden" name="total_amount[]" value="<?= $delivered * $q['unit_price'] ?>">
                     </td>
-                   <td>
-    <?= $so_p['so_discount_amount'] ?? 0 ?>
-    <input type="hidden" name="discount_amount[]" value="<?= $so_p['so_discount_amount'] ?? 0 ?>">
-</td>
-                  <?php
-$discount = $so_p['so_discount_amount'] ?? 0;
+                                    <?php
+                    $discount = $so_p['so_discount_amount'] ?? 0;
 
-$taxable = ($delivered * $q['unit_price']) - $discount;
-?>
+                    $taxable = ($delivered * $q['unit_price']) - $discount;
+                    ?>
 
-<td>
-    <?= number_format($taxable, 2) ?>
-    <input type="hidden" name="taxable_amount[]" value="<?= $taxable ?>">
-</td>
+                    <td>
+                        <?= number_format($taxable, 2) ?>
+                        <input type="hidden" name="taxable_amount[]" value="<?= $taxable ?>">
+                    </td>
                 </tr>
             <?php endforeach; ?>
         <?php else : ?>

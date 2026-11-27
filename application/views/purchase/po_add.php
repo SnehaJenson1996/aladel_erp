@@ -12,7 +12,7 @@
       <div class="row mb-3">
         <div class="col-md-3">
           <label class="control-label">Select Quotation</label>
-          <select class="form-control" name="quotation_id" id="quotation_id" required onchange="get_quotation_info()">
+          <select class="form-control select2" name="quotation_id" id="quotation_id" required onchange="get_quotation_info()">
             <option value="">--Select--</option>
             <?php foreach ($records as $s) { ?>
               <option value="<?php echo $s->quotation_id; ?>"
@@ -183,6 +183,12 @@
           <textarea class="form-control" name="general_terms" id="general_terms" rows="3"></textarea>
         </div>
       </div>
+      <div class="row mb-3">
+        <div class="col-md-12">
+          <label>Shipping Terms</label>
+          <textarea class="form-control" name="shipping_terms" id="shipping_terms" rows="3"></textarea>
+        </div>
+      </div>      
       <!-- Prepared / Approved -->
       <!-- <div class="row mb-3">
         <div class="col-md-3">
@@ -197,7 +203,7 @@
             <label class="col-form-label col-md-4 col-sm-4 label-align">Prepared By:</label>
             <div class="col-md-6 col-sm-6 ">
               <select class="form-control select2" 
-                id="employee_prepared" name="employee_prepared" required>
+                id="employee_prepared" name="employee_prepared">
                 <option value="">Select</option>
                 <?php foreach ($employees as $s) { ?>
                 <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
@@ -212,7 +218,7 @@
             <label class="col-form-label col-md-4 col-sm-4 label-align">Checked By:</label>
             <div class="col-md-6 col-sm-6 ">
               <select class="form-control select2" 
-                id="employee_checked" name="employee_checked" required>
+                id="employee_checked" name="employee_checked">
                 <option value="">Select</option>
                 <?php foreach ($employees as $s) { ?>
                 <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
@@ -227,7 +233,7 @@
             <label class="col-form-label col-md-4 col-sm-4 label-align">Approved By:</label>
             <div class="col-md-6 col-sm-6 ">
               <select class="form-control select2" 
-                id="employee_approved" name="employee_approved" required>
+                id="employee_approved" name="employee_approved">
                 <option value="">Select</option>
                 <?php foreach ($employees as $s) { ?>
                 <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
@@ -266,6 +272,38 @@
     removePlugins: 'elementspath',
     resize_enabled: false
   });
+
+  var termsEditor = CKEDITOR.replace('shipping_terms', {
+    height: 120,
+    removePlugins: 'elementspath',
+    resize_enabled: false
+  });
+
+  termsEditor.on('instanceReady', function () {
+    if (termsEditor.getData().trim() === '') {
+      termsEditor.setData(`Delivery: Buyer's designated shipping address.<br>
+       Delivery Time: Within __<span style="display:inline-block; width: 20px; border-bottom: 1px solid #000;"></span> working days from PO confirmation.<br>
+       Delivery Charges: Included in the quoted price.<br>
+       <span style="font-weight: bold; font-style: italic;">Any damaged or incorrect items shall be replaced by the Supplier at no additional cost.</span>`);
+      }
+  });
+
+  function initQuoteItemDescriptionEditors() {
+    document.querySelectorAll("textarea[id^='item_desc_']").forEach(function (el) {
+      if (CKEDITOR.instances[el.id]) {
+        CKEDITOR.instances[el.id].destroy(true);
+      }
+      CKEDITOR.replace(el.id, {
+        toolbar: [
+          { name: 'basicstyles', items: ['Bold', 'Italic', 'Underline'] },
+          { name: 'paragraph', items: ['NumberedList', 'BulletedList'] },
+          { name: 'clipboard', items: ['Undo', 'Redo'] }
+        ],
+        height: 120
+      });
+    });
+  }
+
  function get_quotation_info() {
 		var quotation_id = document.getElementById("quotation_id").value;
 
@@ -314,6 +352,11 @@
 		}
 	}
 $(document).ready(function(){
+  $('.select2').select2({
+    width: '100%',
+    placeholder: "Select",
+    allowClear: true
+  });
   // pick up selected id passed from controller
   var selected = <?php echo json_encode(isset($selected_quotation_id) ? $selected_quotation_id : ''); ?>;
 
@@ -343,6 +386,7 @@ $(document).ready(function(){
           data: {quotation_id:quotation_id} ,
           success: function(msg){	       	
               document.getElementById('quote_items_list').innerHTML=msg;
+              initQuoteItemDescriptionEditors();
         }
     });
     
@@ -356,7 +400,7 @@ $(document).ready(function(){
     });
 
     // Event listener for global discount and VAT
-   $('#discount_per, #discount_amt, #vat_per, #transportation_charge, #customs_charge, #other_charge, #conversion_rate')
+   $('#discount_per, #discount_amt, #vat_per, #vat_amount, #transportation_charge, #customs_charge, #other_charge, #conversion_rate')
   .on('input change', function () {
       calculateAll();
   });
@@ -376,11 +420,13 @@ $(document).ready(function(){
 
         // First Discount
         if ($row.find('.dis_per').is(':focus')) {
+            $row.data('disSrc', 'per');
             disAmt1 = (rowTotal * disPer1) / 100;
             $row.find('.dis_amt').val(disAmt1.toFixed(2));
-        } else if ($row.find('.dis_amt').is(':focus')) {
+        } else if ($row.find('.dis_amt').is(':focus') || $row.data('disSrc') === 'amt') {
+            if ($row.find('.dis_amt').is(':focus')) $row.data('disSrc', 'amt');
             disPer1 = rowTotal === 0 ? 0 : (disAmt1 / rowTotal) * 100;
-            $row.find('.dis_per').val(disPer1.toFixed(2));
+            $row.find('.dis_per').val(disPer1.toFixed(4));
         } else {
             disAmt1 = (rowTotal * disPer1) / 100;
             $row.find('.dis_amt').val(disAmt1.toFixed(2));
@@ -424,11 +470,14 @@ $(document).ready(function(){
         var discountAmt = parseFloat($('#discount_amt').val()) || 0;
 
         if ($('#discount_per').is(':focus')) {
+            window._gDisSrc = 'per';
             discountAmt = (subtotal * discountPer) / 100;
             $('#discount_amt').val(discountAmt.toFixed(2));
-        } else if ($('#discount_amt').is(':focus')) {
+        } else if ($('#discount_amt').is(':focus') || window._gDisSrc === 'amt') {
+            // Amount entered by user: keep it exactly, only derive percent
+            if ($('#discount_amt').is(':focus')) window._gDisSrc = 'amt';
             discountPer = (subtotal === 0) ? 0 : (discountAmt / subtotal) * 100;
-            $('#discount_per').val(discountPer.toFixed(2));
+            $('#discount_per').val(discountPer.toFixed(4));
         } else {
             discountAmt = (subtotal * discountPer) / 100;
             $('#discount_amt').val(discountAmt.toFixed(2));

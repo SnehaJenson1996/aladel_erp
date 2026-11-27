@@ -24,12 +24,12 @@
                         <tr>
                             <th colspan="2">Quotation</th>
                             <td colspan="2">
-                                <select class="form-control select2" name="quotation_id" id="quotation_id">
+                               <select class="form-control select2" name="quotation_id" id="quotation_id">
     <option value="">Select Quotation</option>
     <?php foreach ($approved_quotations as $approved_quotation) { ?>
         <option value="<?= $approved_quotation['qtn_id'] ?>"
-            <?= isset($selected_quotation) && $selected_quotation == $approved_quotation['qtn_id'] ? 'selected' : '' ?>>
-            <?= $approved_quotation['quotation_code'] . '/Rev-' . $approved_quotation['quotation_revision']; ?>
+            <?= (isset($selected_quotation) && $selected_quotation == $approved_quotation['qtn_id']) ? 'selected' : '' ?>>
+            <?= $approved_quotation['quotation_code'] . '/Rev-' . $approved_quotation['quotation_revision'] . ' - ' . $approved_quotation['project_name']; ?>
         </option>
     <?php } ?>
 </select>
@@ -368,9 +368,13 @@
                     alert(res.message || "No data found.");
                 }
             },
-            error: function() {
-                alert("Error loading quotation data.");
-            }
+           error: function(xhr, status, error) {
+    console.log("Status:", status);
+    console.log("Error:", error);
+    console.log("Response:", xhr.responseText);
+
+    alert(xhr.responseText);
+}
         });
     });
 });
@@ -448,5 +452,12 @@ $(document).ready(function() {
         var qtn_id = $(this).val();
         loadQuotationDetails(qtn_id);
     });
+});
+
+$(document).on('keydown', '.so_qty, .so_discount', function(e) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        return false;
+    }
 });
 </script>

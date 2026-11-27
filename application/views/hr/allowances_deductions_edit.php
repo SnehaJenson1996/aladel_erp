@@ -8,7 +8,9 @@
     }
 </style>
 
-<div class="card-body">
+<div class="x_panel" style="padding: 25px;">
+    <div class="x_content">
+<!-- <div class="card-body"> -->
     <?php foreach ($records as $row) : ?>
         <form id="main" method="post" action="<?php echo base_url() . 'index.php/'; ?>Hr/update_allowances" id="addform" autocomplete="off" enctype="multipart/form-data">
 
@@ -38,3 +40,4 @@
 </div>
 <?php endforeach ?>
 </div>
+    </div>

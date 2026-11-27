@@ -13,7 +13,7 @@ class Sales extends CI_Controller
 		parent::__construct();
 
 		if (!$this->session->userdata('is_logged_in')) {
-			redirect('Login/login');
+			redirect('Login');
 		}
 
 		// Prevent browser caching
@@ -285,7 +285,8 @@ class Sales extends CI_Controller
 				'discount_amount'      => $this->input->post('qtn_add_discount_amount'),
 				'total_before_vat'     => $this->input->post('qtn_total_before_vat'),
 
-				'vat_required'         => $this->input->post('apply_vat') ? 1 : 0,
+								'vat_required' => $this->input->post('qtn_apply_vat') ? 1 : 0,
+
 				//'vat_percentage'       => $this->input->post('qtn_vat_percentage'),
 				'vat_amount'           => $this->input->post('qtn_vat_amount'),
 
@@ -491,9 +492,9 @@ class Sales extends CI_Controller
 									'qty'            => $prod['quantity'],
 									'amount'         => $prod['amount'],
 									'prd_description' => $prod['product_description'],
-									'discount_amount'  		=> $prod['discount_amount'],
-									'discount_percent' => $prod['discount_percentage'] ?? $prod['discount_percent'] ?? 0,
-									'taxable_amount'        => $prod['taxable_amount'],
+									'discount_amount' => 0,
+									'discount_percent' => 0,
+									'taxable_amount'   => $prod['taxable_amount'],
 									'warranty'       => $prod['warranty'] ?? ''
 								];
 								$this->Sales_model->insert_product($prodData);
@@ -588,14 +589,20 @@ public function print_quotation($qtn_id, $enquiry_id = "")
     $data['project_name']     = $quotation['project_name'];
     $data['project_location'] = $quotation['project_location'] ?? '';
 
-    $data['branch_id']        = $quotation['quotation_type'] == 'direct' ? $quotation['quotation_branch_id'] : ($quotation['branch_id'] ?? '');
-    $data['branch_name']      = $quotation['quotation_type'] == 'direct' ? null : ($quotation['branch_name'] ?? '');
-    $data['branch_contact']   = $quotation['branch_contact'] ?? '';
+    // $data['branch_id']        = $quotation['quotation_type'] == 'direct' ? $quotation['quotation_branch_id'] : ($quotation['branch_id'] ?? '');
+        $data['branch_id']        = $quotation['quotation_branch_id'] ?? '';
+
+	// $data['branch_name']      = $quotation['quotation_type'] == 'direct' ? null : ($quotation['branch_name'] ?? '');
+        $data['branch_name']      = $quotation['branch_name']  ?? '';
+
+	$data['branch_contact']   = $quotation['branch_contact'] ?? '';
     $data['branch_email']     = $quotation['branch_email'] ?? '';
     $data['branch_location']  = $quotation['branch_location'] ?? '';
     $data['branch_address']   = $quotation['branch_address'] ?? '';
     $data['branch_website']   = $quotation['branch_web'] ?? '';
 	 $data['branch_stamp']  = $quotation['branch_stamp'] ?? '';
+	$data['branch_trn']  = $quotation['branch_trn'] ?? '';
+
 
 
     $data['customer_name']    = $quotation['customer_name'] ?? '';
@@ -667,6 +674,8 @@ public function print_quotation($qtn_id, $enquiry_id = "")
     // -----------------------------
     $data['quotation_details']  = $this->Sales_model->get_quotation_details_by_id($qtn_id);
     $data['quotation_products'] = $this->Sales_model->get_quotation_products_by_id($qtn_id);
+$data['main_heading'] = $this->Sales_model->get_quotation_main_heading($qtn_id);
+
     $this->load->model('Setup_model');
 
 	    $data['comapny_records'] = $this->Setup_model->get_company_details();
@@ -761,6 +770,8 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 					$data['revision_estimation'][$row['main_heading_id']]['sub_headings'][$row['sub_heading_id']]['products'][] = [
 						'product_table_id' 		=> $row['product_table_id'],
 						'item_name'        		=> $row['item_name'],
+						'item_code'        => $row['item_code'],
+
 						'product_id'        	=> $row['product_id'],
 						'product_description'   => $row['product_description'],
 						'unit_name'        		=> $row['unit_name'],
@@ -1134,22 +1145,25 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 		exit();
 	}
 	public function process_sales_action($so_id)
-	{
-		$action = $this->input->post('action');
+{
+    $action = $this->input->post('action');
 
-		if ($action == 'reserve_products') {
-			$this->reserve_stock($so_id);
-		} elseif ($action == 'delivery_challan') {
+    if ($action == 'reserve_products') {
 
-			redirect('Sales/add_delivery_challan?so_id=' . $so_id);
-		}
+        $warehouse_id = $this->input->post('warehouse_id');
 
-		// Redirect back to the sales order page after action
-		redirect('Sales/view_sales_order/' . $so_id);
-	}
-	public function reserve_stock($so_id)
-	{
-		$result = $this->reserve_products($so_id);
+        $this->reserve_stock($so_id, $warehouse_id);
+
+    } elseif ($action == 'delivery_challan') {
+
+        redirect('Sales/add_delivery_challan?so_id=' . $so_id);
+    }
+
+    redirect('Sales/view_sales_order/' . $so_id);
+}
+	public function reserve_stock($so_id, $warehouse_id)
+{
+    $result = $this->reserve_products($so_id, $warehouse_id);
 
 		if ($result['type'] === 'success') {
 			$this->session->set_flashdata(
@@ -1171,7 +1185,7 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 		redirect('Sales/view_sales_order/' . $so_id);
 	}
 
-	private function reserve_products($so_id)
+private function reserve_products($so_id, $warehouse_id)
 	{
 		// echo "here";exit();
 		$this->db->trans_start();
@@ -1183,7 +1197,9 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 			? $quotation_details[0]['quotation_customer']
 			: $quotation_details[0]['enquiry_customer'];
 
-		$project      = $quotation_details[0]['project_name'];
+					$branch_id = $quotation_details[0]['quotation_branch_id'] ?? null;
+
+			$project      = $quotation_details[0]['project_name'];
 		$reserve_code = 'RES-' . date('Ymd') . '-' . $so_id;
 
 		$so_products = $this->db
@@ -1241,6 +1257,9 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 				'allocation_id'     => $so_id,
 				'trans_id'          => $so_id,
 				'project'           => $project,
+				 'branch_id'         => $branch_id,
+				'warehouse_id' => $warehouse_id,
+'stock_date'   => date('Y-m-d'),
 				'created_by'        => $this->session->userdata('user_id'),
 				'created_date'      => date('Y-m-d H:i:s'),
 				'status'            => 1
@@ -1279,7 +1298,6 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 				: 'Stock successfully reserved for this sales order.'
 		];
 	}
-
 
 	private function get_current_stock($product_id)
 	{
@@ -1348,7 +1366,7 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 			$data['main_content'] = 'errors/access_control.php';
 		} else {
 			$data['title'] = 'Add Quotation';
-			$data['enquiry_list'] = $this->Sales_model->get_all_enquiry_list();
+			$data['enquiry_list'] = $this->Sales_model->get_enquiry_list_with_approved_estimation();
 
 			// Check if enquiry_id passed in URL
 			$enquiry_id = $this->input->get('enquiry_id');
@@ -1419,21 +1437,21 @@ public function print_quotation($qtn_id, $enquiry_id = "")
 
 		try {
 			// --- Extract and calculate values (your existing code remains same) ---
-$enquiry_id = $this->input->post('enquiry_id');
+			$enquiry_id = $this->input->post('enquiry_id');
 
-$enquiry = $this->db->get_where('enquiry_master', ['enquiry_id' => $enquiry_id])->row();
+			$enquiry = $this->db->get_where('enquiry_master', ['enquiry_id' => $enquiry_id])->row();
 
-if (!$enquiry) {
-    throw new Exception('Enquiry not found.');
-}
+			if (!$enquiry) {
+    		throw new Exception('Enquiry not found.');
+			}
 
-// Use enquiry data for project name/location
-// $project_name = $enquiry->project_name ?? '';
-$project_location = $enquiry->project_location ?? ''; // assuming you have a project_location column
+			// Use enquiry data for project name/location
+			// $project_name = $enquiry->project_name ?? '';
+			$project_location = $enquiry->project_location ?? ''; // assuming you have a project_location column
 
 
 			$quotation_date = $this->input->post('quotation_date');
-			$discount_percent = floatval($this->input->post('qtn_add_discount_percentage')) ?: 0;
+			// $discount_percent = floatval($this->input->post('qtn_add_discount_percentage')) ?: 0;
 			$vat_required  = $this->input->post('qtn_apply_vat') ? 1 : 0;
 			$vat_percent   = floatval($this->input->post('qtn_vat_percentage')) ?: 0;
 			$other_charges = floatval($this->input->post('other_charges')) ?: 0;
@@ -1471,7 +1489,9 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 			}
 
 			// --- Perform Calculations (same as before) ---
-			$addDiscountAmount = (($subtotal + $other_charges) * $discount_percent) / 100;
+			// $addDiscountAmount = (($subtotal + $other_charges) * $discount_percent) / 100;
+			$qtn_add_discount_amount = $this->input->post('qtn_add_discount_amount');			
+			$addDiscountAmount = is_numeric($qtn_add_discount_amount) ? $qtn_add_discount_amount : 0;			
 			$totalBeforeVat    = $subtotal + $other_charges - $addDiscountAmount;
 			$vatAmount         = $vat_required ? ($totalBeforeVat * $vat_percent / 100) : 0;
 			$grandTotal        = $totalBeforeVat + $vatAmount;
@@ -1483,7 +1503,7 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 			$masterData = [
 				'enquiry_id'            => $enquiry_id,
 				'estimation_id'         => $this->input->post('estimation_id'),
-				'quotation_code'        => $this->input->post('quotation_code'),
+				'quotation_code' 		=> $this->Sales_model->generate_quotation_code(),
 				'quotation_date'        => $quotation_date,
 				'project_name'          => $project_name,
 				 'project_location'      => $project_location,
@@ -1491,7 +1511,7 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 				'quotation_branch_id'   => $quotation_branch_id,
 				'sub_total'             => $subtotal,
 				'other_charge'          => $other_charges,
-				'discount_percentage'   => $discount_percent,
+				// 'discount_percentage'=> $discount_percent,
 				'discount_amount'       => $addDiscountAmount,
 				'total_before_vat'      => $totalBeforeVat,
 				'vat_required'          => $vat_required,
@@ -1501,15 +1521,17 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 				'payment_term'          => $this->input->post('payment_term'),
 				'validity'              => $this->input->post('validity'),
 				'warranty'              => $this->input->post('warranty'),
-				'warranty_description'              => $this->input->post('warranty_description'),
+				'warranty_description'  => $this->input->post('warranty_description'),
 
 				'delivery_term'         => $this->input->post('delivery_term'),
 				'terms_condition'       => $this->input->post('terms_condition'),
-				'aproval'              => 0,
+				'aproval'              	=> 0,
 				'active'                => 1,
-				'prepared_by'       => $this->input->post('employee_prepared'),
-				'approved_by'       => $this->input->post('employee_approved'),
-				'notes'          => $this->input->post('notes'),
+				'prepared_by'       	=> $this->input->post('employee_prepared'),
+				// 'approved_by'       	=> $this->input->post('employee_approved'),
+				'notes'         		=> $this->input->post('notes'),
+				'quotation_revision' 	=> 0,
+				'parent_id' 			=> null,
 
 				'created_on'            => date('Y-m-d H:i:s'),
 				'created_by'            => $this->session->userdata('user_id'),
@@ -1517,6 +1539,10 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 
 
 			$qtn_id = $this->Sales_model->insert_quotation($masterData);
+
+			$this->Sales_model->update_quotation($qtn_id, [
+    			'parent_id' => $qtn_id
+			]);
 
 			// --- Save quotation details ---
 			$this->_save_qtn_details($qtn_id);
@@ -1566,6 +1592,10 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
             $data['employees'] = $this->Hr_model->get_employee_list();
 			// $data['customer_code']  = $this->Company_model->generate_customer_code();
 			$data['enquiry_list']    = $this->Sales_model->get_all_enquiry_list();
+				$data['customer_list'] = $this->Company_model->get_all_customer_list();
+			$data['proforma_invoice'] = $this->Sales_model->get_pi_by_quotation($qtn_id);			
+
+				$data['branch_list']   = $this->Company_model->get_all_branches();
 			$data['main_content']   = 'sales/quotation/edit_quotation.php';
 		}
 
@@ -1587,33 +1617,88 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 				throw new Exception('Quotation Date is required.');
 			}
 
+			$existingQuotation = $this->Sales_model->get_quotation_master_by_id($qtn_id);
+			$existing = $existingQuotation[0] ?? [];
+
+			$marginPercent     = floatval($this->input->post('margin_percent') ?? 0);
+			$freightPercent    = floatval($this->input->post('freight_percent') ?? 0);
+
+			$marginAmount = $this->input->post('margin_amount');
+			if ($marginAmount === null || $marginAmount === '') {
+				$marginAmount = $existing['margin_amount'] ?? 0;
+			}
+			$marginAmount = floatval($marginAmount);
+
+			$freightAmount = $this->input->post('freight_amount');
+			if ($freightAmount === null || $freightAmount === '') {
+				$freightAmount = $existing['freight_amount'] ?? 0;
+			}
+			$freightAmount = floatval($freightAmount);
+
+			$bankCharge = $this->input->post('bank_charge');
+			if ($bankCharge === null || $bankCharge === '') {
+				$bankCharge = $existing['bank_charge'] ?? 0;
+			}
+			$bankCharge = floatval($bankCharge);
+
+			$travelExpense = $this->input->post('travel_expense');
+			if ($travelExpense === null || $travelExpense === '') {
+				$travelExpense = $existing['travel_expense'] ?? 0;
+			}
+			$travelExpense = floatval($travelExpense);
+
+			$inspectionCost = $this->input->post('inspection_cost');
+			if ($inspectionCost === null || $inspectionCost === '') {
+				$inspectionCost = $existing['inspection_cost'] ?? 0;
+			}
+			$inspectionCost = floatval($inspectionCost);
+
+			$otherCharge = $this->input->post('other_charges');
+			if ($otherCharge === null || $otherCharge === '') {
+				$otherCharge = $this->input->post('other_expense');
+			}
+			if ($otherCharge === null || $otherCharge === '') {
+				$otherCharge = $existing['other_charge'] ?? 0;
+			}
+			$otherCharge = floatval($otherCharge);
+
 			// --- Prepare master data ---
 			$masterData = [
 				'enquiry_id'             => $enquiry_id,
 				'estimation_id'          => $this->input->post('estimation_id'),
 				'quotation_code'         => $this->input->post('quotation_code'),
 				'quotation_date'         => $quotation_date,
-				'discount_percentage'    => $this->input->post('qtn_add_discount_percentage') ?: 0,
+				// 'discount_percentage' => $this->input->post('qtn_add_discount_percentage') ?: 0,
 				'discount_amount'        => $this->input->post('qtn_add_discount_amount') ?: 0,
-				'vat_required'           => $this->input->post('apply_vat') ? 1 : 0,
+				'margin_amount'          => $marginAmount,
+				'margin_percent'      	 => $marginPercent,
+				'freight_percent'      	 => $freightPercent,				
+				'freight_amount'         => $freightAmount,
+				'bank_charge'            => $bankCharge,
+				'travel_expense'         => $travelExpense,
+				'inspection_cost'        => $inspectionCost,
+				'other_charge'           => $otherCharge,
+				'vat_required' 			 => $this->input->post('qtn_apply_vat') ? 1 : 0,
 				'vat_percentage'         => $this->input->post('qtn_vat_percentage') ?: 5,
 				'payment_term'           => $this->input->post('payment_term'),
 				'validity'               => $this->input->post('validity'),
 				'delivery_term'          => $this->input->post('delivery_term'),
 				'warranty'               => $this->input->post('warranty'),
-				'warranty_description'          => $this->input->post('warranty_description'),
+				'warranty_description'   => $this->input->post('warranty_description'),
 				'terms_condition'        => $this->input->post('terms_condition'),
-				'notes'        => $this->input->post('notes'),
-				'prepared_by' 			=> $this->input->post('employee_prepared'),
-				'approved_by' 			=> $this->input->post('employee_approved'),
-
+				'notes'        			 => $this->input->post('notes'),
+				'prepared_by' 			 => $this->input->post('employee_prepared'),
+				'quotation_branch_id'    => $this->input->post('branch_id'),
+				'quotation_customer'  	 => $this->input->post('customer_id'),
+				'project_name'           => $this->input->post('project_name'),
+				// 'approved_by' 		 => $this->input->post('employee_approved'),
 			];
 
 			// --- Calculate Totals Server-Side ---
-			$subtotal = 0;
-			$main_headings = $this->input->post('main_heading');
-			$sub_headings  = $this->input->post('sub_heading');
-			$products      = $this->input->post('products');
+			$subtotal 		= 0;
+			$main_headings 	= $this->input->post('main_heading');
+			$sub_headings  	= $this->input->post('sub_heading');
+			$products      	= $this->input->post('products');
 
 			if (!empty($main_headings) && !empty($products)) {
 				foreach ($main_headings as $i => $main) {
@@ -1621,7 +1706,12 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 						foreach ($subProducts as $k => $prod) {
 							$qty   = floatval($prod['quantity'] ?? 0);
 							$price = floatval($prod['unit_price'] ?? 0);
-							$discount = floatval($prod['discount_amount'] ?? 0);
+							$discount = 0;
+							// if (isset($prod['discount_amount'])) {
+							// 	$discount = floatval($prod['discount_amount']);
+							// } elseif (isset($prod['qtn_discount_amount'])) {
+							// 	$discount = floatval($prod['qtn_discount_amount']);
+							// }
 							$amount = $qty * $price;
 							if ($discount > $amount) $discount = $amount;
 							$taxable = $amount - $discount;
@@ -1631,72 +1721,79 @@ $project_location = $enquiry->project_location ?? ''; // assuming you have a pro
 				}
 			}
 
-			$addDiscountAmount = ($subtotal * $masterData['discount_percentage']) / 100;
-			$totalBeforeVat    = $subtotal - $addDiscountAmount;
-			$vatAmount         = $masterData['vat_required'] ? ($totalBeforeVat * $masterData['vat_percentage'] / 100) : 0;
-			$grandTotal        = $totalBeforeVat + $vatAmount;
+			// $addDiscountAmount = ($subtotal * $masterData['discount_percentage']) / 100;
+			$qtn_add_discount_amount 	= $this->input->post('qtn_add_discount_amount');			
+			$addDiscountAmount 			= is_numeric($qtn_add_discount_amount) ? $qtn_add_discount_amount : 0;			
+			$baseTotal 					= $subtotal + $marginAmount + $freightAmount + $bankCharge + $travelExpense + $inspectionCost + $otherCharge;
+			$totalBeforeVat    			= $baseTotal - $addDiscountAmount;
+			$vatAmount         			= $masterData['vat_required'] ? ($totalBeforeVat * $masterData['vat_percentage'] / 100) : 0;
+			$grandTotal        			= $totalBeforeVat + $vatAmount;
 
 			// Assign calculated totals
-			$masterData['sub_total']         = $subtotal;
-			$masterData['total_before_discount'] = $subtotal;
-			$masterData['discount_amount']   = $addDiscountAmount;
-			$masterData['total_before_vat']  = $totalBeforeVat;
-			$masterData['vat_amount']        = $vatAmount;
-			$masterData['grand_total']       = $grandTotal;
+			$masterData['sub_total']         		= $subtotal;
+			$masterData['total_before_discount'] 	= $baseTotal;
+			$masterData['discount_amount']  		= $addDiscountAmount;
+			$masterData['total_before_vat']  		= $totalBeforeVat;
+			$masterData['vat_amount']        		= $vatAmount;
+			$masterData['grand_total']       		= $grandTotal;
 
 			// Reset approvals always on update
-$masterData['aproval'] = 'Pending';
+			$masterData['aproval'] = 'Pending';
 
-if ($grandTotal >= 10000) {
-    $masterData['internal_approval'] = 'Pending';
-} else {
-    $masterData['internal_approval'] = null; // or 'Not Required'
-}
+			if ($grandTotal >= 10000) {
+				$masterData['internal_approval'] = 'Pending';
+			} else {
+				$masterData['internal_approval'] = null; // or 'Not Required'
+			}
 
 			// --- Handle New Revision ---
 			if ($is_new_revision) {
 
-    $max_revision = $this->Sales_model->get_max_revision($enquiry_id);
-    $new_revision = $max_revision + 1;
+				// GET OLD DATA
+				$oldArr = $this->Sales_model->get_quotation_master_by_id($qtn_id);
+				$old = $oldArr[0] ?? null;
 
-    // Mark old quotation inactive
-    $this->Sales_model->update_quotation($qtn_id, [
-        'active' => 0,
-        'updated_on' => date('Y-m-d H:i:s'),
-        'updated_by' => $this->session->userdata('user_id')
-    ]);
+				if (!$old) {
+					throw new Exception("Old quotation not found");
+				}
 
-    // 🔥 GET OLD DATA (FIXED)
-    $oldArr = $this->Sales_model->get_quotation_master_by_id($qtn_id);
-    $old = $oldArr[0] ?? null;
+				// ROOT ID
+				$root_id = $old['parent_id'] ?? $qtn_id;
 
-    if (!$old) {
-        throw new Exception("Old quotation not found");
-    }
+				// CORRECT REVISION COUNT (FIXED)
+				$max_revision = $this->Sales_model->get_max_revision($root_id);
+				$new_revision = $max_revision + 1;
 
-    // 🚨 FORCE REQUIRED FIELDS (PREVENT NULL INSERT)
-    $masterData['quotation_branch_id'] = $old['quotation_branch_id'] ?? 0;
-    $masterData['quotation_customer']  = $old['quotation_customer'] ?? 0;
-    $masterData['project_name']        = $old['project_name'] ?? '';
-    $masterData['quotation_type']      = $old['quotation_type'] ?? '';
-    $masterData['project_location']    = $old['project_location'] ?? '';
+				// Mark old inactive
+				$this->Sales_model->update_quotation($qtn_id, [
+					'active' => 0,
+					'updated_on' => date('Y-m-d H:i:s'),
+					'updated_by' => $this->session->userdata('user_id')
+				]);
 
-    $masterData['enquiry_id']          = $old['enquiry_id'] ?? 0;
-    $masterData['estimation_id']       = $old['estimation_id'] ?? 0;
+				// Preserve only IDs that should remain the same
+				$masterData['quotation_type'] = $old['quotation_type'];
+				$masterData['enquiry_id']     = $old['enquiry_id'];
+				$masterData['estimation_id']  = $old['estimation_id'];
 
-    // revision info
-    $masterData['active']              = 1;
-    $masterData['created_on']          = date('Y-m-d H:i:s');
-    $masterData['created_by']          = $this->session->userdata('user_id');
-    $masterData['quotation_revision']  = $new_revision;
+				$masterData['parent_id'] = $root_id;
+				$masterData['quotation_revision'] = $new_revision;
 
-    $new_qtn_id = $this->Sales_model->insert_quotation($masterData);
+				// Generate revision quotation number
+				$base_code = preg_replace('/-REV\d+$/', '', $old['quotation_code']);
+				$masterData['quotation_code'] = $base_code . '-REV' . $new_revision;
 
-    $this->_save_qtn_details($new_qtn_id);
+				$masterData['active'] = 1;
+				$masterData['created_on'] = date('Y-m-d H:i:s');
+				$masterData['created_by'] = $this->session->userdata('user_id');
 
-    $this->session->set_flashdata('success', 'New quotation revision created successfully.');
-    $redirect_qtn_id = $new_qtn_id;
-}
+				$new_qtn_id = $this->Sales_model->insert_quotation($masterData);
+
+				$this->_save_qtn_details($new_qtn_id);
+
+				$this->session->set_flashdata('success', 'New quotation revision created successfully.');
+				$redirect_qtn_id = $new_qtn_id;
+			}
 			// --- Update Existing Quotation ---
 			else {
 				$masterData['active']     = 1;
@@ -1735,18 +1832,29 @@ if ($grandTotal >= 10000) {
 			redirect('Sales/edit_quotation/' . $redirect_qtn_id);
 		}
 	}
-	public function approve_quotation($quotation_id)
-	{
-		//echo $quotation_id;exit();
-		$data['title']			=  "Approve Quotation";
-		$data['quotation'] = $this->Sales_model->get_quotation_master_by_id($quotation_id);
-		if (!$data['quotation']) {
-			show_error('Quotation not found');
-		}
+		public function approve_quotation($quotation_id)
+{
+    $data['title'] = "Approve Quotation";
 
-		$data['main_content']   = 'sales/quotation/approve_quotation.php';
-		$this->load->view('includes/template', $data);
-	}
+    $data['quotation'] = $this->Sales_model->get_quotation_master_by_id($quotation_id);
+
+    if (!$data['quotation']) {
+        show_error('Quotation not found');
+    }
+
+    // Get customer budget
+    $customer_id = $data['quotation'][0]['quotation_customer'];
+
+    $data['customer_budget'] = $this->db
+        ->where('customer_id', $customer_id)
+        ->where('status', 1)
+        ->get('customer_budget_master')
+        ->row();
+
+
+    $data['main_content'] = 'sales/quotation/approve_quotation.php';
+    $this->load->view('includes/template', $data);
+}
 	public function approve_quotation_without_LPO()
 	{
 		//echo "here";exit();
@@ -1770,10 +1878,49 @@ if ($grandTotal >= 10000) {
 		/* ================= START TRANSACTION ================= */
 		$this->db->trans_start();
 
-		/* RESET OTHER QUOTATIONS */
-		$this->Sales_model->reset_quotation_approval_by_enquiry($enquiry_id);
-		/* APPROVE CURRENT QUOTATION */
+		/* RESET OTHER QUOTATIONS - Commented on 06/07/26 as per client's request : We noticed in the quotation list on the portal that when a quotation is approved, it shows under Approved status. However, once we approve a new quotation, the previously approved quotation changes back to Not Approved, even if it already has a Sales Order and Invoice linked to it.It should remain as Approved for proper tracking since it has already been confirmed and processed.*/
+		//$this->Sales_model->reset_quotation_approval_by_enquiry($enquiry_id);
+		// 		/* APPROVE CURRENT QUOTATION */
 		$this->Sales_model->approve_quotation($quotation_id, $this->session->userdata('user_id'), 'without LPO');
+
+		/* ================= DEDUCT CUSTOMER BUDGET ================= */
+
+if($quotation[0]['budget_deducted'] == 0)
+{
+    $customer_id = $quotation[0]['quotation_customer'];
+    $quotation_amount = $quotation[0]['grand_total'];
+
+    $budget = $this->db
+        ->where('customer_id', $customer_id)
+        ->where('status', 1)
+        ->get('customer_budget_master')
+        ->row();
+
+
+    if($budget)
+    {
+        $new_used_amount = $budget->used_amount + $quotation_amount;
+
+        $new_balance_amount = $budget->total_budget - $new_used_amount;
+
+
+        $this->db
+            ->where('budget_id', $budget->budget_id)
+            ->update('customer_budget_master', [
+                'used_amount'    => $new_used_amount,
+                'balance_amount' => $new_balance_amount
+            ]);
+
+
+        // Mark quotation budget deducted
+        $this->db
+            ->where('qtn_id', $quotation_id)
+            ->update('quotation_master', [
+                'budget_deducted' => 1
+            ]);
+    }
+}
+
 
 		$this->db->trans_complete();
 
@@ -1786,8 +1933,6 @@ if ($grandTotal >= 10000) {
 		$this->session->set_flashdata('success', 'Quotation approved successfully');
 		redirect('Sales/edit_quotation/' . $quotation_id);
 	}
-
-
 	//////////////////////////////////////////////////
 	public function save_quotation_approval()
 	{
@@ -1825,11 +1970,50 @@ if ($grandTotal >= 10000) {
 		/* ===== START TRANSACTION ===== */
 		$this->db->trans_start();
 
-		/* RESET OTHER QUOTATIONS UNDER SAME ENQUIRY */
-		$this->Sales_model->reset_quotation_approval_by_enquiry($enquiry_id);
+		/* RESET OTHER QUOTATIONS UNDER SAME ENQUIRY - Commented on 06/07/26 as per client's request : We noticed in the quotation list on the portal that when a quotation is approved, it shows under Approved status. However, once we approve a new quotation, the previously approved quotation changes back to Not Approved, even if it already has a Sales Order and Invoice linked to it.It should remain as Approved for proper tracking since it has already been confirmed and processed. */
+		//$this->Sales_model->reset_quotation_approval_by_enquiry($enquiry_id, $quotation_id);
 
 		/* APPROVE CURRENT QUOTATION WITH LPO */
 		$this->Sales_model->approve_quotation_with_lpo($quotation_id, $updateData);
+
+		/* ================= DEDUCT CUSTOMER BUDGET ================= */
+
+if($quotation[0]['budget_deducted'] == 0)
+{
+    $customer_id = $quotation[0]['quotation_customer'];
+    $quotation_amount = $quotation[0]['grand_total'];
+
+    $budget = $this->db
+        ->where('customer_id', $customer_id)
+        ->where('status', 1)
+        ->get('customer_budget_master')
+        ->row();
+
+
+    if($budget)
+    {
+        $new_used_amount = $budget->used_amount + $quotation_amount;
+
+        $new_balance_amount = $budget->total_budget - $new_used_amount;
+
+
+        $this->db
+            ->where('budget_id', $budget->budget_id)
+            ->update('customer_budget_master', [
+                'used_amount'    => $new_used_amount,
+                'balance_amount' => $new_balance_amount
+            ]);
+
+
+        // Mark budget deducted
+        $this->db
+            ->where('qtn_id', $quotation_id)
+            ->update('quotation_master', [
+                'budget_deducted' => 1
+            ]);
+    }
+}
+
 
 		$this->db->trans_complete();
 
@@ -1842,6 +2026,7 @@ if ($grandTotal >= 10000) {
 		$this->session->set_flashdata('success', 'Quotation approved successfully');
 		redirect('Sales/edit_quotation/' . $quotation_id);
 	}
+
 	private function _save_qtn_details_old($qtn_id)
 	{
 		echo "here";
@@ -1906,6 +2091,8 @@ if ($grandTotal >= 10000) {
 					'quotation_id'   		=> $row['qtn_id'],
 					'quotation_code'   		=> $row['quotation_code'],
 					'quotation_date'      	=> $row['quotation_date'],
+					  'quotation_customer'    => $row['quotation_customer'],
+                      'quotation_branch_id'   => $row['quotation_branch_id'],
 					'quotation_type'      	=> $row['quotation_type'],
 
 					'enquiry_id' 			=> $row['enquiry_id'],
@@ -1920,6 +2107,13 @@ if ($grandTotal >= 10000) {
 
 
 					'sub_total'     		=> $row['sub_total'],
+					'margin_percent'     	=> $row['margin_percent'],
+					'margin_amount'     	=> $row['margin_amount'],
+					'freight_percent'     	=> $row['freight_percent'],
+					'freight_amount'     	=> $row['freight_amount'],
+					'bank_charge'     		=> $row['bank_charge'],
+					'travel_expense'     	=> $row['travel_expense'],
+					'inspection_cost'     	=> $row['inspection_cost'],
 					'other_charge'     		=> $row['other_charge'],
 					'discount_percentage'   => $row['master_discount_percentage'],
 					'discount_amount'       => $row['master_discount_amount'],
@@ -2068,7 +2262,7 @@ public function add_sales_order($quotation_id = null)
         $data['main_content'] = 'errors/access_control.php';
     } else {
         $data['title'] = 'Add Sales Order';
-        $data['approved_quotations'] = $this->Sales_model->get_all_aproved_quotations();
+        $data['approved_quotations'] = $this->Sales_model->get_all_aproved_quotations_for_so();
         $data['so_code'] = $this->Sales_model->generate_so_code();
 
         if ($quotation_id) {
@@ -2110,6 +2304,7 @@ $quotation['terms_condition'] = strip_tags($quotation['terms_condition'] ?? '');
 		// Fetch products with available quantities
 		$enquiry_id = $quotation['enquiry_id'] ?? null;
 		$products_with_avail = $this->Sales_order_model->get_available_quantities($enquiry_id, $qtn_id);
+		
 
 		// Load partial view for product table
 		$table_html = $this->load->view(
@@ -2392,6 +2587,7 @@ $quotation['terms_condition'] = strip_tags($quotation['terms_condition'] ?? '');
     $data['so'] = $this->Sales_order_model->get_sales_order_master_details($so_id);
     $data['so_products'] = $this->Sales_order_model->get_so_products($so_id);
     $data['project_created'] = $this->Project_model->is_project_created_for_so($so_id);
+$data['store_records'] = $this->Setup_model->get_warehouse_list();
 
     if (empty($data['so'])) {
         show_404();
@@ -2507,6 +2703,10 @@ $quotation['terms_condition'] = strip_tags($quotation['terms_condition'] ?? '');
 				'so_id' => $so_id,
 				'delivery_mode' => $this->input->post('delivery_mode'),
 				'deliverd_by' => $this->input->post('deliverd_by'),
+				 'despatch_doc_no'  => $this->input->post('despatch_doc_no'),
+            'vessel_flight_no' => $this->input->post('vessel_flight_no'),
+            'port_of_loading'  => $this->input->post('port_of_loading'),
+            'port_of_discharge'=> $this->input->post('port_of_discharge'),
 				'item_issued_by' => $this->session->userdata('user_id'),
 				'delivery_date' => $this->input->post('dc_date'),
 				 'shipping_address' => $this->input->post('del_shipping_address'),
@@ -2575,7 +2775,9 @@ $quotation['terms_condition'] = strip_tags($quotation['terms_condition'] ?? '');
 			$data['main_content']   = 'errors/access_control.php';
 		} else {
 			$data['title']          	 = 'Create Invoice';
-			$data['delivery_challan_list'] = $this->Sales_order_model->get_delivery_challan_list_data();
+			// $data['delivery_challan_list'] = $this->Sales_order_model->get_delivery_challan_list_data();
+						$data['delivery_challan_list'] = $this->Sales_order_model->get_delivery_challan_list();
+
 			$data['sundry_accounts1']   	= $this->Accounts_model->get_gen_ledger_detors_records();
 			$data['sundry_accounts2']   	= $this->Accounts_model->get_general_ledger_by_group('Sales Accounts');
 			$data['sundry_accounts3']   	= $this->Accounts_model->get_all_general_ledger_accounts();
@@ -2587,11 +2789,151 @@ $quotation['terms_condition'] = strip_tags($quotation['terms_condition'] ?? '');
 			}
 			$this->load->model('Hr_model');
 			$data['employees'] = $this->Hr_model->get_employee_list();
+			$this->load->model('Setup_model');
+
+			$data['warehouse_list']  = $this->Setup_model->get_warehouse_list();
+
 			$data['main_content']   	 = 'sales/invoices/add_invoice.php';
 		}
 
 		$this->load->view('includes/template', $data);
 	}
+
+// public function get_delivery_challan_invoice()
+// {
+//     ini_set('display_errors', 1);
+//     error_reporting(E_ALL);
+
+//     $del_id = $this->input->post('del_id');
+
+//     if (empty($del_id)) {
+//         echo json_encode(['error' => 'Delivery ID missing']);
+//         return;
+//     }
+
+//     // =======================
+//     // Delivery Master
+//     // =======================
+//     $del_master = $this->Sales_order_model->get_delivery_master($del_id);
+
+//     if (empty($del_master)) {
+//         echo json_encode(['error' => 'Invalid Delivery Challan']);
+//         return;
+//     }
+
+//     // =======================
+//     // Sales Order
+//     // =======================
+//     $so_id = $del_master['so_id'] ?? 0;
+
+//     $so_master  = $this->Sales_order_model->get_sales_order_master($so_id) ?? [];
+//     $so_address = $this->Sales_order_model->get_so_address($so_id) ?? [];
+
+//     // =======================
+//     // Quotation (SAFE)
+//     // =======================
+//     $qtn_id = $del_master['quotation_id'] ?? 0;
+
+//     $quotation_data = [];
+//     $qtn_products   = [];
+
+//     if (!empty($qtn_id)) {
+//         $quotation_data = $this->Sales_model->get_quotation($qtn_id) ?? [];
+//         $qtn_products   = $this->Sales_model->get_quotation_products_by_id($qtn_id) ?? [];
+//     }
+
+//     // =======================
+//     // CUSTOMER FIX (IMPORTANT FIX HERE)
+//     // =======================
+//     $enquiry_id = $del_master['enquiry_id'] ?? 0;
+
+//     if (!empty($enquiry_id)) {
+//         $enquiry_data = $this->Sales_model->get_enquiry_by_id($enquiry_id) ?? [];
+//     } else {
+//         // direct quotation fallback (SAFE KEYS ONLY)
+//         $enquiry_data = [
+//             'customer_name'  => $quotation_data['customer_name'] ?? '',
+//             'customer_TR_no' => $quotation_data['customer_TR_no'] ?? '',
+//             'branch_id'      => $quotation_data['branch_id'] ?? 0,
+//             'branch_name'    => $quotation_data['branch_name'] ?? '',
+//             'customer_email' => $quotation_data['customer_email'] ?? '',
+//             'contact_number' => $quotation_data['contact_number'] ?? ''
+//         ];
+//     }
+
+//   // =======================
+// // BANK DETAILS (FINAL FIX)
+// // =======================
+
+// $branch_id = $quotation_data['quotation_branch_id']
+//           ?? ($enquiry_data['branch_id'] ?? 0);
+
+// $branch_data = [
+//     'branch_bank' => $this->Company_model->get_branch_bank_by_id($branch_id) ?? []
+// ];
+
+// $html_branch = $this->load->view(
+//     'sales/include/branch_bank_table_invoice.php',
+//     $branch_data,
+//     true
+// );
+
+//     // =======================
+//     // INVOICE CODE
+//     // =======================
+//     $invoice_code = $this->Sales_model->generate_invoice_code();
+
+//     // =======================
+//     // PRODUCTS
+//     // =======================
+//     $so_result = $this->Sales_order_model->get_edit_so_quantities(
+//         $so_id,
+//         $qtn_id
+//     );
+
+//     $products = $so_result['products'] ?? [];
+
+
+
+//     // =======================
+//     // HTML
+//     // =======================
+//     $data = [
+//         'so_master'      => $so_master,
+//         'so_address'     => $so_address,
+//         'quotation_data' => $quotation_data,
+//         'qtn_products'   => $qtn_products,
+//          'so_products'    => $products,
+
+//     // 🔥 FIX for old view dependency
+//     'so_p'           => $products,
+//         'can_create_dc'  => $so_result['can_create_dc'] ?? false,
+//         'del_master'     => $del_master,
+//         'enquiry_data'   => $enquiry_data
+//     ];
+
+//     $html = $this->load->view(
+//         'sales/include/delivery_products_table_invoice.php',
+//         $data,
+//         true
+//     );
+
+//     // =======================
+//     // RESPONSE
+//     // =======================
+//     echo json_encode([
+//         'products_html'  => $html,
+//         'bank_table'     => $html_branch,
+//         'del_master'     => $del_master,
+//         'qtn_customer'   => $this->get_cust_accountId_from_quote($qtn_id),
+//         'so_master'      => $so_master,
+//         'so_address'     => $so_address,
+//         'invoice_code'   => $invoice_code,
+//         'enquiry_master' => $enquiry_data,
+//         'qtn_master'     => $quotation_data,
+//         'qtn_products'   => $qtn_products
+//     ]);
+// }
 
 public function get_delivery_challan_invoice()
 {
@@ -2646,6 +2988,7 @@ public function get_delivery_challan_invoice()
     } else {
         // direct quotation fallback (SAFE KEYS ONLY)
         $enquiry_data = [
+            'customer_id'    => $quotation_data['customer_id'] ?? 0,
             'customer_name'  => $quotation_data['customer_name'] ?? '',
             'customer_TR_no' => $quotation_data['customer_TR_no'] ?? '',
             'branch_id'      => $quotation_data['branch_id'] ?? 0,
@@ -2697,10 +3040,10 @@ $html_branch = $this->load->view(
         'so_address'     => $so_address,
         'quotation_data' => $quotation_data,
         'qtn_products'   => $qtn_products,
-         'so_products'    => $products,
+        'so_products'    => $products,
 
     // 🔥 FIX for old view dependency
-    'so_p'           => $products,
+    	'so_p'           => $products,
         'can_create_dc'  => $so_result['can_create_dc'] ?? false,
         'del_master'     => $del_master,
         'enquiry_data'   => $enquiry_data
@@ -2728,6 +3071,7 @@ $html_branch = $this->load->view(
         'qtn_products'   => $qtn_products
     ]);
 }
+
 
 	function get_cust_accountId_from_quote($qtn_id)
 {
@@ -2758,11 +3102,15 @@ $html_branch = $this->load->view(
 
     return $accountId;
 }
-	public function create_invoice()
+
+public function create_invoice()
 	{
 		$this->db->trans_begin();
 
 		try {
+
+	
+
 			// --- 1. Collect master data ---
 			$data_master = [
 				'invoice_code'              => $this->input->post('invoice_code'),
@@ -2772,10 +3120,11 @@ $html_branch = $this->load->view(
 				'quotation_id'              => $this->input->post('quotation_id_inv'),
 				'enquiry_id'                => $this->input->post('enquiry_id_inv'),
 				'branch_id'                 => $this->input->post('branch_id_inv'),
-				'supplier_ref'        => $this->input->post('supplier_ref'),
-	         'other_reference'     => $this->input->post('other_reference'),
-	         'buyers_order_no'     => $this->input->post('buyers_order_no'),
-	          'buyers_order_date'   => $this->input->post('buyers_order_date'),
+				'invoice_customer'    		=> $this->input->post('customer_id'),
+				'supplier_ref'        		=> $this->input->post('supplier_ref'),
+	         'other_reference'     			=> $this->input->post('other_reference'),
+	         'buyers_order_no'     			=> $this->input->post('buyers_order_no'),
+	          'buyers_order_date'   		=> $this->input->post('buyers_order_date'),
 				'sub_total'                 => $this->input->post('inv_sub_total'),
 				'discount_percentage'       => $this->input->post('inv_discount_per'),
 				'discount_amount'           => $this->input->post('inv_discount_amt'),
@@ -2786,18 +3135,27 @@ $html_branch = $this->load->view(
 				'advance_amount_percentage' => $this->input->post('inv_advance_per'),
 				'advance_amount'            => $this->input->post('inv_advance_amt'),
 				'retention_amount'            => $this->input->post('inv_retention_amt'),
+				'advance_desc'   			=> $this->input->post('inv_advance_desc'),
+			'retention_desc' 			=> $this->input->post('inv_retention_desc'),		
+'total_beforevat' => $this->input->post('inv_total_before_vat'),
 				'balance_amount'            => $this->input->post('inv_balance_amt'),
 				'validity'                  => $this->input->post('inv_validity'),
 				'delivery_term'             => $this->input->post('inv_delivery_terms'),
 				'payment_term'              => $this->input->post('inv_payment_terms'),
 				'terms_and_condition'       => $this->input->post('inv_general_terms'),
 				'remark'                    => $this->input->post('inv_remarks'),
+				'declaration'               => $this->input->post('declaration'),
 				'bank_id'                   => $this->input->post('selected_bank'),
 				'prepared_by'               => $this->input->post('employee_prepared'),
 				'received_by'               => $this->input->post('employee_received'),
 				'created_by'                => $this->session->userdata('user_id'),
 				'created_at'                => date('Y-m-d H:i:s'),
+
+
+				'warehouse_id'                   => $this->input->post('warehouse_id'),
+
 			];
+			// echo "<pre>";print_r($data_master);echo "</pre>";exit();
 			// --- 2. Insert master ---
 			$invoice_id = $this->Sales_order_model->insert_invoice_master($data_master);
 
@@ -2830,10 +3188,12 @@ $html_branch = $this->load->view(
 						'unit_id'             => $unit_ids[$i],
 						'unit_price'          => $unit_prices[$i],
 						'total_amount'        => $total_amounts[$i],
-						'discount_amount'     => $discount_amounts[$i],
+						// 'discount_amount'     => $discount_amounts[$i],
 						'taxable_amount'      => $taxable_amounts[$i],
 						'created_on'          => $current_date,
 					];
+
+				
 
 					// Stock OUT entry
 					$stock_entries[] = [
@@ -2853,19 +3213,55 @@ $html_branch = $this->load->view(
 						'created_date'  => $current_date,
 						'status'        => 1,
 						'invoice_id'    => $invoice_id,
+						'branch_id' => $this->input->post('branch_id_inv'),
+						 'warehouse_id'  => $this->input->post('warehouse_id'), 
+
 						//'stock_details' => 'Issued through Invoice #' . $invoice_id,
 					];
+				
 				}
 
 				if (!empty($products)) {
 					$this->Sales_order_model->insert_invoice_products($products);
 				}
 
-				// 🔹 Insert stock OUT entries
-				if (!empty($stock_entries)) {
-					$this->Sales_model->insert_stock_details($stock_entries);
-				}
+				// Stock only for Posted
+if (!empty($stock_entries)) {
+    $this->Sales_model->insert_stock_details($stock_entries);
+}
 			}
+						
+
+
+			$AccountCode = $this->input->post('invoice_code');
+
+				$vdate = $this->input->post('invoice_date');
+				$vtime = date('h:i:s');
+
+				/// debit entry 
+				for ($i = 0; $i < count($_POST['inv_debtor']); $i++) {
+					$debtor = $_POST['inv_debtor'][$i];
+					$dr_amount = $_POST['inv_dr_amount'][$i];
+					if ($dr_amount > 0) {
+						$data = array(
+							'voucher_code' => $AccountCode,
+							'voucher_date' => date('Y-m-d h:i:s', strtotime("$vdate $vtime")),
+							'voucher_type' => 'S',  /// Sales invoice  entry
+							'customer_id' => $this->input->post('customer_id'),
+							'account_id' => $debtor,
+							'amount' => $dr_amount,
+							'drcr_type' => 'Dr',
+							//'narration' => $this->input->post('narration'),
+							'trans_id' => $invoice_id,
+							'trans_type' => 'S',
+							'recordCreatedBy' => $this->session->userdata('user_id'),
+							'branch_id' => $this->input->post('branch_id_inv'),
+							// 'quotation_id' => $quote_id_report , 
+						);
+						$this->db->insert('voucher_transaction', $data);
+						$vid = $this->db->insert_id();
+					}
+				}
 
 			// --- 4. Accounts entry ---
 			for ($i = 0; $i < count($_POST['inv_creditor']); $i++) {
@@ -2882,18 +3278,23 @@ $html_branch = $this->load->view(
 						'drcr_type' 		=> 'Cr',
 						'trans_id' 			=> $invoice_id,
 						'trans_type' 		=> 'S',
+						'branch_id' => $this->input->post('branch_id_inv'),
 						'recordCreatedBy'   => $this->session->userdata('user_id')
 					);
 					$this->db->insert('voucher_transaction', $data);
 				}
 			}
+			
 
 			// --- 5. Update delivery challan invoice_status ---
+			
+
 			$delivery_id = $this->input->post('delivery_challan_id_inv');
 			if ($delivery_id) {
 				$this->db->where('del_id', $delivery_id);
 				$this->db->update('delivery_master', ['invoice_status' => 1]);
 			}
+			
 
 			// --- 6. Commit or Rollback ---
 			if ($this->db->trans_status() === FALSE) {
@@ -2910,6 +3311,159 @@ $html_branch = $this->load->view(
 
 		redirect('Sales/list_invoices/');
 	}
+	
+	// public function create_invoice()
+	// {
+	// 	$this->db->trans_begin();
+
+	// 	try {
+	// 		// --- 1. Collect master data ---
+	// 		$data_master = [
+	// 			'invoice_code'              => $this->input->post('invoice_code'),
+	// 			'invoice_date'              => date('Y-m-d', strtotime($this->input->post('invoice_date'))),
+	// 			'delivery_id'               => $this->input->post('delivery_challan_id'),
+	// 			'so_id'                     => $this->input->post('so_id_inv'),
+	// 			'quotation_id'              => $this->input->post('quotation_id_inv'),
+	// 			'enquiry_id'                => $this->input->post('enquiry_id_inv'),
+	// 			'branch_id'                 => $this->input->post('branch_id_inv'),
+	// 			'supplier_ref'        => $this->input->post('supplier_ref'),
+	//          'other_reference'     => $this->input->post('other_reference'),
+	//          'buyers_order_no'     => $this->input->post('buyers_order_no'),
+	//           'buyers_order_date'   => $this->input->post('buyers_order_date'),
+	// 			'sub_total'                 => $this->input->post('inv_sub_total'),
+	// 			'discount_percentage'       => $this->input->post('inv_discount_per'),
+	// 			'discount_amount'           => $this->input->post('inv_discount_amt'),
+	// 			'vat_percentage'            => $this->input->post('inv_vat_per'),
+	// 			'vat_amount'                => $this->input->post('inv_vat_amount'),
+	// 			'grand_total'               => $this->input->post('inv_grand_total'),
+	// 			'payment_mode'              => $this->input->post('inv_payment_mode'),
+	// 			'advance_amount_percentage' => $this->input->post('inv_advance_per'),
+	// 			'advance_amount'            => $this->input->post('inv_advance_amt'),
+	// 			'retention_amount'            => $this->input->post('inv_retention_amt'),
+	// 			'balance_amount'            => $this->input->post('inv_balance_amt'),
+	// 			'validity'                  => $this->input->post('inv_validity'),
+	// 			'delivery_term'             => $this->input->post('inv_delivery_terms'),
+	// 			'payment_term'              => $this->input->post('inv_payment_terms'),
+	// 			'terms_and_condition'       => $this->input->post('inv_general_terms'),
+	// 			'remark'                    => $this->input->post('inv_remarks'),
+	// 			'bank_id'                   => $this->input->post('selected_bank'),
+	// 			'prepared_by'               => $this->input->post('employee_prepared'),
+	// 			'received_by'               => $this->input->post('employee_received'),
+	// 			'created_by'                => $this->session->userdata('user_id'),
+	// 			'created_at'                => date('Y-m-d H:i:s'),
+	// 		];
+	// 		// --- 2. Insert master ---
+	// 		$invoice_id = $this->Sales_order_model->insert_invoice_master($data_master);
+
+	// 		// --- 3. Collect products ---
+	// 		$products = [];
+	// 		$stock_entries = [];
+	// 		$current_date = date('Y-m-d H:i:s');
+	// 		$current_year = date('Y');
+	// 		$created_by = $this->session->userdata('user_id');
+
+	// 		$product_ids      = $this->input->post('product_id');
+	// 		$product_descs    = $this->input->post('product_desc');
+	// 		$ordered_qtys     = $this->input->post('product_orderd_qty');
+	// 		$delivered_qtys   = $this->input->post('product_deliverd_qty');
+	// 		$unit_ids         = $this->input->post('product_unit_id');
+	// 		$unit_prices      = $this->input->post('unit_price');
+	// 		$total_amounts    = $this->input->post('total_amount');
+	// 		$discount_amounts = $this->input->post('discount_amount');
+	// 		$taxable_amounts  = $this->input->post('taxable_amount');
+
+	// 		if (!empty($product_ids)) {
+	// 			foreach ($product_ids as $i => $pid) {
+	// 				// Invoice product entry
+	// 				$products[] = [
+	// 					'invoice_id'          => $invoice_id,
+	// 					'product_id'          => $pid,
+	// 					'product_description' => $product_descs[$i],
+	// 					'order_quantity'      => $ordered_qtys[$i],
+	// 					'deliver_quantity'    => $delivered_qtys[$i],
+	// 					'unit_id'             => $unit_ids[$i],
+	// 					'unit_price'          => $unit_prices[$i],
+	// 					'total_amount'        => $total_amounts[$i],
+	// 					'discount_amount'     => $discount_amounts[$i],
+	// 					'taxable_amount'      => $taxable_amounts[$i],
+	// 					'created_on'          => $current_date,
+	// 				];
+
+	// 				// Stock OUT entry
+	// 				$stock_entries[] = [
+	// 					'stock_type'    => 'OUT',
+	// 					'trans_id'      => $invoice_id,
+	// 					'stock_date'    => $current_date,
+	// 					'year'          => $current_year,
+	// 					'product_id'    => $pid,
+	// 					'item_desc'     => $product_descs[$i],
+	// 					'unit_id'       => $unit_ids[$i],
+	// 					'quantity'      => $delivered_qtys[$i],
+	// 					'packing'       => '', // optional, if you have packing field
+	// 					'price'         => $unit_prices[$i],
+	// 					'stock_value'   => $delivered_qtys[$i] * $unit_prices[$i],
+	// 					'remark'        => 'Invoice',
+	// 					'created_by'    => $created_by,
+	// 					'created_date'  => $current_date,
+	// 					'status'        => 1,
+	// 					'invoice_id'    => $invoice_id,
+	// 					//'stock_details' => 'Issued through Invoice #' . $invoice_id,
+	// 				];
+	// 			}
+
+	// 			if (!empty($products)) {
+	// 				$this->Sales_order_model->insert_invoice_products($products);
+	// 			}
+
+	// 			// 🔹 Insert stock OUT entries
+	// 			if (!empty($stock_entries)) {
+	// 				$this->Sales_model->insert_stock_details($stock_entries);
+	// 			}
+	// 		}
+
+	// 		// --- 4. Accounts entry ---
+	// 		for ($i = 0; $i < count($_POST['inv_creditor']); $i++) {
+	// 			$creditor = $_POST['inv_creditor'][$i];
+	// 			$cr_amount = $_POST['inv_cr_amount'][$i];
+	// 			if ($cr_amount > 0) {
+	// 				$data = array(
+	// 					'voucher_code' 		=> $this->input->post('invoice_code'),
+	// 					'voucher_date' 		=> date('Y-m-d H:i:s'),
+	// 					'voucher_type' 		=> 'S',
+	// 					'customer_id' 		=> $this->input->post('customer_id'),
+	// 					'account_id' 		=> $creditor,
+	// 					'amount' 			=> $cr_amount,
+	// 					'drcr_type' 		=> 'Cr',
+	// 					'trans_id' 			=> $invoice_id,
+	// 					'trans_type' 		=> 'S',
+	// 					'recordCreatedBy'   => $this->session->userdata('user_id')
+	// 				);
+	// 				$this->db->insert('voucher_transaction', $data);
+	// 			}
+	// 		}
+
+	// 		// --- 5. Update delivery challan invoice_status ---
+	// 		$delivery_id = $this->input->post('delivery_challan_id_inv');
+	// 		if ($delivery_id) {
+	// 			$this->db->where('del_id', $delivery_id);
+	// 			$this->db->update('delivery_master', ['invoice_status' => 1]);
+	// 		}
+
+	// 		// --- 6. Commit or Rollback ---
+	// 		if ($this->db->trans_status() === FALSE) {
+	// 			$this->db->trans_rollback();
+	// 			$this->session->set_flashdata('error', 'Invoice could not be saved!');
+	// 		} else {
+	// 			$this->db->trans_commit();
+	// 			$this->session->set_flashdata('success', 'Invoice created successfully!');
+	// 		}
+	// 	} catch (Exception $e) {
+	// 		$this->db->trans_rollback();
+	// 		$this->session->set_flashdata('error', 'Error: ' . $e->getMessage());
+	// 	}
+
+	// 	redirect('Sales/list_invoices/');
+	// }
 	public function list_direct_invoice()
 	{
 		$data['invoice_code']   = 'DIR-' . str_pad(1, 4, '0', STR_PAD_LEFT);
@@ -2933,103 +3487,208 @@ $html_branch = $this->load->view(
 		$data['sundry_accounts3']   	= $this->Accounts_model->get_all_general_ledger_accounts();
 		$this->load->model('Hr_model');
 		$data['employees'] = $this->Hr_model->get_employee_list();
+		$this->load->model('Setup_model');
+
+		    $data['warehouse_list']  = $this->Setup_model->get_warehouse_list();
 		$data['main_content']   = 'sales/invoices/direct_invoice.php';
 		$this->load->view('includes/template', $data);
 	}
 	public function save_direct_invoice()
-	{
-		// $this->load->model('Invoice_model');
+{
+    // 1. Prepare invoice master data
+    $masterData = [
+        'invoice_code'              => $this->input->post('invoice_code'),
+        'invoice_type'              => 'direct',
+        'invoice_date'              => $this->input->post('invoice_date'),
+        'branch_id'                 => $this->input->post('branch_id'),
+        'invoice_customer'          => $this->input->post('customer_id'),
+        'supplier_ref'              => $this->input->post('supplier_ref'),
+        'other_reference'           => $this->input->post('other_reference'),
+        'buyers_order_no'           => $this->input->post('buyers_order_no'),
+        'buyers_order_date'         => $this->input->post('buyers_order_date'),
+        'sub_total'                 => $this->input->post('sub_total'),
+        'discount_percentage'       => $this->input->post('add_discount_per'),
+        'discount_amount'           => $this->input->post('add_discount_amt'),
+        'advance_amount_percentage' => $this->input->post('inv_advance_per'),
+        'advance_amount'            => $this->input->post('inv_advance_amt'),
+        'retention_amount'          => $this->input->post('inv_retention_amt'),
+        'advance_desc'              => $this->input->post('inv_advance_desc'),
+        'retention_desc'            => $this->input->post('inv_retention_desc'),
+        'total_beforevat'           => $this->input->post('total_before_vat'),
+        'vat_percentage'            => $this->input->post('vat_per'),
+        'vat_amount'                => $this->input->post('vat_amount'),
+        'grand_total'               => $this->input->post('grand_total'),
+        'remark'                    => $this->input->post('remarks'),
+        'declaration'               => $this->input->post('declaration'),
+        'bank_id'                   => $this->input->post('selected_bank'),
+        'sales_return'              => 0,
+        'prepared_by'               => $this->input->post('employee_prepared'),
+        'received_by'               => $this->input->post('employee_received'),
+        'created_by'                => $this->session->userdata('user_id'),
+        'warehouse_id'              => $this->input->post('warehouse_id'),
+        'created_at'                => date('Y-m-d H:i:s')
+    ];
 
-		// 1️⃣ Prepare invoice master data
-		$masterData = [
-			'invoice_code'        => $this->input->post('invoice_code'),
-			'invoice_type'        => 'direct',
-			'invoice_date'        => $this->input->post('invoice_date'),
-			'branch_id'           => $this->input->post('branch_id'),
-			'invoice_customer'    => $this->input->post('customer_id'),
-			'supplier_ref'        => $this->input->post('supplier_ref'),
-	         'other_reference'     => $this->input->post('other_reference'),
-	         'buyers_order_no'     => $this->input->post('buyers_order_no'),
-	          'buyers_order_date'   => $this->input->post('buyers_order_date'),
-			'sub_total'           => $this->input->post('sub_total'),
-			'discount_percentage' => $this->input->post('add_discount_per'),
-			'discount_amount'     => $this->input->post('add_discount_amt'),
-			'advance_amount_percentage' => $this->input->post('inv_advance_per'),
-				'advance_amount'            => $this->input->post('inv_advance_amt'),
-				'retention_amount'            => $this->input->post('inv_retention_amt'),
-			'total_beforevat'     => $this->input->post('total_before_vat'),
-			'vat_percentage'      => $this->input->post('vat_per'),
-			'vat_amount'          => $this->input->post('vat_amount'),
-			'grand_total'         => $this->input->post('grand_total'),
-			'remark'              => $this->input->post('remarks'),
-			'bank_id'             => $this->input->post('selected_bank'),
-			'invoice_status'      => 'Draft',
-			'sales_return'        => 0,
-			'prepared_by'         => $this->input->post('employee_prepared'),
-			'received_by'         => $this->input->post('employee_received'),			
-			'created_by'          => $this->session->userdata('user_id'),
-			'created_at'          => date('Y-m-d H:i:s')
-		];
+    // 2. Insert invoice master
+    $invoice_id = $this->Sales_order_model->insert_invoice_master($masterData);
 
-		// 2️⃣ Insert invoice master
-		$invoice_id = $this->Sales_order_model->insert_invoice_master($masterData);
+    // 3. Prepare product details
+    $products = [];
 
-		// 3️⃣ Prepare product details for batch insert
-		$products = [];
-		$product_ids   = $this->input->post('product_id');
-		$descriptions  = $this->input->post('product_desc');
-		$units         = $this->input->post('unit');
-		$quantities    = $this->input->post('quantity');
-		$prices        = $this->input->post('unit_price');
-		$discounts     = $this->input->post('discount');
-		$totals        = $this->input->post('total');
+    $product_ids  = $this->input->post('product_id');
+    $descriptions = $this->input->post('product_desc');
+    $units        = $this->input->post('unit');
+    $quantities   = $this->input->post('quantity');
+    $prices       = $this->input->post('unit_price');
+    $discounts    = $this->input->post('discount');
+    $totals       = $this->input->post('total');
 
-		if (!empty($product_ids)) {
-			foreach ($product_ids as $i => $prod_id) {
-				if (!empty($prod_id)) {
-					$products[] = [
-						'invoice_id'   			=> $invoice_id,
-						'product_id'   			=> $prod_id,
-						'product_description'   => $descriptions[$i],
-						'unit_id'         		=> $units[$i],
-						'deliver_quantity'     	=> $quantities[$i],
-						'unit_price'   			=> $prices[$i],
-						'discount_amount'     	=> $discounts[$i],
-						'total_amount'        	=> $totals[$i],
-					];
-				}
-			}
-		}
+    if (!empty($product_ids)) {
 
-		// 4️⃣ Insert all products in one go
-		if (!empty($products)) {
-			$this->Sales_order_model->insert_invoice_products($products);
-		}
+        foreach ($product_ids as $i => $prod_id) {
 
-		for ($i = 0; $i < count($_POST['inv_creditor']); $i++) {
-			$creditor = $_POST['inv_creditor'][$i];
-			$cr_amount = $_POST['inv_cr_amount'][$i];
-			if ($cr_amount > 0) {
-				$data = array(
-					'voucher_code' 		=> $this->input->post('invoice_code'),
-					'voucher_date' 		=> date('Y-m-d H:i:s'),
-					'voucher_type' 		=> 'S',
-					'customer_id' 		=> $this->input->post('customer_id'),
-					'account_id' 		=> $creditor,
-					'amount' 			=> $cr_amount,
-					'drcr_type' 		=> 'Cr',
-					'trans_id' 			=> $invoice_id,
-					'trans_type' 		=> 'S',
-					'recordCreatedBy'   => $this->session->userdata('user_id')
-				);
-				$this->db->insert('voucher_transaction', $data);
-			}
-		}
+            if (!empty($prod_id)) {
 
-		// 5️⃣ Redirect
-		$this->session->set_flashdata('success', 'Direct Invoice Created Successfully');
-		redirect('Sales/list_invoices');
-	}
+                $products[] = [
+                    'invoice_id'          => $invoice_id,
+                    'product_id'          => $prod_id,
+                    'product_description' => $descriptions[$i],
+                    'unit_id'             => $units[$i],
+                    'deliver_quantity'    => $quantities[$i],
+                    'unit_price'          => $prices[$i],
+                    'discount_amount'     => $discounts[$i],
+                    'total_amount'        => $totals[$i]
+                ];
+            }
+        }
+    }
+
+    // 4. Insert invoice products
+    if (!empty($products)) {
+        $this->Sales_order_model->insert_invoice_products($products);
+    }
+
+    // 5. Stock OUT Entry
+    $stock_entries = [];
+
+    $current_date = date('Y-m-d H:i:s');
+    $current_year = date('Y');
+    $created_by   = $this->session->userdata('user_id');
+
+    if (!empty($product_ids)) {
+
+        foreach ($product_ids as $i => $pid) {
+
+            if (!empty($pid)) {
+
+                $stock_entries[] = [
+                    'stock_type'   => 'OUT',
+                    'warehouse_id' => $this->input->post('warehouse_id'),
+                    'trans_id'     => $invoice_id,
+                    'stock_date'   => $current_date,
+                    'year'         => $current_year,
+                    'product_id'   => $pid,
+                    'item_desc'    => $descriptions[$i],
+                    'unit_id'      => $units[$i],
+                    'quantity'     => $quantities[$i],
+                    'packing'      => '',
+                    'price'        => $prices[$i],
+                    'stock_value'  => $quantities[$i] * $prices[$i],
+                    'remark'       => 'Direct Invoice',
+                    'created_by'   => $created_by,
+                    'created_date' => $current_date,
+                    'status'       => 1,
+                    'invoice_id'   => $invoice_id
+                ];
+            }
+        }
+
+        if (!empty($stock_entries)) {
+            $this->Sales_model->insert_stock_details($stock_entries);
+        }
+    }
+
+    // 6. Accounting Entries
+
+    $AccountCode = $this->input->post('invoice_code');
+    $vdate       = $this->input->post('invoice_date');
+    $vtime       = date('h:i:s');
+
+    // Debit entries
+    $inv_debtor    = $this->input->post('inv_debtor');
+    $inv_dr_amount = $this->input->post('inv_dr_amount');
+
+    if (!empty($inv_debtor)) {
+
+        for ($i = 0; $i < count($inv_debtor); $i++) {
+
+            $debtor   = $inv_debtor[$i];
+            $dr_amount = $inv_dr_amount[$i];
+
+            if ($dr_amount > 0) {
+
+                $data = [
+                    'voucher_code'    => $AccountCode,
+                    'voucher_date'    => date(
+                        'Y-m-d h:i:s',
+                        strtotime("$vdate $vtime")
+                    ),
+                    'voucher_type'    => 'S',
+                    'customer_id'     => $this->input->post('customer_id'),
+                    'account_id'      => $debtor,
+                    'amount'          => $dr_amount,
+                    'drcr_type'       => 'Dr',
+                    'trans_id'        => $invoice_id,
+                    'trans_type'      => 'S',
+                    'recordCreatedBy' => $this->session->userdata('user_id'),
+                    'branch_id'       => $this->input->post('branch_id')
+                ];
+
+                $this->db->insert('voucher_transaction', $data);
+            }
+        }
+    }
+
+    // Credit entries
+    $inv_creditor = $this->input->post('inv_creditor');
+    $inv_cr_amount = $this->input->post('inv_cr_amount');
+
+    if (!empty($inv_creditor)) {
+
+        for ($i = 0; $i < count($inv_creditor); $i++) {
+
+            $creditor  = $inv_creditor[$i];
+            $cr_amount = $inv_cr_amount[$i];
+
+            if ($cr_amount > 0) {
+
+                $data = [
+                    'voucher_code'    => $AccountCode,
+                    'voucher_date'    => date('Y-m-d H:i:s'),
+                    'voucher_type'    => 'S',
+                    'customer_id'     => $this->input->post('customer_id'),
+                    'account_id'      => $creditor,
+                    'amount'          => $cr_amount,
+                    'drcr_type'       => 'Cr',
+                    'trans_id'        => $invoice_id,
+                    'trans_type'      => 'S',
+                    'branch_id'       => $this->input->post('branch_id'),
+                    'recordCreatedBy' => $this->session->userdata('user_id')
+                ];
+
+                $this->db->insert('voucher_transaction', $data);
+            }
+        }
+    }
+
+    // 7. Success
+    $this->session->set_flashdata(
+        'success',
+        'Direct Invoice Created Successfully'
+    );
+
+    redirect('Sales/list_invoices');
+}
 	public function cancel_invoice()
 	{
 
@@ -3254,54 +3913,702 @@ $html_branch = $this->load->view(
 	}
 	/* ================= EDIT PAGE ================= */
 	public function edit_invoice($invoice_id)
-	{
-		$data['title']		    = 'Edit Invoice';
-		$data['invoice']          = $this->Sales_model->get_invoice_by_id($invoice_id);
-		$data['invoice_products'] = $this->Sales_model->get_invoice_products($invoice_id);
+{
+    $data['title'] = 'Edit Invoice';
 
-		if (empty($data['invoice'])) {
-			show_404();
-		}
-		$this->load->model('Hr_model');
-		$data['employees'] = $this->Hr_model->get_employee_list();
-		$data['main_content'] = 'sales/invoices/edit_invoice.php';
-		$this->load->view('includes/template', $data);
-	}
+    $data['invoice'] = $this->Sales_model->get_invoice_by_id($invoice_id);
+
+    if (empty($data['invoice'])) {
+        show_404();
+    }
+
+   
+
+    $data['invoice_products'] = $this->Sales_model->get_invoice_products($invoice_id);
+
+    $data['customers'] = $this->Company_model->get_all_customer_list();
+    $data['branch_list'] = $this->Company_model->get_all_branches();
+
+    $this->load->model('Accounts_model');
+    $this->load->model('Setup_model');
+
+    $data['warehouse_list'] = $this->Setup_model->get_warehouse_list();
+
+    $data['sundry_accounts1'] = $this->Accounts_model->get_gen_ledger_detors_records();
+    $data['sundry_accounts2'] = $this->Accounts_model->get_general_ledger_by_group('Sales Accounts');
+    $data['sundry_accounts3'] = $this->Accounts_model->get_all_general_ledger_accounts();
+
+    $this->load->model('Item_model');
+
+    $data['active_units'] = $this->Item_model->get_all_units();
+    $data['products'] = $this->Item_model->get_all_item_list();
+
+    $this->load->model('Hr_model');
+    $data['employees'] = $this->Hr_model->get_employee_list();
+
+    $data['main_content'] = 'sales/invoices/edit_invoice.php';
+
+    $this->load->view('includes/template', $data);
+}
 
 	/* ================= UPDATE ================= */
 	public function update_invoice()
-	{
-		$invoice_id = $this->input->post('invoice_id');
-		$invoice    = $this->Sales_model->get_invoice_by_id($invoice_id);
+{
+    $invoice_id = $this->input->post('invoice_id');
 
-		if (!$invoice) {
-			show_404();
-		}
+    /*
+    |--------------------------------------------------------------------------
+    | GET EXISTING INVOICE
+    |--------------------------------------------------------------------------
+    */
 
-		// 🚫 Prevent financial edits if POSTED
-		$updateData = [
-			'invoice_date'  => $this->input->post('invoice_date'),
-			'remark'        => $this->input->post('remark'),
-			'payment_term'  => $this->input->post('payment_term'),
-			'delivery_term' => $this->input->post('delivery_term'),
-			'validity'      => $this->input->post('validity'),
-			'prepared_by'   => $this->input->post('employee_prepared'),
-			'received_by'   => $this->input->post('employee_received'),
-			'updated_on'    => date('Y-m-d H:i:s'),
-			'updated_by'    => $this->session->userdata('user_id')
-		];
+    $invoice = $this->Sales_model->get_invoice_by_id($invoice_id);
 
-		// ✅ FIXED VARIABLE
-		$update = $this->Sales_model->update_invoice($invoice_id, $updateData);
+    if (!$invoice) {
+        show_404();
+        return;
+    }
 
-		if ($update) {
-			$this->session->set_flashdata('success', 'Invoice updated successfully ✅');
-		} else {
-			$this->session->set_flashdata('error', 'Invoice update failed ❌');
-		}
-		//print_r($this->session->set_flashdata());exit();
-		redirect('Sales/list_invoices');
-	}
+
+    /*
+    |--------------------------------------------------------------------------
+    | GET PRODUCT DETAILS
+    |--------------------------------------------------------------------------
+    */
+
+    $product_ids  = $this->input->post('product_id');
+    $descriptions = $this->input->post('product_desc');
+    $units        = $this->input->post('unit');
+    $quantities   = $this->input->post('quantity');
+    $prices       = $this->input->post('unit_price');
+    $discounts    = $this->input->post('discount');
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CALCULATE SUB TOTAL
+    |--------------------------------------------------------------------------
+    */
+
+    $sub_total = 0;
+
+    if (!empty($product_ids)) {
+
+        foreach ($product_ids as $i => $prod_id) {
+
+            if (!empty($prod_id)) {
+
+                $qty = (float)($quantities[$i] ?? 0);
+                $price = (float)($prices[$i] ?? 0);
+                $discount = (float)($discounts[$i] ?? 0);
+
+                $row_total = ($qty * $price) - $discount;
+
+                if ($row_total < 0) {
+                    $row_total = 0;
+                }
+
+                $sub_total += $row_total;
+            }
+        }
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CALCULATE DISCOUNT
+    |--------------------------------------------------------------------------
+    */
+
+    $discount_per = (float)$this->input->post('add_discount_per');
+
+    $discount_amt = ($sub_total * $discount_per) / 100;
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | ADVANCE / RETENTION
+    |--------------------------------------------------------------------------
+    */
+
+    $advance_amt = (float)$this->input->post('inv_advance_amt');
+
+    $retention_amt = (float)$this->input->post('inv_retention_amt');
+
+    if ($advance_amt < 0) {
+        $advance_amt = 0;
+    }
+
+    if ($retention_amt < 0) {
+        $retention_amt = 0;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | TOTAL BEFORE VAT
+    |--------------------------------------------------------------------------
+    */
+
+    $total_before_vat = $sub_total
+                      - $discount_amt
+                      - $advance_amt
+                      - $retention_amt;
+
+    if ($total_before_vat < 0) {
+        $total_before_vat = 0;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | VAT
+    |--------------------------------------------------------------------------
+    */
+
+    $vat_per = (float)$this->input->post('vat_per');
+
+    $vat_amt = ($total_before_vat * $vat_per) / 100;
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | GRAND TOTAL
+    |--------------------------------------------------------------------------
+    */
+
+    $grand_total = $total_before_vat + $vat_amt;
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE INVOICE MASTER
+    |--------------------------------------------------------------------------
+    */
+
+    $updateData = [
+
+        'invoice_date' =>
+            $this->input->post('invoice_date'),
+
+        'branch_id' =>
+            $this->input->post('branch_id'),
+
+        'invoice_customer' =>
+            $this->input->post('customer_id'),
+
+        'supplier_ref' =>
+            $this->input->post('supplier_ref'),
+
+        'other_reference' =>
+            $this->input->post('other_reference'),
+
+        'buyers_order_no' =>
+            $this->input->post('buyers_order_no'),
+
+        'buyers_order_date' =>
+            $this->input->post('buyers_order_date'),
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | TOTALS
+        |--------------------------------------------------------------------------
+        */
+
+        'sub_total' =>
+            $sub_total,
+
+        'discount_percentage' =>
+            $discount_per,
+
+        'discount_amount' =>
+            $discount_amt,
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | ADVANCE
+        |--------------------------------------------------------------------------
+        */
+
+        'advance_amount_percentage' =>
+            $this->input->post('inv_advance_per'),
+
+        'advance_amount' =>
+            $advance_amt,
+
+        'advance_desc' =>
+            $this->input->post('inv_advance_desc'),
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | RETENTION
+        |--------------------------------------------------------------------------
+        */
+
+        'retention_amount' =>
+            $retention_amt,
+
+        'retention_desc' =>
+            $this->input->post('inv_retention_desc'),
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VAT / GRAND TOTAL
+        |--------------------------------------------------------------------------
+        */
+
+        'total_beforevat' =>
+            $total_before_vat,
+
+        'vat_percentage' =>
+            $vat_per,
+
+        'vat_amount' =>
+            $vat_amt,
+
+        'grand_total' =>
+            $grand_total,
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | OTHER DETAILS
+        |--------------------------------------------------------------------------
+        */
+
+        'bank_id' =>
+            $this->input->post('selected_bank'),
+
+        'prepared_by' =>
+            $this->input->post('employee_prepared'),
+
+        'received_by' =>
+            $this->input->post('employee_received'),
+
+        'warehouse_id' =>
+            $this->input->post('warehouse_id'),
+
+        'payment_term' =>
+            $this->input->post('payment_term'),
+
+        'delivery_term' =>
+            $this->input->post('delivery_term'),
+
+        'validity' =>
+            $this->input->post('validity'),
+
+        'remark' =>
+            $this->input->post('remark'),
+
+        'declaration' =>
+            $this->input->post('declaration'),
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | UPDATED DETAILS
+        |--------------------------------------------------------------------------
+        */
+
+        'updated_on' =>
+            date('Y-m-d H:i:s'),
+
+        'updated_by' =>
+            $this->session->userdata('user_id')
+    ];
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE INVOICE MASTER
+    |--------------------------------------------------------------------------
+    */
+
+    $update = $this->Sales_model->update_invoice(
+        $invoice_id,
+        $updateData
+    );
+
+    if (!$update) {
+
+        $this->session->set_flashdata(
+            'error',
+            'Invoice update failed.'
+        );
+
+        redirect('Sales/list_invoices');
+        return;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DELETE OLD INVOICE PRODUCTS
+    |--------------------------------------------------------------------------
+    */
+
+    $this->Sales_model->delete_invoice_products($invoice_id);
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | INSERT UPDATED INVOICE PRODUCTS
+    |--------------------------------------------------------------------------
+    */
+
+    $products = [];
+
+    if (!empty($product_ids)) {
+
+        foreach ($product_ids as $i => $prod_id) {
+
+            if (!empty($prod_id)) {
+
+                $qty = (float)($quantities[$i] ?? 0);
+
+                $price = (float)($prices[$i] ?? 0);
+
+                $discount = (float)($discounts[$i] ?? 0);
+
+
+                $row_total = ($qty * $price) - $discount;
+
+                if ($row_total < 0) {
+                    $row_total = 0;
+                }
+
+
+                $products[] = [
+
+                    'invoice_id' =>
+                        $invoice_id,
+
+                    'product_id' =>
+                        $prod_id,
+
+                    'product_description' =>
+                        $descriptions[$i] ?? '',
+
+                    'unit_id' =>
+                        $units[$i] ?? '',
+
+                    'deliver_quantity' =>
+                        $qty,
+
+                    'unit_price' =>
+                        $price,
+
+                    'discount_amount' =>
+                        $discount,
+
+                    'total_amount' =>
+                        $row_total
+                ];
+            }
+        }
+    }
+
+
+    if (!empty($products)) {
+
+        $this->Sales_order_model->insert_invoice_products(
+            $products
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE STOCK ENTRIES
+    |--------------------------------------------------------------------------
+    */
+
+    // Delete existing stock entries for this invoice
+
+    $this->db
+        ->where('invoice_id', $invoice_id)
+        ->delete('stock_details');
+
+
+    $stock_entries = [];
+
+    $current_date = date('Y-m-d H:i:s');
+
+    $current_year = date('Y');
+
+    $created_by = $this->session->userdata('user_id');
+
+
+    if (!empty($product_ids)) {
+
+        foreach ($product_ids as $i => $pid) {
+
+            if (!empty($pid)) {
+
+                $qty = (float)($quantities[$i] ?? 0);
+
+                $price = (float)($prices[$i] ?? 0);
+
+
+                $stock_entries[] = [
+
+                    'stock_type' =>
+                        'OUT',
+
+                    'warehouse_id' =>
+                        $this->input->post('warehouse_id'),
+
+                    'trans_id' =>
+                        $invoice_id,
+
+                    'stock_date' =>
+                        $current_date,
+
+                    'year' =>
+                        $current_year,
+
+                    'product_id' =>
+                        $pid,
+
+                    'item_desc' =>
+                        $descriptions[$i] ?? '',
+
+                    'unit_id' =>
+                        $units[$i] ?? '',
+
+                    'quantity' =>
+                        $qty,
+
+                    'packing' =>
+                        '',
+
+                    'price' =>
+                        $price,
+
+                    'stock_value' =>
+                        $qty * $price,
+
+                    'remark' =>
+                        'Direct Invoice',
+
+                    'created_by' =>
+                        $created_by,
+
+                    'created_date' =>
+                        $current_date,
+
+                    'status' =>
+                        1,
+
+                    'invoice_id' =>
+                        $invoice_id
+                ];
+            }
+        }
+    }
+
+
+    if (!empty($stock_entries)) {
+
+        $this->Sales_model->insert_stock_details(
+            $stock_entries
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE ACCOUNTING / VOUCHER TRANSACTIONS
+    |--------------------------------------------------------------------------
+    */
+
+    // Delete old voucher transactions for this invoice
+
+    $this->db
+        ->where('trans_id', $invoice_id)
+        ->where('trans_type', 'S')
+        ->delete('voucher_transaction');
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | ACCOUNTING DETAILS
+    |--------------------------------------------------------------------------
+    */
+
+    $AccountCode =
+        $this->input->post('invoice_code');
+
+    $vdate =
+        $this->input->post('invoice_date');
+
+    $vtime =
+        date('H:i:s');
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DEBIT
+    |--------------------------------------------------------------------------
+    */
+
+    $debtors =
+        $this->input->post('inv_debtor');
+
+    $dr_amounts =
+        $this->input->post('inv_dr_amount');
+
+
+    if (!empty($debtors)) {
+
+        foreach ($debtors as $i => $debtor) {
+
+            $dr_amount =
+                (float)($dr_amounts[$i] ?? 0);
+
+
+            if (!empty($debtor) && $dr_amount > 0) {
+
+                $data = [
+
+                    'voucher_code' =>
+                        $AccountCode,
+
+                    'voucher_date' =>
+                        date(
+                            'Y-m-d H:i:s',
+                            strtotime("$vdate $vtime")
+                        ),
+
+                    'voucher_type' =>
+                        'S',
+
+                    'customer_id' =>
+                        $this->input->post('customer_id'),
+
+                    'account_id' =>
+                        $debtor,
+
+                    'amount' =>
+                        $dr_amount,
+
+                    'drcr_type' =>
+                        'Dr',
+
+                    'trans_id' =>
+                        $invoice_id,
+
+                    'trans_type' =>
+                        'S',
+
+                    'recordCreatedBy' =>
+                        $this->session->userdata('user_id'),
+
+                    'branch_id' =>
+                        $this->input->post('branch_id')
+                ];
+
+
+                $this->db->insert(
+                    'voucher_transaction',
+                    $data
+                );
+            }
+        }
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CREDIT
+    |--------------------------------------------------------------------------
+    */
+
+    $creditors =
+        $this->input->post('inv_creditor');
+
+    $cr_amounts =
+        $this->input->post('inv_cr_amount');
+
+
+    if (!empty($creditors)) {
+
+        foreach ($creditors as $i => $creditor) {
+
+            $cr_amount =
+                (float)($cr_amounts[$i] ?? 0);
+
+
+            if (!empty($creditor) && $cr_amount > 0) {
+
+                $data = [
+
+                    'voucher_code' =>
+                        $AccountCode,
+
+                    'voucher_date' =>
+                        date(
+                            'Y-m-d H:i:s',
+                            strtotime("$vdate $vtime")
+                        ),
+
+                    'voucher_type' =>
+                        'S',
+
+                    'customer_id' =>
+                        $this->input->post('customer_id'),
+
+                    'account_id' =>
+                        $creditor,
+
+                    'amount' =>
+                        $cr_amount,
+
+                    'drcr_type' =>
+                        'Cr',
+
+                    'trans_id' =>
+                        $invoice_id,
+
+                    'trans_type' =>
+                        'S',
+
+                    'branch_id' =>
+                        $this->input->post('branch_id'),
+
+                    'recordCreatedBy' =>
+                        $this->session->userdata('user_id')
+                ];
+
+
+                $this->db->insert(
+                    'voucher_transaction',
+                    $data
+                );
+            }
+        }
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SUCCESS
+    |--------------------------------------------------------------------------
+    */
+
+    $this->session->set_flashdata(
+        'success',
+        'Invoice updated successfully.'
+    );
+
+
+    redirect('Sales/list_invoices');
+}
+
 
 	public function internal_approve($qtn_id)
 {
@@ -3322,6 +4629,7 @@ $html_branch = $this->load->view(
 public function delete_quotation($qtn_id)
 {
     // Delete child tables first
+
     $this->db->where('qtn_id', $qtn_id);
     $this->db->delete('quotation_products');
 
@@ -3351,6 +4659,7 @@ public function export_quotation_excel($qtn_id)
 
     $data['quotation_details']  = $quotation;
     $data['quotation_products'] = $this->Sales_model->get_quotation_products_by_id($qtn_id);
+	$data['main_heading'] 		= $this->Sales_model->get_quotation_main_heading($qtn_id);
 
     header("Content-Type: application/vnd.ms-excel");
     header("Content-Disposition: attachment; filename=Quotation_" . $quotation['quotation_code'] . ".xls");
@@ -3448,4 +4757,1333 @@ $data['footerPath'] = base_url($footer);
 
     $this->load->view('Print/print_warranty', $data);
 }
+
+
+
+public function duplicate_quotation($qtn_id)
+{
+    $this->db->trans_begin();
+
+    try {
+
+        // Get old quotation master
+        $oldArr = $this->Sales_model->get_quotation_master_by_id($qtn_id);
+        $old = $oldArr[0] ?? null;
+
+        if (!$old) {
+            throw new Exception('Quotation not found');
+        }
+
+        // Create new quotation master
+		$masterData = [
+			'quotation_code'        => $this->Sales_model->generate_quotation_code(),
+			'quotation_date'        => $old['quotation_date'],
+			'quotation_type'        => $old['quotation_type'],
+			'quotation_branch_id'   => $old['quotation_branch_id'],
+			'quotation_customer'    => $old['quotation_customer'],
+			'project_name'          => $old['project_name'],
+			'project_location'      => $old['project_location'],
+
+			'enquiry_id'            => $old['enquiry_id'],
+			'estimation_id'         => $old['estimation_id'],
+
+			'sub_total'             => $old['sub_total'],
+			'other_charge'          => $old['other_charge'],
+			'discount_percentage'   => 0,
+			'discount_amount'       => $old['discount_amount'],
+			'total_before_vat'      => $old['total_before_vat'],
+			'vat_required'          => $old['vat_required'],
+			'vat_percentage'        => $old['vat_percentage'],
+			'vat_amount'            => $old['vat_amount'],
+			'grand_total'           => $old['grand_total'],
+
+			'margin_percent'        => $old['margin_percent'],
+			'margin_amount'         => $old['margin_amount'],
+			'freight_percent'       => $old['freight_percent'],
+			'freight_amount'        => $old['freight_amount'],
+			'bank_charge'           => $old['bank_charge'],
+			'travel_expense'        => $old['travel_expense'],
+			'inspection_cost'       => $old['inspection_cost'],
+
+
+			'payment_term'          => $old['payment_term'],
+			'delivery_term'         => $old['delivery_term'],
+			'terms_condition'       => $old['terms_condition'],
+			'validity'              => $old['validity'],
+
+			'warranty'              => $old['warranty'],
+			'warranty_description'  => $old['warranty_description'],
+			'notes'                 => $old['notes'],
+
+			'prepared_by'           => $old['prepared_by'],
+
+			'parent_id'             => $qtn_id,
+			'quotation_revision'    => 0,
+
+			// 'active'                => 1,
+			// 'aproval'               => 'Pending',
+			// 'internal_approval'     => null,
+			// 'created_on'            => date('Y-m-d H:i:s'),
+			// 'created_by'            => $this->session->userdata('user_id')
+		];
+        unset(
+            $masterData['qtn_id']
+        );
+
+        $masterData['quotation_code'] 		= $this->Sales_model->generate_quotation_code();
+        $masterData['quotation_revision'] 	= 0;
+        $masterData['active'] 				= 1;
+        $masterData['aproval'] 				= 0;
+        $masterData['internal_approval'] 	= 'Pending';
+        $masterData['created_on'] 			= date('Y-m-d H:i:s');
+        $masterData['created_by'] 			= $this->session->userdata('user_id');
+
+        $new_qtn_id = $this->Sales_model->insert_quotation($masterData);
+
+        /*
+         * Copy Main Headings
+         */
+        $main_map = [];
+
+        $main_headings = $this->db
+            ->where('qtn_id', $qtn_id)
+            ->get('quotation_main_heading')
+            ->result_array();
+
+        foreach ($main_headings as $main) {
+
+            $old_main_id = $main['id'];
+
+            unset($main['id']);
+
+            $main['qtn_id'] = $new_qtn_id;
+
+            $this->db->insert('quotation_main_heading', $main);
+
+            $main_map[$old_main_id] = $this->db->insert_id();
+        }
+
+        /*
+         * Copy Sub Headings
+         */
+        $sub_map = [];
+
+        $sub_headings = $this->db
+            ->where('qtn_id', $qtn_id)
+            ->get('quotation_subheading')
+            ->result_array();
+
+        foreach ($sub_headings as $sub) {
+
+            $old_sub_id = $sub['id'];
+
+            unset($sub['id']);
+
+            $sub['qtn_id'] = $new_qtn_id;
+
+            $sub['main_heading_id']
+                = $main_map[$sub['main_heading_id']];
+
+            $this->db->insert('quotation_subheading', $sub);
+
+            $sub_map[$old_sub_id] = $this->db->insert_id();
+        }
+
+        /*
+         * Copy Products
+         */
+        $products = $this->db
+            ->where('qtn_id', $qtn_id)
+            ->get('quotation_products')
+            ->result_array();
+
+        foreach ($products as $prod) {
+
+            unset($prod['id']);
+
+            $prod['qtn_id'] = $new_qtn_id;
+
+            $prod['sub_heading_id']
+                = $sub_map[$prod['sub_heading_id']];
+
+            $this->db->insert('quotation_products', $prod);
+        }
+
+        if ($this->db->trans_status() === FALSE) {
+            throw new Exception('Duplicate failed');
+        }
+
+        $this->db->trans_commit();
+
+        $this->session->set_flashdata(
+            'success',
+            'Quotation duplicated successfully.'
+        );
+
+        // Open duplicated quotation in edit page
+        redirect('Sales/edit_quotation/' . $new_qtn_id);
+
+    } catch (Exception $e) {
+
+        $this->db->trans_rollback();
+
+        $this->session->set_flashdata(
+            'error',
+            $e->getMessage()
+        );
+
+        redirect('Sales/list_quotations');
+    }
+}
+
+public function customer_budget()
+	{
+		$data['title']			=  "Customer Budget";
+		$data['customer_list'] = $this->Company_model->get_all_customer_list();
+		
+
+		$data['main_content']   = 'sales/customer_budget.php';
+		$this->load->view('includes/template', $data);
+	}
+
+	public function save_customer_budget()
+{
+    $data = array(
+        'customer_id'     => $this->input->post('customer_id'),
+        'budget_reference'=> $this->input->post('budget_reference'),
+        'budget_date'     => date('Y-m-d', strtotime($this->input->post('budget_date'))),
+        'total_budget'    => $this->input->post('total_budget'),
+        'used_amount'     => 0,
+        'balance_amount'  => $this->input->post('total_budget'),
+        'remarks'         => $this->input->post('remarks'),
+        'status'          => 1,
+        'created_by'      => $this->session->userdata('user_id'),
+        'created_date'    => date('Y-m-d H:i:s')
+    );
+
+    $this->db->insert('customer_budget_master', $data);
+
+    if ($this->db->affected_rows() > 0) {
+        $this->session->set_flashdata('success', 'Customer Budget saved successfully.');
+    } else {
+        $this->session->set_flashdata('error', 'Failed to save Customer Budget.');
+    }
+
+    redirect('Sales/customer_budget_list');
+}
+public function edit_customer_budget($budget_id)
+{
+    $data['title'] = "Edit Customer Budget";
+
+    $data['customer_list'] = $this->Company_model->get_all_customer_list();
+
+    $data['budget'] = $this->Sales_model->get_customer_budget_by_id($budget_id);
+
+    if (empty($data['budget'])) {
+        $this->session->set_flashdata('error', 'Customer Budget not found.');
+        redirect('Sales/customer_budget');
+    }
+
+    $data['main_content'] = 'sales/customer_budget_edit';
+
+    $this->load->view('includes/template', $data);
+}
+
+public function update_customer_budget()
+{
+    $budget_id = $this->input->post('budget_id');
+
+    $total_budget = (float)$this->input->post('total_budget');
+
+    // Get existing budget
+    $budget = $this->Sales_model->get_customer_budget_by_id($budget_id);
+
+    if (!$budget) {
+        $this->session->set_flashdata('error', 'Customer Budget not found.');
+        redirect('Sales/customer_budget');
+    }
+
+    // Recalculate balance
+    $balance_amount = $total_budget - $budget->used_amount;
+
+    $data = array(
+        'customer_id'     => $this->input->post('customer_id'),
+        'budget_reference'=> $this->input->post('budget_reference'),
+        'budget_date'     => date('Y-m-d', strtotime($this->input->post('budget_date'))),
+        'total_budget'    => $total_budget,
+        'balance_amount'  => $balance_amount,
+        'remarks'         => $this->input->post('remarks'),
+        'updated_by'      => $this->session->userdata('user_id'),
+        'updated_date'    => date('Y-m-d H:i:s')
+    );
+
+    $this->db->where('budget_id', $budget_id);
+    $this->db->update('customer_budget_master', $data);
+
+    if ($this->db->affected_rows() >= 0) {
+        $this->session->set_flashdata('success', 'Customer Budget updated successfully.');
+    } else {
+        $this->session->set_flashdata('error', 'Failed to update Customer Budget.');
+    }
+
+    redirect('Sales/customer_budget_list');
+}
+public function customer_budget_list()
+{
+    $data['title'] = "Customer Budget List";
+
+    $data['budget_list'] = $this->Sales_model->get_customer_budget_list();
+
+    $data['main_content'] = 'sales/customer_budget_list';
+
+    $this->load->view('includes/template', $data);
+}
+
+ //==============Proforma Invoice==============
+	public function list_qtn_proforma_invoice()
+	{
+		$user = $this->session->userdata('user_id');
+		if (!has_view_access($user,'Sales/list_qtn_proforma_invoice'))
+		{
+			$data['title']='Access Denied';
+			$data['main_content']='errors/access_control.php';
+		}
+		else
+		{
+			$data['title']='Proforma Invoice List';
+			$data['pi_list']=$this->Sales_model->get_all_proforma_invoice();
+			$data['main_content']='sales/invoices/list_qtn_proforma_invoice';
+		}
+		$this->load->view('includes/template',$data);
+	}
+	public function add_qtn_proforma_invoice($quotation_id=NULL)
+	{
+		$user=$this->session->userdata('user_id');
+		if(!has_access($user,'Sales/list_qtn_proforma_invoice','A'))
+		{
+			$data['title']='Access Denied';
+			$data['main_content']='errors/access_control.php';
+		}
+		else
+		{
+			$this->load->model('Company_model');
+			$this->load->model('Hr_model');
+
+			$data['title']='Generate Proforma Invoice';
+			$data['pi_code']=$this->Sales_model->generate_pi_code();
+			$data['quotation_id']=$quotation_id;
+			$data['approved_quotations']=$this->Sales_model->get_approved_quotation_list();
+			if($quotation_id)
+			{
+				$data['quotation_master']=$this->Sales_model->get_quotation_master_by_id($quotation_id);
+				$data['quotation_products']=$this->Sales_model->get_quotation_products_by_id($quotation_id);
+			}
+			else
+			{
+				$data['quotation_master']=array();
+				$data['quotation_products']=array();
+			}
+    		$data['employees'] = $this->Hr_model->get_employee_list();
+			// echo "<pre>";print_r($data);exit();
+			$data['main_content']='sales/invoices/add_qtn_proforma_invoice';
+		}
+		$this->load->view('includes/template',$data);
+	}
+	public function get_quotation_details_ajax()
+	{
+		$quotation_id = $this->input->post('quotation_id');
+		$selected_bank = $this->input->post('selected_bank');
+		$quotation_data = $this->Sales_model->get_quotation_master_by_id($quotation_id);
+		// echo "<pre>";print_r($quotation_data);exit();
+		$branch_id = $quotation_data[0]['quotation_branch_id'] ?? null;
+		$branch_data = [
+				'branch_bank' => $this->Company_model->get_branch_bank_by_id($branch_id) ?? [],
+				'selected_bank' => $selected_bank ?? null
+			];
+
+		$html_branch = $this->load->view(
+				'sales/include/branch_bank_table_invoice.php',
+				$branch_data,
+				true
+			);
+		$data['quotation_master'] 	= $quotation_data;		
+		$data['quotation_products'] = $this->Sales_model->get_quotation_products_by_id($quotation_id);
+		$data['bank_table']     	= $html_branch;
+		$this->load->view('sales/invoices/ajax_proforma_details',$data);
+	}
+	public function save_proforma_invoice()
+	{
+    	$this->db->trans_begin();
+
+   		// Master data		
+		$data = array(
+			'pi_code'		=> $this->input->post('pi_code'),
+			'quotation_id'	=> $this->input->post('quotation_id'),
+			'enquiry_id'	=> $this->input->post('enquiry_id'),
+			'pi_date'		=> $this->input->post('pi_date'),
+			'bank_id'       => $this->input->post('selected_bank'),
+			'remarks'		=> $this->input->post('remarks'),
+			'prepared_by'   => $this->input->post('employee_prepared'),			
+			'created_by'	=> $this->session->userdata('user_id'),
+			'project_location' => $this->input->post('location'),
+
+			'created_on'	=> date('Y-m-d H:i:s')
+		);
+
+		$pi_id = $this->Sales_model->insert_proforma_invoice($data);
+		// Save payment terms
+		$payment_terms = $this->input->post('payment_term');
+		$payment_percent = $this->input->post('payment_percent');
+		$required_amount = $this->input->post('required_amount');
+		$due_date = $this->input->post('due_date');
+
+		if (!empty($payment_terms)) {
+			foreach ($payment_terms as $i => $term) {
+
+				if (trim($term) == '') {
+					continue;
+				}
+
+				$detail = [
+					'pi_id'             => $pi_id,
+					'payment_term'      => $term,
+					'payment_percent'   => $payment_percent[$i] ?? 0,
+					'required_amount'   => $required_amount[$i] ?? 0,
+					'due_date'          => $due_date[$i] ?? null
+				];
+
+				$this->Sales_model->insert_pi_payment_terms($detail);
+			}
+		}
+
+		if ($this->db->trans_status() == FALSE) {
+			$this->db->trans_rollback();
+		} else {
+			$this->db->trans_commit();
+		}		
+		$this->session->set_flashdata('success','Proforma Invoice Generated Successfully.');
+		redirect('Sales/list_qtn_proforma_invoice');
+	}
+	
+	
+
+	public function check_invoice_stock()
+{
+    $product_ids   = $this->input->post('product_id');
+    $qtys          = $this->input->post('qty');
+    $product_names = $this->input->post('product_name');
+    $warehouse     = $this->input->post('warehouse_id');
+
+    $errors = [];
+
+    foreach ($product_ids as $i => $pid) {
+
+        $available = (float)$this->Sales_model->get_available_stock($pid, $warehouse);
+        $required  = (float)$qtys[$i];
+
+        if ($available <= 0) {
+
+            $errors[] =
+                '<b>Product: '.$product_names[$i].'</b><br>'.
+                'Status: Out of Stock<br>'.
+                'Available: '.number_format($available,2).
+                '<br>Required: '.number_format($required,2);
+
+        } elseif ($available < $required) {
+
+            $errors[] =
+                '<b>Product: '.$product_names[$i].'</b><br>'.
+                'Status: Insufficient Stock<br>'.
+                'Available: '.number_format($available,2).
+                '<br>Required: '.number_format($required,2);
+        }
+    }
+
+    if (!empty($errors)) {
+
+        echo json_encode([
+            'status'  => false,
+            'message' => implode('<br><hr>', $errors)
+        ]);
+
+        return;
+    }
+
+    echo json_encode([
+        'status' => true
+    ]);
+}
+
+
+
+public function edit_qtn_proforma_invoice($pi_id = NULL)
+	{
+		$user = $this->session->userdata('user_id');
+
+		if (!has_access($user, 'Sales/list_qtn_proforma_invoice', 'E'))
+		{
+			$data['title'] = 'Access Denied';
+			$data['main_content'] = 'errors/access_control.php';
+		}
+		else
+		{
+			if (empty($pi_id))
+			{
+				redirect('Sales/list_qtn_proforma_invoice');
+			}
+
+			$this->load->model('Company_model');
+			$this->load->model('Hr_model');
+
+			// Existing PI details
+			$proforma_invoice = $this->Sales_model->get_proforma_invoice($pi_id);
+
+			if (empty($proforma_invoice))
+			{
+				$this->session->set_flashdata(
+					'error',
+					'Proforma Invoice not found.'
+				);
+
+				redirect('Sales/list_qtn_proforma_invoice');
+			}
+
+			$data['title'] = 'Edit Proforma Invoice';
+
+			// PI master details
+			$data['pi_id'] = $proforma_invoice['pi_id'];
+			$data['pi_code'] = $proforma_invoice['pi_code'];
+			$data['pi_date'] = $proforma_invoice['pi_date'];
+			$data['quotation_id'] = $proforma_invoice['quotation_id'];
+			$data['enquiry_id'] = $proforma_invoice['enquiry_id'];
+			$data['bank_id'] = $proforma_invoice['pi_bank_id'];
+			$data['remarks'] = $proforma_invoice['remarks'];
+			$data['prepared_by'] = $proforma_invoice['pi_prepared_by'];
+$data['project_location'] = $proforma_invoice['pi_project_location'] ?? '';
+			// Quotation list
+			$data['approved_quotations'] = $this->Sales_model->get_approved_quotation_list();
+
+			// Quotation details
+			$data['quotation_master'] = $this->Sales_model
+					->get_quotation_master_by_id($proforma_invoice['quotation_id']);
+
+			$data['quotation_products'] =
+				$this->Sales_model
+					->get_quotation_products_by_id(
+						$proforma_invoice['quotation_id']
+					);
+
+			// Existing payment terms
+			$data['payment_terms'] =
+				$this->Sales_model->get_pi_payment_terms($pi_id);
+
+			// Employee list
+			$data['employees'] =
+				$this->Hr_model->get_employee_list();
+
+			// Build bank table HTML for the branch and mark selected bank when editing
+			$branch_id = isset($data['quotation_master'][0]['quotation_branch_id']) ? $data['quotation_master'][0]['quotation_branch_id'] : null;
+			$branch_data = [
+				'branch_bank' => $this->Company_model->get_branch_bank_by_id($branch_id) ?? [],
+				'selected_bank' => $data['bank_id'] ?? null
+			];
+			// echo "<pre>";print_r($branch_data);exit();
+			$data['bank_table'] = $this->load->view('sales/include/branch_bank_table_invoice.php', $branch_data, true);
+
+			$data['main_content'] =
+				'sales/invoices/add_qtn_proforma_invoice';
+		}
+
+		$this->load->view('includes/template', $data);
+	}
+	
+	public function update_proforma_invoice()
+	{
+		$user = $this->session->userdata('user_id');
+
+		if (!has_access($user, 'Sales/list_qtn_proforma_invoice', 'E'))
+		{
+			redirect('Sales/list_qtn_proforma_invoice');
+		}
+
+		$pi_id = $this->input->post('pi_id');
+
+		if (empty($pi_id))
+		{
+			redirect('Sales/list_qtn_proforma_invoice');
+		}
+
+			// Master data
+			$master_data = array(
+				'pi_date'      => $this->input->post('pi_date'),
+				'quotation_id' => $this->input->post('quotation_id'),
+				'enquiry_id'   => $this->input->post('enquiry_id'),
+				// selected_bank is used in forms for the radio input
+				'bank_id'      => $this->input->post('selected_bank'),
+				'project_location' => $this->input->post('location'),
+				'remarks'      => $this->input->post('remarks'),
+				'prepared_by'  => $this->input->post('prepared_by')
+			);
+
+		// Update master
+		$this->Sales_model
+			->update_proforma_invoice_master(
+				$pi_id,
+				$master_data
+			);
+
+		$quotation_product_id = $this->input->post('id');
+		$quantity             = $this->input->post('quantity');
+		$unit                 = $this->input->post('unit');
+		$rate                 = $this->input->post('rate');
+		$amount               = $this->input->post('amount');
+
+		if (!empty($quotation_product_id)) {
+
+			foreach ($quotation_product_id as $i => $product_id) {
+
+				$product_data = array(
+					'qty'        => isset($quantity[$i]) ? $quantity[$i] : 0,
+					'unit_price' => isset($rate[$i]) ? $rate[$i] : 0,
+					'amount'     => isset($amount[$i]) ? $amount[$i] : 0
+				);
+
+				$this->Sales_model->update_quotation_product(
+					$product_id,
+					$product_data
+				);
+			}
+		}
+
+		$quotation_id = $this->input->post('quotation_id');
+
+		// $quotation_data = array(
+		// 	'quotation_customer' => $this->input->post('customer_id'),
+		// 	'project_name' => $this->input->post('project_name'),
+		// 	'sub_total'        => $this->input->post('sub_total'),
+		// 	'project_location' => $this->input->post('location'),
+		// 	'margin_amount'    => $this->input->post('margin_amount'),
+		// 	'freight_amount'   => $this->input->post('freight_amount'),
+		// 	'bank_charge'      => $this->input->post('bank_charge'),
+		// 	'travel_expense'   => $this->input->post('travel_expense'),
+		// 	'inspection_cost'  => $this->input->post('inspection_cost'),
+		// 	'other_charge'     => $this->input->post('other_charge'),
+		// 	'discount_amount'  => $this->input->post('discount_amount'),
+		// 	'total_before_vat' => $this->input->post('total_before_vat'),
+		// 	'vat_percentage'   => $this->input->post('vat_percentage'),
+		// 	'vat_amount'       => $this->input->post('vat_amount'),
+		// 	'grand_total'      => $this->input->post('grand_total')
+		// );
+
+		// $this->Sales_model->update_quotation_master($quotation_id, $quotation_data);
+
+		// Delete existing payment terms
+		$this->Sales_model
+			->delete_pi_payment_terms($pi_id);
+
+		// Get posted payment terms
+		$payment_terms = $this->input->post('payment_term');
+		$payment_percent = $this->input->post('payment_percent');
+		$required_amount = $this->input->post('required_amount');
+		$due_date = $this->input->post('due_date');
+
+		if (!empty($payment_terms))
+		{
+			foreach ($payment_terms as $key => $term)
+			{
+				if (trim($term) != '')
+				{
+					$payment_data = array(
+						'pi_id' => $pi_id,
+						'payment_term' => $term,
+						'payment_percent' =>
+							isset($payment_percent[$key])
+							? $payment_percent[$key]
+							: 0,
+
+						'required_amount' =>
+							isset($required_amount[$key])
+							? $required_amount[$key]
+							: 0,
+
+						'due_date' =>
+							!empty($due_date[$key])
+							? $due_date[$key]
+							: NULL
+					);
+
+					$this->Sales_model
+						->insert_pi_payment_term(
+							$payment_data
+						);
+				}
+			}
+		}
+
+		$this->session->set_flashdata(
+			'success',
+			'Proforma Invoice updated successfully.'
+		);
+
+		redirect('Sales/list_qtn_proforma_invoice');
+	}
+
+
+	public function edit_sales_return($sales_return_id = null)
+{
+    if (empty($sales_return_id)) {
+        $this->session->set_flashdata('error', 'Invalid Sales Return ID.');
+        redirect('Sales/list_invoices');
+        return;
+    }
+
+    $data['title'] = "Edit Sales Return";
+
+    // Get existing sales return master
+    $sales_return = $this->Sales_model->get_sales_return_by_id($sales_return_id);
+
+    if (!$sales_return) {
+        $this->session->set_flashdata('error', 'Sales Return not found.');
+        redirect('Sales/list_invoices');
+        return;
+    }
+
+    // Posted return cannot be edited
+   
+    $invoice_id = $sales_return['invoice_id'];
+
+    $data['invoice_id']      = $invoice_id;
+    $data['sales_return_id'] = $sales_return_id;
+    $data['sales_return']    = $sales_return;
+
+    // Same functions already used in add page
+    $data['invoice'] = $this->Sales_model
+                            ->get_invoice_complete_details($invoice_id);
+
+    $products = $this->Sales_model
+                     ->get_invoice_products($invoice_id);
+
+    $data['invoice_address'] = $this->Sales_model
+                                    ->get_invoice_address_details($invoice_id);
+
+    // Get existing saved return products
+    $return_products = $this->Sales_model
+                            ->get_sales_return_products($sales_return_id);
+
+    // Map saved return values by product_id
+    $return_map = [];
+
+    foreach ($return_products as $row) {
+        $return_map[$row['product_id']] = $row;
+    }
+
+    // Merge saved return values with invoice products
+    foreach ($products as &$prod) {
+
+        $product_id = $prod['product_id'];
+
+        if (isset($return_map[$product_id])) {
+
+            $saved = $return_map[$product_id];
+
+            $prod['return_quantity'] =
+                $saved['return_quantity'];
+
+            $prod['return_reason'] =
+                $saved['reason'];
+
+            $prod['product_condition'] =
+                $saved['product_condition'];
+
+            $prod['return_remark'] =
+                $saved['remark'];
+
+        } else {
+
+            $prod['return_quantity'] = 0;
+            $prod['return_reason'] = '';
+            $prod['product_condition'] = '';
+            $prod['return_remark'] = '';
+        }
+    }
+
+    unset($prod);
+
+    $data['products'] = $products;
+
+    $data['main_content'] = 'sales/invoices/edit_sales_return.php';
+
+    $this->load->view('includes/template', $data);
+}
+
+public function update_sales_return($sales_return_id)
+{
+    $post = $this->input->post();
+
+    $return_status = $this->input->post('return_status');
+
+    if (!in_array($return_status, ['Draft', 'Posted'])) {
+        $return_status = 'Draft';
+    }
+
+    $post['return_status'] = $return_status;
+
+    $result = $this->Sales_model
+                   ->updateSalesReturn($sales_return_id, $post);
+
+    if ($result) {
+
+        if ($return_status == 'Posted') {
+
+            $this->session->set_flashdata(
+                'success',
+                'Sales Return posted successfully!'
+            );
+
+        } else {
+
+            $this->session->set_flashdata(
+                'success',
+                'Sales Return draft updated successfully!'
+            );
+        }
+
+        redirect('Sales/list_invoices');
+
+    } else {
+
+        $this->session->set_flashdata(
+            'error',
+            'Error updating Sales Return.'
+        );
+
+        redirect(
+            'Sales/edit_sales_return/' . $sales_return_id
+        );
+    }
+}
+
+public function print_sales_return($sales_return_id)
+{
+    // =====================================================
+    // 1. Sales Return Master
+    // =====================================================
+
+    $sales_return = $this->Sales_model
+        ->get_sales_return_by_id($sales_return_id);
+
+    if (empty($sales_return)) {
+        show_error('Sales Return not found', 404);
+    }
+
+    $invoice_id = $sales_return['invoice_id'] ?? null;
+
+    if (empty($invoice_id)) {
+        show_error('Invoice ID not found in Sales Return', 404);
+    }
+
+
+    // =====================================================
+    // 2. Invoice Master
+    // =====================================================
+
+    $invoice_master = $this->Sales_order_model
+        ->get_invoice_master($invoice_id);
+
+    if (empty($invoice_master)) {
+        show_error('Invoice not found', 404);
+    }
+
+
+    // =====================================================
+    // 3. Complete Invoice Details
+    // =====================================================
+
+    $invoice = $this->Sales_model
+        ->get_invoice_complete_details($invoice_id);
+
+    if (empty($invoice)) {
+        $invoice = [];
+    }
+
+
+    // =====================================================
+    // 4. Branch Details
+    // IMPORTANT:
+    // Load directly from invoice branch_id.
+    // Do not depend on quotation for header/footer.
+    // =====================================================
+
+    $branch = [];
+
+    $branch_id = $invoice_master['branch_id'] ?? null;
+
+    if (!empty($branch_id)) {
+
+        $branch = $this->db
+            ->where('branch_id', $branch_id)
+            ->get('branch_master')
+            ->row_array();
+
+        if (empty($branch)) {
+            $branch = [];
+        }
+    }
+
+
+    // =====================================================
+    // 5. Delivery Challan
+    // =====================================================
+
+    $delivery = [];
+
+    $delivery_id = $invoice_master['delivery_id'] ?? null;
+
+    if (!empty($delivery_id)) {
+
+        $delivery = $this->db
+            ->where('del_id', $delivery_id)
+            ->get('delivery_master')
+            ->row_array();
+
+        if (empty($delivery)) {
+            $delivery = [];
+        }
+    }
+
+
+    // =====================================================
+    // 6. Sales Order
+    // =====================================================
+
+    $so = [];
+
+    $so_id = $invoice_master['so_id'] ?? null;
+
+    if (!empty($so_id)) {
+
+        $so = $this->Sales_order_model
+            ->get_sales_order_master($so_id);
+
+        if (empty($so)) {
+            $so = [];
+        }
+    }
+
+
+    // =====================================================
+    // 7. Quotation
+    // =====================================================
+
+    $quotation = [];
+
+    /*
+     * First try quotation_id from invoice.
+     * If not available, fallback to sales order qtn_id.
+     */
+
+    $qtn_id = $invoice_master['quotation_id'] ?? null;
+
+    if (empty($qtn_id) && !empty($so['qtn_id'])) {
+        $qtn_id = $so['qtn_id'];
+    }
+
+    if (!empty($qtn_id)) {
+
+        $quotation = $this->Sales_order_model
+            ->get_quotation_print_data($qtn_id);
+
+        if (empty($quotation)) {
+            $quotation = [];
+        }
+    }
+
+
+    // =====================================================
+    // 8. Prepared By
+    // =====================================================
+
+    $prepared_by_id = $sales_return['created_by'] ?? null;
+
+    $prepared_by_name = '';
+    $prepared_signature = '';
+
+    if (!empty($prepared_by_id)) {
+
+        $prepared_emp = $this->Company_model
+            ->get_employee_by_id($prepared_by_id);
+
+        if (!empty($prepared_emp)) {
+
+            $prepared_by_name =
+                $prepared_emp->employee_name ?? '';
+
+            $prepared_signature =
+                $prepared_emp->signature_file ?? '';
+        }
+    }
+
+
+    // =====================================================
+    // 9. Main Data
+    // =====================================================
+
+    $data = [
+
+        // ============================================
+        // Sales Return
+        // ============================================
+
+        'sales_return' => $sales_return,
+
+
+        // ============================================
+        // Invoice
+        // ============================================
+
+        'invoice_master' => $invoice_master,
+        'invoice'        => $invoice,
+
+
+        // ============================================
+        // Delivery Challan
+        // ============================================
+
+        'delivery' => $delivery,
+
+
+        // ============================================
+        // Sales Order
+        // ============================================
+
+        'so' => $so,
+
+
+        // ============================================
+        // Quotation
+        // ============================================
+
+        'quotation' => $quotation,
+
+
+        // ============================================
+        // Branch
+        // Directly from branch_master
+        // ============================================
+
+        'branch_name' =>
+            $branch['branch_name']
+            ?? ($quotation['branch_name']
+            ?? ($invoice['branch_name'] ?? '')),
+
+        'branch_code' =>
+            $branch['branch_code'] ?? '',
+
+        'branch_header' =>
+            $branch['branch_header'] ?? '',
+
+        'branch_footer' =>
+            $branch['branch_footer'] ?? '',
+
+        'branch_logo' =>
+            $branch['branch_logo'] ?? '',
+
+        'branch_stamp' =>
+            $branch['branch_stamp'] ?? '',
+
+        'branch_contact' =>
+            $branch['branch_contact'] ?? '',
+
+        'branch_email' =>
+            $branch['branch_email'] ?? '',
+
+        'branch_location' =>
+            $branch['branch_location'] ?? '',
+
+        'branch_address' =>
+            $branch['branch_address'] ?? '',
+
+        'branch_website' =>
+            $branch['branch_web'] ?? '',
+
+        'branch_trn' =>
+            $branch['branch_trn'] ?? '',
+
+
+        // ============================================
+        // Customer
+        // ============================================
+
+        'customer_name' =>
+            $quotation['customer_name']
+            ?? ($invoice['customer_name'] ?? ''),
+
+        'customer_address' =>
+            $quotation['customer_address']
+            ?? ($invoice['customer_address'] ?? ''),
+
+        'customer_email' =>
+            $quotation['customer_email']
+            ?? ($invoice['customer_email'] ?? ''),
+
+        'customer_trn' =>
+            $quotation['customer_TR_no']
+            ?? ($invoice['customer_TR_no'] ?? ''),
+
+        'contact_number' =>
+            $quotation['contact_number']
+            ?? ($invoice['contact_number'] ?? ''),
+
+        'emirate' =>
+            $quotation['emirate']
+            ?? ($invoice['emirate'] ?? ''),
+
+
+        // ============================================
+        // Project
+        // ============================================
+
+        'project_name' =>
+            $quotation['project_name']
+            ?? ($invoice['project_name'] ?? ''),
+
+        'project_location' =>
+            $quotation['project_location']
+            ?? ($invoice['project_location'] ?? ''),
+
+
+        // ============================================
+        // Prepared By
+        // ============================================
+
+        'prepared_by_name' =>
+            $prepared_by_name,
+
+        'prepared_signature' =>
+            $prepared_signature
+    ];
+
+
+    // =====================================================
+    // 10. Return Products
+    // =====================================================
+
+    $data['products'] = $this->Sales_model
+        ->get_sales_return_products_print($sales_return_id);
+
+    if (empty($data['products'])) {
+        $data['products'] = [];
+    }
+
+
+    // =====================================================
+    // 11. Invoice Address
+    // =====================================================
+
+    $data['invoice_address'] = $this->Sales_model
+        ->get_invoice_address_details($invoice_id);
+
+    if (empty($data['invoice_address'])) {
+        $data['invoice_address'] = [];
+    }
+
+
+    // =====================================================
+    // 12. DOMPDF Options
+    // =====================================================
+
+    $options = new \Dompdf\Options();
+
+    $options->set('isHtml5ParserEnabled', true);
+
+    $options->set('isRemoteEnabled', true);
+
+    /*
+     * Allow Dompdf to access files inside project root.
+     */
+    $options->set(
+        'chroot',
+        realpath(FCPATH)
+    );
+
+    $dompdf = new \Dompdf\Dompdf($options);
+
+
+    // =====================================================
+    // 13. Header Path
+    // =====================================================
+
+    $data['headerPath'] = '';
+
+    if (!empty($data['branch_header'])) {
+
+        $header = ltrim(
+            str_replace('\\', '/', $data['branch_header']),
+            '/'
+        );
+
+        /*
+         * If database contains full http URL,
+         * use directly.
+         */
+        if (
+            strpos($header, 'http://') === 0 ||
+            strpos($header, 'https://') === 0
+        ) {
+
+            $data['headerPath'] = $header;
+
+        } else {
+
+            /*
+             * Normal relative upload path.
+             */
+            $data['headerPath'] = base_url($header);
+        }
+    }
+
+
+    // =====================================================
+    // 14. Footer Path
+    // =====================================================
+
+    $data['footerPath'] = '';
+
+    if (!empty($data['branch_footer'])) {
+
+        $footer = ltrim(
+            str_replace('\\', '/', $data['branch_footer']),
+            '/'
+        );
+
+        if (
+            strpos($footer, 'http://') === 0 ||
+            strpos($footer, 'https://') === 0
+        ) {
+
+            $data['footerPath'] = $footer;
+
+        } else {
+
+            $data['footerPath'] = base_url($footer);
+        }
+    }
+
+
+    // =====================================================
+    // 15. Branch Stamp Path
+    // =====================================================
+
+    $data['stampPath'] = '';
+
+    if (!empty($data['branch_stamp'])) {
+
+        $stamp = ltrim(
+            str_replace('\\', '/', $data['branch_stamp']),
+            '/'
+        );
+
+        if (
+            strpos($stamp, 'http://') === 0 ||
+            strpos($stamp, 'https://') === 0
+        ) {
+
+            $data['stampPath'] = $stamp;
+
+        } else {
+
+            $data['stampPath'] = base_url($stamp);
+        }
+    }
+
+
+    // =====================================================
+    // DEBUG
+    // Uncomment temporarily if header/footer not showing
+    // =====================================================
+
+    /*
+    echo '<pre>';
+
+    print_r([
+        'invoice_id'     => $invoice_id,
+        'branch_id'      => $branch_id,
+        'branch'         => $branch,
+        'branch_header'  => $data['branch_header'],
+        'branch_footer'  => $data['branch_footer'],
+        'headerPath'     => $data['headerPath'],
+        'footerPath'     => $data['footerPath'],
+    ]);
+
+    die;
+    */
+
+
+    // =====================================================
+    // 16. Load Print View
+    // =====================================================
+
+    $html = $this->load->view(
+        'sales/invoices/print_sales_return.php',
+        $data,
+        true
+    );
+
+
+    // =====================================================
+    // 17. Generate PDF
+    // =====================================================
+
+    $dompdf->loadHtml($html);
+
+    $dompdf->setPaper(
+        'A4',
+        'portrait'
+    );
+
+    $dompdf->render();
+
+
+    // =====================================================
+    // 18. Stream PDF
+    // =====================================================
+
+    $dompdf->stream(
+        'sales_return_' . $sales_return_id . '.pdf',
+        [
+            'Attachment' => 0
+        ]
+    );
+}
+public function list_monthly_quotations()
+	{
+		$data['title'] = 'Quotation List';
+
+		$firstDay = (new DateTime('first day of this month'))->format('Y-m-d');
+		$lastDay  = (new DateTime('last day of this month'))->format('Y-m-d');
+
+		$data['quotations'] = $this->Sales_model->get_monthly_quotation_master(
+			$firstDay,
+			$lastDay
+		);
+
+		$data['main_content'] = 'sales/quotation/list_quotation.php';
+
+		$this->load->view('includes/template', $data);
+	}
+
+	public function check_invoice_payment()
+{
+    $invoice_id  = $this->input->post('invoice_id');
+
+    $this->db->where('voucher_type', 'R');
+    $this->db->where('trans_id', $invoice_id);
+
+    $count = $this->db->count_all_results('voucher_transaction');
+
+    echo json_encode([
+        'exists' => ($count > 0)
+    ]);
+}
+
 }

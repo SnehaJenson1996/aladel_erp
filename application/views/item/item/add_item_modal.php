@@ -36,7 +36,15 @@
           <option value="">-- Select Unit --</option>
           <?php foreach ($active_units as $unit): ?>
             <option value="<?= htmlspecialchars($unit->unit_id) ?>"
-              <?= isset($item) && $item['item_unit'] == $unit->unit_id ? 'selected' : '' ?>>
+              <?php
+                $isSelected = false;
+                if (isset($item) && isset($item['item_unit']) && $item['item_unit'] == $unit->unit_id) {
+                  $isSelected = true;
+                } elseif (!isset($item) && strtolower(trim($unit->unit_name)) === 'numbers') {
+                  $isSelected = true;
+                }
+                echo $isSelected ? 'selected' : '';
+              ?>>
               <?= htmlspecialchars($unit->unit_name) ?>
             </option>
           <?php endforeach; ?>

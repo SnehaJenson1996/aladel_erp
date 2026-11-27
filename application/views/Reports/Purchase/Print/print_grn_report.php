@@ -56,49 +56,93 @@
             <th style="width:15%; border:1px solid #000;">GRN Code</th>
             <th style="width:15%; border:1px solid #000;">GRN Date</th>
             <th style="width:35%; border:1px solid #000;">Supplier</th>
-            <th style="width:20%; border:1px solid #000; text-align:right;">Grand Total</th>
+<th class="text-center" style="border:1px solid #000;">CCY</th>
+<th class="text-right" style="border:1px solid #000;">Grand Total</th>
+<th class="text-right" style="border:1px solid #000;">Rate</th>
+<th class="text-right" style="border:1px solid #000;">Amount (AED)</th>
         </tr>
     </thead>
 
     <tbody>
-        <?php 
-        $sl_no = 1;
-        $total_grand = 0;
 
-        foreach ($records as $detail): 
-            $total_grand += $detail->grand_total;
-        ?>
-            <tr>
-                <td style="border:1px solid #000; text-align:center;">
-                    <?php echo $sl_no++; ?>
-                </td>
-                <td style="border:1px solid #000;">
-                    <?php echo $detail->grn_code; ?>
-                </td>
-                <td style="border:1px solid #000;">
-                    <?php echo $detail->grn_date; ?>
-                </td>
-                <td style="border:1px solid #000;">
-                    <?php echo $detail->supplier_name; ?>
-                </td>
-                <td style="border:1px solid #000; text-align:right;">
-                    <?php echo number_format($detail->grand_total, 2); ?>
-                </td>
-            </tr>
-        <?php endforeach; ?>
+<?php
+$sl_no = 1;
+$total_aed = 0;
 
-        <!-- Total row -->
-        <tr style="font-weight:bold;">
-            <td colspan="4"
-                style="border:1px solid #000; text-align:right;">
-                Total
-            </td>
-            <td style="border:1px solid #000; text-align:right;">
-                <?php echo number_format($total_grand, 2); ?>
-            </td>
-        </tr>
-    </tbody>
-</table>
+foreach ($records as $detail):
+
+    $currency = !empty($detail->currency)
+        ? strtoupper(trim($detail->currency))
+        : 'AED';
+
+    $rate = !empty($detail->currency_rate)
+        ? (float)$detail->currency_rate
+        : 1;
+
+    if ($currency === 'AED') {
+        $rate = 1;
+    }
+
+    $aed_total = !empty($detail->converted_total)
+        ? (float)$detail->converted_total
+        : ((float)$detail->grand_total * $rate);
+
+    $total_aed += $aed_total;
+?>
+
+<tr>
+
+    <td style="border:1px solid #000; text-align:center;">
+        <?= $sl_no++; ?>
+    </td>
+
+    <td style="border:1px solid #000;">
+        <?= $detail->grn_code; ?>
+    </td>
+
+    <td style="border:1px solid #000;">
+        <?= $detail->grn_date; ?>
+    </td>
+
+    <td style="border:1px solid #000;">
+        <?= $detail->supplier_name; ?>
+    </td>
+
+    <td style="border:1px solid #000; text-align:center;">
+        <?= $currency; ?>
+    </td>
+
+    <td style="border:1px solid #000; text-align:right;">
+        <?= number_format((float)$detail->grand_total, 2); ?>
+    </td>
+
+    <td style="border:1px solid #000; text-align:right;">
+        <?= number_format($rate, 4); ?>
+    </td>
+
+    <td style="border:1px solid #000; text-align:right;">
+        <?= number_format($aed_total, 2); ?>
+    </td>
+
+</tr>
+
+<?php endforeach; ?>
+
+
+<tr style="font-weight:bold; background:#f2f2f2;">
+
+    <td colspan="7"
+        style="border:1px solid #000; text-align:right;">
+        Total Amount (AED)
+    </td>
+
+    <td style="border:1px solid #000; text-align:right;">
+        <?= number_format($total_aed, 2); ?>
+    </td>
+
+</tr>
+
+</tbody></table>
 	</td>
 	</tr>
                

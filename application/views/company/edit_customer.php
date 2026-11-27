@@ -1,3 +1,6 @@
+<?php if ($this->session->flashdata('error')): ?>
+<div class="alert alert-danger"><?= html_escape(strip_tags($this->session->flashdata('error'))) ?></div>
+<?php endif; ?>
 <div class="clearfix"></div>
 <div class="row">
     <div class="col-md-12 col-sm-12 ">
@@ -60,7 +63,7 @@
                         <div class="form-group">
                             <label>Contact Number</label>
                             <?= form_error('customer_number', '<small class="text-danger">', '</small>') ?>
-                            <input type="text" name="customer_number" class="form-control" pattern="[0-9]+" value="<?= $customer_data->contact_number ?>">
+                            <input type="text" name="customer_number" class="form-control" value="<?= $customer_data->contact_number ?>">
                         </div>
                     </div>
 
@@ -121,13 +124,12 @@
                     <!-- Location -->
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label>Emirate <span class="text-danger">*</span></label>
-                            <?= form_error('emirate', '<small class="text-danger">', '</small>') ?>
-                            <select name="emirate" class="form-control">
-                                <?php
-                                $emirates = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
-                                foreach ($emirates as $emirate): ?>
-                                    <option value="<?= $emirate ?>" <?= ($customer_data->emirate == $emirate) ? 'selected' : '' ?>><?= $emirate ?></option>
+                            <label>Location</label>
+                            <?= form_error('location_id', '<small class="text-danger">', '</small>') ?>
+                            <select name="location_id" class="form-control">
+                                <option value="">Select</option>
+                                <?php foreach ($location_list as $location): ?>
+                                    <option value="<?= $location->location_id ?>" <?= ($selected_location_id == $location->location_id) ? 'selected' : '' ?>><?= $location->location_name ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -229,13 +231,13 @@ document.querySelector('form').addEventListener('submit', function (e) {
     }
 
     // Required fields
-    checkRequired(form.branch, 'Branch');
     checkRequired(form.customer_name, 'Customer Name');
+    checkRequired(form.branch, 'Branch');
     // checkRequired(form.trn_no, 'TRN No');
     // checkRequired(form.trade_license_no, 'Trade License No');
     // checkRequired(form.license_issue_date, 'License Issue Date');
     // checkRequired(form.license_expiry_date, 'License Expiry Date');
-    checkRequired(form.emirate, 'Emirate');
+    // checkRequired(form.emirate, 'Emirate');
 
     // Optional but format-specific fields
     const emailInput = form.customer_email;
@@ -304,7 +306,15 @@ document.querySelector('form').addEventListener('submit', function (e) {
     if (!valid) {
         alert("Please correct the following errors:\n\n" + errors.join("\n"));
     } else {
-        form.submit(); // All good, submit now
+        $.post('<?= base_url('index.php/Company/check_customer') ?>', $(form).serialize(), null, 'json')
+            .done(function (res) {
+                if (res.errors.length) {
+                    alert('Please fix the following errors:\n\n' + res.errors.join('\n'));
+                } else {
+                    form.submit();
+                }
+            })
+            .fail(function () { alert('Could not validate the customer. Please try again.'); });
     }
 });
 </script>

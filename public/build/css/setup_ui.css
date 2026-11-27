@@ -1,0 +1,495 @@
+/* Setup module UI refresh (Hundred Media / Hope UI inspired).
+   Scoped to body.setup-ui so no other screen is affected. */
+body.setup-ui {
+  --su-primary: #3a57e8;
+  --su-primary-dark: #2f46c0;
+  --su-border: #e3e7ef;
+  --su-text: #232d42;
+  --su-muted: #8a92a6;
+  --su-radius: 10px;
+}
+
+/* Card / panel */
+.setup-ui .x_panel {
+  border: 0;
+  border-radius: var(--su-radius);
+  box-shadow: 0 2px 14px rgba(35, 45, 66, .08);
+  padding: 20px 24px;
+}
+.setup-ui .x_title { border-bottom: 1px solid var(--su-border); padding-bottom: 12px; }
+.setup-ui .x_title h2 { color: var(--su-text); font-weight: 600; }
+.setup-ui .card-body { padding: 24px; }
+
+/* Labels */
+.setup-ui label,
+.setup-ui .col-form-label {
+  color: var(--su-text);
+  font-weight: 600;
+  font-size: 13px;
+}
+.setup-ui .required,
+.setup-ui label span[style*="red"] { color: #e5484d !important; }
+
+/* Inputs */
+.setup-ui .form-control,
+.setup-ui select.form-control,
+.setup-ui textarea.form-control {
+  height: auto;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--su-border);
+  border-radius: 8px;
+  color: var(--su-text);
+  background-color: #fff;
+  box-shadow: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.setup-ui .form-control:focus {
+  border-color: var(--su-primary);
+  box-shadow: 0 0 0 3px rgba(58, 87, 232, .15);
+  outline: 0;
+}
+.setup-ui .form-control[readonly]:not(.date-picker),
+.setup-ui .form-control:disabled { background: #f6f8fb; }
+.setup-ui .form-control.is-invalid { border-color: #e5484d; }
+.setup-ui .form-control::placeholder { color: var(--su-muted); }
+.setup-ui .form-group.row,
+.setup-ui .item.form-group { margin-bottom: 18px; }
+
+/* Buttons */
+.setup-ui .btn { border-radius: 8px; padding: 8px 18px; font-weight: 600; border: 0; }
+.setup-ui .btn-primary { background: var(--su-primary); color: #fff; }
+.setup-ui .btn-primary:hover,
+.setup-ui .btn-primary:focus { background: var(--su-primary-dark); }
+.setup-ui .btn-default,
+.setup-ui .btn-secondary {
+  background: #eef1f8; color: var(--su-text);
+}
+.setup-ui .btn-default:hover,
+.setup-ui .btn-secondary:hover { background: #e1e6f2; }
+.setup-ui .btn-danger { background: #e5484d; }
+
+/* Tables */
+.setup-ui .table { border-collapse: separate; border-spacing: 0; }
+.setup-ui .table > thead > tr > th {
+  background: #f6f8fb;
+  color: var(--su-text);
+  font-weight: 600;
+  border-bottom: 1px solid var(--su-border);
+  border-top: 0;
+  white-space: nowrap;
+}
+.setup-ui .table > tbody > tr > td {
+  vertical-align: middle;
+  border-top: 1px solid var(--su-border);
+  color: var(--su-text);
+}
+.setup-ui .table-striped > tbody > tr:nth-of-type(odd) { background: #fbfcfe; }
+.setup-ui .table > tbody > tr:hover { background: #f1f4fd; }
+.setup-ui .table td a { margin-right: 8px; }
+
+/* DataTables */
+.setup-ui .dataTables_wrapper .dataTables_filter input,
+.setup-ui .dataTables_wrapper .dataTables_length select {
+  border: 1px solid var(--su-border);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+.setup-ui .pagination > .active > a,
+.setup-ui .pagination > .active > a:hover {
+  background: var(--su-primary); border-color: var(--su-primary);
+}
+
+/* Select2 */
+.setup-ui .select2-container--default .select2-selection--single {
+  height: 38px; border: 1px solid var(--su-border); border-radius: 8px;
+}
+.setup-ui .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 36px; }
+.setup-ui .select2-container--default .select2-selection--single .select2-selection__arrow { height: 36px; }
+
+/* Page title with icon + pill action buttons */
+.setup-ui .page-title .title_left h3 {
+  color: var(--su-text);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+.setup-ui .setup-title-icon {
+  width: 38px; height: 38px; line-height: 38px;
+  text-align: center;
+  margin-right: 12px;
+  border-radius: 10px;
+  background: rgba(58, 87, 232, .12);
+  color: var(--su-primary);
+  font-size: 18px;
+}
+.setup-ui .page-title .title_right .btn-group .btn {
+  border-radius: 50px;
+  background: rgba(58, 87, 232, .12);
+  color: var(--su-primary);
+  padding: 5px 14px;
+  font-size: 12px;
+}
+.setup-ui .page-title .title_right .btn-group .btn:hover { background: var(--su-primary); color: #fff; }
+
+/* ---------- Round 2 polish ---------- */
+
+/* Consistent button colours (success/warning used on many forms) */
+.setup-ui .btn-success { background: #1aa053; color: #fff; }
+.setup-ui .btn-success:hover { background: #158343; }
+.setup-ui .btn-warning { background: #f16a1b; color: #fff; }
+.setup-ui .btn-warning:hover { background: #d35a12; }
+.setup-ui .btn-sm, .setup-ui .btn-xs { padding: 5px 12px; font-size: 12px; }
+.setup-ui .btn { transition: background .15s, box-shadow .15s, transform .05s; }
+.setup-ui .btn:active { transform: translateY(1px); }
+.setup-ui .btn-primary:focus,
+.setup-ui .btn-success:focus { box-shadow: 0 0 0 3px rgba(58, 87, 232, .25); }
+
+/* Row action icons (pencil / trash / eye) become soft round buttons */
+.setup-ui .table td a > .glyphicon,
+.setup-ui .table td a > .fa {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  font-size: 13px;
+  transition: background .15s, color .15s;
+}
+.setup-ui .table td a > .glyphicon-pencil,
+.setup-ui .table td a > .fa-pencil,
+.setup-ui .table td a > .fa-edit { background: rgba(58, 87, 232, .12); color: var(--su-primary); }
+.setup-ui .table td a > .glyphicon-trash,
+.setup-ui .table td a > .fa-trash { background: rgba(229, 72, 77, .12); color: #e5484d; }
+.setup-ui .table td a > .glyphicon-eye-open,
+.setup-ui .table td a > .fa-eye { background: rgba(26, 160, 83, .12); color: #1aa053; }
+.setup-ui .table td a:hover > .glyphicon-pencil,
+.setup-ui .table td a:hover > .fa-pencil { background: var(--su-primary); color: #fff; }
+.setup-ui .table td a:hover > .glyphicon-trash,
+.setup-ui .table td a:hover > .fa-trash { background: #e5484d; color: #fff; }
+.setup-ui .table td a:hover > .glyphicon-eye-open,
+.setup-ui .table td a:hover > .fa-eye { background: #1aa053; color: #fff; }
+
+/* Bordered tables inside forms (line items) */
+.setup-ui .table-bordered { border: 1px solid var(--su-border); border-radius: 8px; overflow: hidden; }
+.setup-ui .table-bordered > thead > tr > th,
+.setup-ui .table-bordered > tbody > tr > td { border: 1px solid var(--su-border); }
+.setup-ui .table .form-control { min-height: 34px; }
+
+/* Alerts */
+.setup-ui .alert { border: 0; border-left: 4px solid; border-radius: 8px; padding: 12px 16px; }
+.setup-ui .alert-success { background: #e8f6ee; color: #14683a; border-color: #1aa053; }
+.setup-ui .alert-danger  { background: #fdecec; color: #a4262c; border-color: #e5484d; }
+.setup-ui .alert-warning { background: #fff4e5; color: #8a4b08; border-color: #f16a1b; }
+.setup-ui .alert-info    { background: #e9eefc; color: #2a3f9c; border-color: var(--su-primary); }
+
+/* Form footer / divider */
+.setup-ui .ln_solid { border-top: 1px solid var(--su-border); margin: 24px 0 18px; height: 1px; background: none; }
+.setup-ui form .form-group:last-child { margin-bottom: 0; }
+
+/* Panel title strip */
+.setup-ui .x_title h2 { font-size: 16px; }
+.setup-ui .x_title { margin-bottom: 14px; }
+
+/* Checkbox / radio accent */
+.setup-ui input[type="checkbox"],
+.setup-ui input[type="radio"] { accent-color: var(--su-primary); }
+
+/* Modals */
+.setup-ui .modal-content { border: 0; border-radius: 12px; box-shadow: 0 10px 40px rgba(35, 45, 66, .2); }
+.setup-ui .modal-header { border-bottom: 1px solid var(--su-border); }
+.setup-ui .modal-footer { border-top: 1px solid var(--su-border); }
+
+/* Status text helpers */
+.setup-ui .label-success, .setup-ui .badge-success { background: #1aa053; border-radius: 50px; padding: 4px 10px; }
+.setup-ui .label-danger,  .setup-ui .badge-danger  { background: #e5484d; border-radius: 50px; padding: 4px 10px; }
+.setup-ui .text-danger { color: #e5484d !important; }
+
+/* DataTables toolbar spacing + buttons */
+.setup-ui .dataTables_wrapper .dt-buttons .btn,
+.setup-ui .dataTables_wrapper .dt-buttons .dt-button {
+  border-radius: 8px; background: #eef1f8; color: var(--su-text); border: 0; margin-right: 6px;
+}
+.setup-ui .dataTables_wrapper .dataTables_info { color: var(--su-muted); }
+.setup-ui .dataTables_wrapper .dataTables_filter input:focus { border-color: var(--su-primary); outline: 0; }
+
+/* Mobile */
+@media (max-width: 767px) {
+  .setup-ui .x_panel { padding: 14px; }
+  .setup-ui .card-body { padding: 14px; }
+  .setup-ui .page-title .title_right { width: 100%; }
+}
+
+/* ---------- Section headings with icons ---------- */
+.setup-ui .sec-heading {
+  display: flex; align-items: center;
+  margin: 26px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--su-border);
+  color: var(--su-text);
+  font-weight: 600; font-size: 15px;
+}
+.setup-ui .sec-icon {
+  width: 32px; height: 32px; line-height: 32px;
+  text-align: center; margin-right: 10px;
+  border-radius: 8px;
+  background: rgba(58, 87, 232, .12);
+  color: var(--su-primary);
+  font-size: 15px;
+}
+.setup-ui .x_title .sec-icon { width: 30px; height: 30px; line-height: 30px; }
+.setup-ui .x_title h2.sec-heading { border-bottom: 0; margin: 0; padding: 0; }
+
+/* ---------- One button style for all form actions ---------- */
+.setup-ui button[type="submit"],
+.setup-ui input[type="submit"],
+.setup-ui form .btn-success:not(.btn-sm):not(.btn-xs),
+.setup-ui form .btn-warning:not(.btn-sm):not(.btn-xs) {
+  background: var(--su-primary); color: #fff; border: 0;
+  border-radius: 8px; padding: 9px 26px; font-weight: 600;
+}
+.setup-ui button[type="submit"]:hover,
+.setup-ui input[type="submit"]:hover,
+.setup-ui form .btn-success:not(.btn-sm):not(.btn-xs):hover,
+.setup-ui form .btn-warning:not(.btn-sm):not(.btn-xs):hover { background: var(--su-primary-dark); color: #fff; }
+.setup-ui button[type="reset"],
+.setup-ui a.btn-default, .setup-ui a.btn-secondary.cancel {
+  background: #eef1f8; color: var(--su-text); border: 0;
+  border-radius: 8px; padding: 9px 26px; font-weight: 600;
+}
+.setup-ui button[type="reset"]:hover { background: #e1e6f2; }
+/* add-row (+) and remove-row buttons */
+.setup-ui .btn-sm.btn-success, .setup-ui .btn-xs.btn-success { background: #1aa053; }
+.setup-ui .btn-sm.btn-danger,  .setup-ui .btn-xs.btn-danger  { background: #e5484d; }
+.setup-ui .btn-sm.btn-success, .setup-ui .btn-sm.btn-danger { border-radius: 8px; padding: 5px 11px; }
+
+/* ---------- List pages (Hundred Media style) ---------- */
+.setup-ui .su-dt-card,
+.setup-ui .su-table-wrap {
+  border: 1px solid var(--su-border);
+  border-radius: 12px;
+  background: #fff;
+  padding: 14px 16px 10px;
+  overflow-x: auto;
+}
+.setup-ui .su-table-wrap { padding: 0; }
+.setup-ui .su-dt-card .table, .setup-ui .su-table-wrap .table { margin-bottom: 0; }
+.setup-ui .su-dt-card table.dataTable { border-collapse: separate; border-spacing: 0; width: 100% !important; }
+
+/* header row */
+.setup-ui table.table > thead > tr > th {
+  font-size: 12px; text-transform: uppercase; letter-spacing: .4px;
+  color: #5b6477; padding: 12px 14px;
+}
+.setup-ui table.table > tbody > tr > td { padding: 12px 14px; font-size: 13px; }
+.setup-ui table.table > tbody > tr:last-child > td { border-bottom: 0; }
+.setup-ui table.dataTable thead .sorting:after,
+.setup-ui table.dataTable thead .sorting_asc:after,
+.setup-ui table.dataTable thead .sorting_desc:after { opacity: .5; }
+
+/* toolbar: length + search */
+.setup-ui .dataTables_wrapper .dataTables_length,
+.setup-ui .dataTables_wrapper .dataTables_filter { margin-bottom: 14px; }
+.setup-ui .dataTables_wrapper .dataTables_filter input.su-search {
+  min-width: 240px;
+  padding-left: 34px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a92a6' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E") no-repeat 11px center;
+}
+.setup-ui .dataTables_wrapper .dataTables_length select { min-width: 64px; }
+
+/* pagination as rounded buttons */
+.setup-ui .dataTables_wrapper .pagination { margin: 8px 0; }
+.setup-ui .pagination > li > a,
+.setup-ui .pagination > li > span {
+  border: 0; margin: 0 2px; border-radius: 8px !important;
+  color: var(--su-text); background: #eef1f8; padding: 6px 12px;
+}
+.setup-ui .pagination > li > a:hover { background: #dfe5f6; }
+.setup-ui .pagination > .active > a { color: #fff !important; }
+.setup-ui .pagination > .disabled > a { opacity: .5; background: #f3f5fa; }
+
+/* status pills */
+.setup-ui .su-pill {
+  display: inline-block; padding: 3px 12px; border-radius: 50px;
+  font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.setup-ui .su-ok   { background: #e3f5ea; color: #14683a; }
+.setup-ui .su-bad  { background: #fdecec; color: #a4262c; }
+.setup-ui .su-warn { background: #fff1de; color: #8a4b08; }
+
+/* action column stays on one line */
+.setup-ui table.table td:last-child { white-space: nowrap; }
+
+/* empty state */
+.setup-ui table.dataTable td.dataTables_empty { padding: 36px 0; color: var(--su-muted); text-align: center; }
+
+/* ---------- Uniform button system ---------- */
+body.setup-ui .su-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 7px 20px !important;
+  border: 0 !important; border-radius: 8px !important;
+  font-size: 13px !important; font-weight: 600 !important; line-height: 1.2 !important;
+  text-transform: none; cursor: pointer; text-decoration: none !important;
+  box-shadow: none; transition: background .15s, box-shadow .15s, transform .05s;
+}
+body.setup-ui .su-btn:active { transform: translateY(1px); }
+body.setup-ui .su-btn .fa, body.setup-ui .su-btn .glyphicon { margin: 0; font-size: 13px; }
+body.setup-ui .su-btn.su-btn-icon { width: 36px; padding: 0 !important; }
+
+body.setup-ui .su-btn-primary   { background: #3a57e8 !important; color: #fff !important; }
+body.setup-ui .su-btn-primary:hover,
+body.setup-ui .su-btn-primary:focus { background: #2f46c0 !important; box-shadow: 0 0 0 3px rgba(58,87,232,.25); }
+
+body.setup-ui .su-btn-secondary { background: #eef1f8 !important; color: #232d42 !important; }
+body.setup-ui .su-btn-secondary:hover,
+body.setup-ui .su-btn-secondary:focus { background: #dfe5f4 !important; }
+
+body.setup-ui .su-btn-add       { background: #1aa053 !important; color: #fff !important; }
+body.setup-ui .su-btn-add:hover,
+body.setup-ui .su-btn-add:focus { background: #158343 !important; box-shadow: 0 0 0 3px rgba(26,160,83,.25); }
+
+body.setup-ui .su-btn-del       { background: #e5484d !important; color: #fff !important; }
+body.setup-ui .su-btn-del:hover,
+body.setup-ui .su-btn-del:focus { background: #c93a3f !important; box-shadow: 0 0 0 3px rgba(229,72,77,.25); }
+
+/* compact variant used inside tables / line items */
+body.setup-ui table .su-btn { min-height: 32px; padding: 5px 12px !important; }
+body.setup-ui table .su-btn.su-btn-icon { width: 32px; padding: 0 !important; }
+
+body.setup-ui .su-btn[disabled], body.setup-ui .su-btn.disabled { opacity: .55; pointer-events: none; }
+
+/* spacing between action buttons in form footers */
+body.setup-ui form .su-btn + .su-btn { margin-left: 8px; }
+
+/* icons inside role buttons must not pick up the round row-action tint */
+body.setup-ui .table td a.su-btn > .fa,
+body.setup-ui .table td a.su-btn > .glyphicon {
+  width: auto; height: auto; background: transparent !important; color: inherit !important; border-radius: 0;
+}
+
+/* ---------- Full-width headings & tables inside .form-group.row (flex row) ---------- */
+.setup-ui .form-group.row > h3,
+.setup-ui .form-group.row > h4,
+.setup-ui .form-group.row > h5,
+.setup-ui .form-group.row > h6,
+.setup-ui .form-group.row > table,
+.setup-ui .form-group.row > .table-responsive,
+.setup-ui .form-group.row > .dt-responsive,
+.setup-ui .form-group.row > .x_title,
+.setup-ui .form-row > h4, .setup-ui .form-row > h5, .setup-ui .form-row > h6,
+.setup-ui .form-row > table {
+  flex: 0 0 100%;
+  max-width: 100%;
+  width: 100%;
+}
+/* match the row gutter so heading/table line up with the fields above */
+.setup-ui .form-group.row > h3.sec-heading,
+.setup-ui .form-group.row > h4.sec-heading,
+.setup-ui .form-group.row > h5.sec-heading,
+.setup-ui .form-group.row > h6.sec-heading {
+  width: calc(100% - 20px);
+  max-width: calc(100% - 20px);
+  margin-left: 10px; margin-right: 10px;
+}
+.setup-ui .form-group.row > table { margin-left: 10px; margin-right: 10px; width: calc(100% - 20px); max-width: calc(100% - 20px); }
+
+/* line-item tables inside forms */
+.setup-ui form table.table { table-layout: auto; }
+.setup-ui form table.table > thead > tr > th { vertical-align: middle; }
+.setup-ui form table.table > tbody > tr > td { vertical-align: middle; }
+.setup-ui form table.table td .select2-container { width: 100% !important; min-width: 140px; }
+.setup-ui form table.table td .form-control,
+.setup-ui form table.table td select.form-select { width: 100%; min-width: 90px; }
+.setup-ui form table.table td:last-child,
+.setup-ui form table.table th:last-child { width: 1%; white-space: nowrap; text-align: center; }
+.setup-ui .form-select { height: auto; min-height: 38px; border: 1px solid var(--su-border); border-radius: 8px; padding: 6px 12px; }
+
+/* labels vertically centred against inputs in grid rows */
+@media (min-width: 768px) {
+  .setup-ui .form-group.row > label.col-form-label { padding-top: 9px; padding-bottom: 0; }
+}
+
+/* plain add/remove row links in line-item tables */
+.setup-ui form table th a > .fa-plus,
+.setup-ui form table th a > .glyphicon-plus,
+.setup-ui form table td a > .fa-plus,
+.setup-ui form table td a > .glyphicon-plus {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px;
+  background: #1aa053; color: #fff; font-size: 13px; cursor: pointer;
+  transition: background .15s;
+}
+.setup-ui form table th a:hover > .fa-plus,
+.setup-ui form table th a:hover > .glyphicon-plus { background: #158343; }
+.setup-ui form table td a > .fa-trash,
+.setup-ui form table td a > .glyphicon-trash {
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+  background: #e5484d; color: #fff;
+}
+.setup-ui form table td a:hover > .fa-trash,
+.setup-ui form table td a:hover > .glyphicon-trash { background: #c93a3f; color: #fff; }
+.setup-ui form table th a, .setup-ui form table td a { text-decoration: none; margin-right: 0; }
+
+/* Stacked heading + table blocks (e.g. complaint Visit / Material details) */
+.setup-ui .su-stack { display: block; width: 100%; }
+.setup-ui .su-stack > h6.sec-heading,
+.setup-ui .su-stack > h5.sec-heading,
+.setup-ui .su-stack > h4.sec-heading { width: 100%; max-width: 100%; margin: 8px 0 14px; }
+.setup-ui .su-stack > table { width: 100%; max-width: 100%; margin: 0 0 26px; }
+.setup-ui .su-stack > .form-group.row { margin-top: 6px; }
+
+/* ---------- Row add / delete controls: no solid green / red fills ---------- */
+/* add-row (+) : soft neutral tile, blue icon */
+body.setup-ui .su-btn-add,
+.setup-ui form table th a > .fa-plus,
+.setup-ui form table th a > .glyphicon-plus,
+.setup-ui form table td a > .fa-plus,
+.setup-ui form table td a > .glyphicon-plus {
+  background: #eef1f8 !important;
+  color: #3a57e8 !important;
+  box-shadow: none !important;
+}
+body.setup-ui .su-btn-add:hover,
+body.setup-ui .su-btn-add:focus,
+.setup-ui form table th a:hover > .fa-plus,
+.setup-ui form table th a:hover > .glyphicon-plus {
+  background: #dfe5f6 !important; color: #2f46c0 !important;
+}
+/* delete-row : transparent, red icon, soft tint on hover */
+body.setup-ui .su-btn-del,
+.setup-ui form table td a > .fa-trash,
+.setup-ui form table td a > .glyphicon-trash {
+  background: transparent !important;
+  color: #e5484d !important;
+  box-shadow: none !important;
+}
+body.setup-ui .su-btn-del:hover,
+body.setup-ui .su-btn-del:focus,
+.setup-ui form table td a:hover > .fa-trash,
+.setup-ui form table td a:hover > .glyphicon-trash {
+  background: rgba(229, 72, 77, .12) !important; color: #c93a3f !important;
+}
+/* keep the icon inside a role button transparent too */
+body.setup-ui .table td a.su-btn-del > .fa,
+body.setup-ui .table td a.su-btn-add > .fa { background: transparent !important; }
+
+/* uniform size + alignment of the row controls */
+.setup-ui form table th a > .fa-plus,
+.setup-ui form table td a > .fa-trash,
+.setup-ui form table td a > .glyphicon-trash,
+.setup-ui form table td a > .glyphicon-plus,
+body.setup-ui table .su-btn-add.su-btn-icon,
+body.setup-ui table .su-btn-del.su-btn-icon {
+  width: 32px; height: 32px; min-height: 32px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 !important; margin: 0 !important;
+}
+.setup-ui form table th:last-child,
+.setup-ui form table td:last-child { text-align: center; vertical-align: middle; width: 56px; }
+.setup-ui form table th:last-child a,
+.setup-ui form table td:last-child a { display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- AMC PPM: searchable technician dropdown ---------- */
+.setup-ui table td select.ppm-tech + .select2-container { display: block; width: 100% !important; min-width: 190px; text-align: left; }
+.setup-ui table td select.ppm-tech + .select2-container .select2-selection--single { height: 38px; }
+.setup-ui table td select.ppm-tech + .select2-container .select2-selection__rendered { line-height: 36px; padding-left: 12px; padding-right: 44px; }
+.setup-ui #dataTable1 td, .setup-ui #dataTable2 td { vertical-align: middle; }
+.setup-ui #dataTable2 th, .setup-ui #dataTable2 td { padding: 6px 4px; }

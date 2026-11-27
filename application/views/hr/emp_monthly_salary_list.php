@@ -1,4 +1,12 @@
-<div class="card-body">
+<style>
+    #datatable td a .fa-print {
+        color: black !important;
+        font-size: 18px;
+    }
+</style>
+<div class="x_panel">
+  <div class="x_content">
+
 
     <!-- FILTER ROW -->
     <form id="main" method="post"
@@ -62,63 +70,86 @@
 
         <table id="datatable" class="table table-striped table-bordered nowrap" style="width:100%;">
 
-            <thead>
-            <tr>
-                <th>Sr No</th>
-                <th>Employee Name</th>
-                <th>Salary Month</th>
-                <th>Working Days</th>
-                <th>Total Leave</th>
-                <th>Present Days</th>
-                <th>Paid Leave</th>
-                <th>Payment Days</th>
-                <th>Total Overtime</th>
-                <th>Overtime Amt</th>
-                <th>Basic Salary</th>
-                <th>Total Allowances</th>
-                <th>Total Deduction</th>
-                <th>Gross Pay</th>
-                <th>Net Pay</th>
-                <th>Remarks</th>
-                <th>Action</th>
-            </tr>
-            </thead>
+<thead>
+<tr>
+    <th>Sr No</th>
+    <th>Employee Name</th>
+    <th>Salary Month</th>
+    <th>Working Days</th>
+    <th>Present Days</th>
+    <th>Half Day</th>
+    <th>Absent Days</th>
+    <th>Payable Days</th>
+    <th>Total Overtime</th>
+    <th>Overtime Amt</th>
+    <th>Basic Salary</th>
+    <th>Total Allowances</th>
+    <th>Total Deduction</th>
+    <th>Gross Pay</th>
+    <th>Net Pay</th>
+    <th>Remarks</th>
+    <th>Action</th>
+</tr>
+</thead>
 
-            <tbody>
-            <?php $i=1; foreach($records as $row){ ?>
-                <tr>
-                    <td><?= $i++; ?></td>
-                    <td><?= $row->employee_name; ?></td>
-                    <td><?= !empty($row->salary_month) ? date('M-Y', strtotime($row->salary_month)) : ''; ?></td>
-                    <td><?= $row->working_days; ?></td>
-                    <td><?= $row->leave_days; ?></td>
-                    <td><?= $row->present_days; ?></td>
-                    <td><?= $row->paid_leave; ?></td>
-                    <td><?= $row->payment_days; ?></td>
-                    <td><?= $row->overtime; ?></td>
-                    <td><?= $row->overtime_amt; ?></td>
-                    <td><?= $row->basic_salary; ?></td>
-                    <td><?= $row->total_allowance; ?></td>
-                    <td><?= $row->total_deduction; ?></td>
-                    <td><?= $row->gross_salary; ?></td>
-                    <td><?= $row->net_salary; ?></td>
-                    <td><?= $row->remark; ?></td>
-                    <td>
-                        <!-- <a href="<?= base_url('index.php/Hr/edit_emp_monthly_salary/'.$row->sid); ?>">
-                            Edit
-                        </a>
-                        &nbsp; -->
-                        <a href="<?= base_url('index.php/Hr/print_monthly_payslip/'.$row->sid); ?>">
-                            Print
-                        </a>
-                    </td>
-                </tr>
-            <?php } ?>
-            </tbody>
+<tbody>
 
-        </table>
+<?php $i=1; foreach($records as $row){ ?>
 
+<tr>
+    <td><?= $i++; ?></td>
+
+    <td><?= $row->employee_name; ?></td>
+
+    <td>
+        <?= !empty($row->salary_month) ? date('M-Y', strtotime($row->salary_month)) : ''; ?>
+    </td>
+
+    <td><?= $row->working_days; ?></td>
+
+    <td><?= $row->present_days; ?></td>
+
+    <td><?= $row->half_days; ?></td>
+
+    <td><?= $row->absent_days; ?></td>
+
+    <td><?= $row->payment_days; ?></td>
+
+   <td><?= number_format((float)$row->overtime, 2); ?></td>
+
+<td>
+<?= number_format((float)($row->overtime_amt ?? 0), 2); ?>
+</td>
+    <td><?= number_format((float)($row->basic_salary ?? 0), 2); ?></td>
+    
+    <td><?= number_format($row->total_allowance,2); ?></td>
+
+    <td><?= number_format($row->total_deduction,2); ?></td>
+
+    <td><?= number_format($row->gross_salary,2); ?></td>
+
+    <td><?= number_format($row->net_salary,2); ?></td>
+
+    <td><?= $row->remark; ?></td>
+
+    <td>
+        <a href="<?= base_url('index.php/Hr/print_monthly_payslip/'.$row->sid); ?>" target="_blank">
+            <i class="fa fa-print"></i>
+        </a>
+        <!-- <a href="<?= base_url('index.php/Hr/print_monthly_payslip/'.$row->sid); ?>">
+            Print
+        </a> -->
+    </td>
+
+</tr>
+
+<?php } ?>
+
+</tbody>
+
+</table>
     </div>
+</div>
 </div>
 
 <script>

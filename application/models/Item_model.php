@@ -123,34 +123,54 @@ class Item_model extends CI_Model {
 	// }
 
     //item master
-public function get_all_item_list(){
-        $this->db->select('im.*,um.unit_name, um.unit_id');
-        $this->db->from('item_master im');
-        $this->db->join('unit_master um','im.item_unit=um.unit_id');
-        $query = $this->db->get()->result();
-        return $query; 
+// public function get_all_item_list(){
+//         $this->db->select('im.*,um.unit_name, um.unit_id');
+//         $this->db->from('item_master im');
+//         $this->db->join('unit_master um','im.item_unit=um.unit_id');
+//         $query = $this->db->get()->result();
+//         return $query; 
+// }
+
+public function get_all_item_list()
+{
+    $this->db->select('im.*, um.unit_name');
+    $this->db->from('item_master im');
+    $this->db->join('unit_master um', 'im.item_unit = um.unit_id', 'left');
+
+    // Alphabetical ascending order A-Z
+    $this->db->order_by('TRIM(im.item_name)', 'ASC', false);
+
+    return $this->db->get()->result();
 }
 
 public function get_active_item_list()
 {
-       $this->db->select('*');
-       $this->db->from('item_master im');
-       $this->db->join('brand_master bm','im.item_brand=bm.brand_id');
-       $this->db->where('im.active',1);
-       $query = $this->db->get()->result();
-       return $query;      
+    $this->db->select('im.*, bm.brand_name');
+    $this->db->from('item_master im');
+    $this->db->join('brand_master bm', 'im.item_brand = bm.brand_id', 'left');
+    $this->db->where('im.active', 1);
+
+    // Alphabetical ascending order A-Z
+    $this->db->order_by('TRIM(im.item_name)', 'ASC', false);
+
+    return $this->db->get()->result();
+}
+
+// Blank codes are not treated as duplicates. $item_id excludes the item being edited.
+public function item_code_exists($item_code, $item_id = null){
+        $item_code = trim((string) $item_code);
+        if ($item_code === '') {
+            return false;
+        }
+        $this->db->where('TRIM(item_code) =', $item_code);
+        if ($item_id) {
+            $this->db->where('item_id !=', (int) $item_id);
+        }
+        return $this->db->count_all_results('item_master') > 0;
 }
 
 public  function check_item_code_duplicate(){
-        $item_code = $this->input->post('item_code');
-        $this->db->where('item_code', $item_code);
-        $query = $this->db->get('item_master');
-
-        if ($query->num_rows() > 0) {
-            return 1;
-        } else {
-            return 0;
-        }
+        return $this->item_code_exists($this->input->post('item_code'), $this->input->post('item_id')) ? 1 : 0;
 }
 
 public function add_item_data(){
@@ -258,7 +278,9 @@ public function update_item($item_id, $data)
                             'mrp_aed'  => $values[16],					
                             );
                         
-                            $this->db->insert('item_master', $data);
+                            if (!$this->item_code_exists($data['item_code'])) {
+                                $this->db->insert('item_master', $data);
+                            }
                         
                     }
                     

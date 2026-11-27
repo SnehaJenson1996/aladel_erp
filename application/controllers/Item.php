@@ -8,7 +8,7 @@ class Item extends CI_Controller {
 		parent::__construct();
 
 		if (!$this->session->userdata('is_logged_in')) {
-			redirect('Login/login');
+			redirect('Login');
 		}
 	
 		// Prevent browser caching
@@ -252,6 +252,10 @@ class Item extends CI_Controller {
 			// 	$data['active_units'] = $this->Item_model->get_all_units();	
 			// 	redirect('Item/list_items');
 			// } else {
+				if ($this->Item_model->item_code_exists($this->input->post('item_code', true))) {
+					$this->session->set_flashdata('error', 'Item Code already exists. Item was not saved.');
+					redirect('Item/add_item');
+				}
 				$item_data = [
 					'item_name' => $this->input->post('item_name', true),
 					'item_code' => $this->input->post('item_code', true),
@@ -359,6 +363,11 @@ public function add_item_data_purchase()
     // Load Item_model if not already loaded
     $this->load->model('Item_model');
 
+    if ($this->Item_model->item_code_exists($this->input->post('item_code', true))) {
+        echo json_encode(['status' => 'error', 'message' => 'Item Code already exists. Item was not saved.']);
+        exit;
+    }
+
     // Collect POST data
     $data = [
         'item_name'        => $this->input->post('item_name', true),
@@ -394,10 +403,25 @@ public function add_item_data_purchase()
     $item_id = $this->Item_model->insert_item($data);
 
     if ($item_id) {
+        $unit_name = '';
+        if (!empty($data['item_unit'])) {
+            $this->db->select('unit_name');
+            $this->db->from('unit_master');
+            $this->db->where('unit_id', $data['item_unit']);
+            $unit_row = $this->db->get()->row();
+            if ($unit_row) {
+                $unit_name = $unit_row->unit_name;
+            }
+        }
+
         echo json_encode([
-            'status'    => 'success',
-            'item_id'   => $item_id,
-            'item_name' => $data['item_name']
+            'status'            => 'success',
+            'item_id'           => $item_id,
+            'item_name'         => $data['item_name'],
+            'item_code'         => $data['item_code'],
+            'unit_name'         => $unit_name,
+            'unit_price'        => $data['unit_price'],
+            'item_description'  => $data['item_description']
         ]);
     } else {
         echo json_encode([
@@ -434,6 +458,13 @@ public function add_item_data_purchase()
 
     // Get existing item (to handle old image)
     $existing_item = $this->Item_model->get_item_by_id($item_id);
+
+    // Checked only when the code is changed, and before any image is replaced
+    if (strcasecmp(trim((string) $item_code), trim((string) $existing_item['item_code'])) !== 0
+        && $this->Item_model->item_code_exists($item_code, $item_id)) {
+        $this->session->set_flashdata('error', 'Item Code already exists. Item was not updated.');
+        redirect('Item/edit_item/'.$item_id);
+    }
 
     $item_image = $existing_item['item_image']; // keep old image by default
 

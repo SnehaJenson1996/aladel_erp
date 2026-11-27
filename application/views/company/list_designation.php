@@ -1,3 +1,51 @@
+<style>
+    
+    .action-dropdown {
+        display: inline-block;
+        margin: 0 !important;
+    }
+
+    .action-dropdown .dropdown-toggle {
+        color: black !important;
+        background-color: white !important;
+        border: 1px solid #ccc !important;
+        padding: 2px 5px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        min-height: auto !important;
+    }
+
+    .action-dropdown .dropdown-toggle .caret {
+        border-top-color: black !important;
+        margin-left: 3px !important;
+    }
+
+    .action-dropdown .dropdown-menu {
+        min-width: 100px !important;
+        padding: 3px 0 !important;
+    }
+
+    .action-dropdown .dropdown-menu li a {
+        color: black !important;
+        padding: 5px 10px !important;
+        font-size: 12px !important;
+        display: block;
+        white-space: nowrap;
+    }
+
+    .action-dropdown .dropdown-menu li a i {
+        color: black !important;
+        width: 16px !important;
+        margin-right: 3px !important;
+        text-align: center;
+    }
+
+    .action-dropdown .dropdown-menu li a:hover {
+        color: black !important;
+        background-color: #f5f5f5 !important;
+    }
+
+</style>
 <?php 
 	$page_name=$this->uri->segment(1).'/'.$this->uri->segment(2);
 	$user = $this->session->userdata('user_id');
@@ -36,7 +84,7 @@
                     </div>
                 <?php endif; ?>
 
-                <table class="table table-striped table-bordered">
+                <table id="designation-table" class="table table-striped table-bordered">
                     <thead>
                         <tr>
                             <th>#</th>
@@ -65,30 +113,59 @@
                                     <td><?= $des->employment_type ?></td>
                                     <td><?= $des->location ?></td>
                                     <td><?= $des->status ?></td>
+
+                                    
+                                    <td class="action-column">
+                                        <div class="dropdown action-dropdown">
+                                            <button class="btn btn-default btn-xs dropdown-toggle" type="button"
+                                                    data-toggle="dropdown">
+                                                Actions <span class="caret"></span>
+                                            </button>
+
+                                            <ul class="dropdown-menu dropdown-menu-right">
+
+                                                <?php if (has_access($user, $page_name, 'E')): ?>
+                                                    <li>
+                                                        <a href="<?= base_url('index.php/Company/edit_designation/' . $des->id ); ?>" title="Edit">
+                                                            <i class="fa fa-pencil"></i> Edit
+                                                        </a>
+                                                    </li>
+                                                <?php endif; ?>
+
+                                                <?php if (has_access($user, $page_name, 'D')): ?>
+                                                    <li>
+                                                        <a href="javascript:void(0);" 
+                                                        title="Delete" 
+                                                        onclick="confirmDeleteDesignation(<?= $des->id ?>)">
+                                                            <i class="fa fa-trash"></i> Delete
+                                                        </a>
+                                                    </li>
+                                                <?php endif; ?>
+
+                                            </ul>
+                                        </div>
+                                    </td>
+
+                                    <?php /*
                                     <td>
-                                    <?php if (has_access($user, $page_name, 'E')): ?>
-                                        <a href="<?= base_url('index.php/Company/edit_designation/' . $des->id ); ?>" title="Edit">
-                                        <span class="glyphicon glyphicon-pencil" aria-hidden="true"></span>
+                                        <?php if (has_access($user, $page_name, 'E')): ?>
+                                            <a href="<?= base_url('index.php/Company/edit_designation/' . $des->id ); ?>" title="Edit">
+                                            <span class="glyphicon glyphicon-pencil" aria-hidden="true"></span>
+                                            </a>
+                                        <?php endif; ?>
+
+                                        &nbsp;&nbsp;&nbsp;
+
+                                        <?php if (has_access($user, $page_name, 'D')): ?>
+                                        <a href="javascript:void(0);" 
+                                        title="Delete" 
+                                        onclick="confirmDeleteDesignation(<?= $des->id ?>)">
+                                        <i class="fa fa-trash"></i>
                                         </a>
-                                    <?php endif; ?>
-
-                                    &nbsp;&nbsp;&nbsp;
-
-                                    <?php if (has_access($user, $page_name, 'D')): ?>
-<a href="javascript:void(0);" 
-   title="Delete" 
-   onclick="confirmDeleteDesignation(<?= $des->id ?>)">
-   <i class="fa fa-trash"></i>
-</a>
-
-
-                                       
-                                
                                         
+                                        <?php endif; ?>
+                                    </td>    */ ?>
 
-                                        
-                                    <?php endif; ?>
-                                </td>                                   
                                 </tr>
                         <?php endforeach; } else { ?>
                             <tr>
@@ -144,4 +221,11 @@ function confirmDeleteDesignation(id) {
         }
     });
 }
+
+$(document).ready(function () {
+    $('#designation-table').DataTable({
+        responsive: true,
+        searching: false
+    });
+});
 </script>

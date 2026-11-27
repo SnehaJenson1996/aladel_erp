@@ -1,36 +1,83 @@
 <div class="card-body">
 		<div class="dt-responsive table-responsive">
 		<table id="datatable" class="table table-striped" data-toggle="data-table">
-                                        <thead>
-                                            <tr>
-							<th>Sr.no</th>
-                            <th>Instrument Number</th>
-							<!-- <th>Instrument Date</th> -->
-							<th>Amount Number</th>
-							<th>Type</th>
-							<th>Action</th>
-						</tr>
-					</thead>
+    <thead>
+        <tr>
+            <th>Sr.no</th>
+            <th>From Account</th>
+            <th>To Account</th>
+            <th>Instrument Date</th>
+            <th>Amount</th>
+            <th>Bank Date</th>
+            <th>Action</th>
+        </tr>
+    </thead>
 
-					<tbody>
-					<?php $i=1; foreach($records as $row) :?>
-						<tr>
-							<td><?php echo $i;$i++;?></td>
-                            <td><?php echo $row->instrument_no; ?></td>
+    <tbody>
 
-							<!-- <td><?php echo date('d-M-Y',strtotime($row->instrument_date));?></td> -->
-							<td><?php echo $row->amount_no; ?></td>
-							<td><?php echo $row->instrument_type; ?></td>							
-							<td>
-                            <!-- <a href="<?php echo base_url() . 'index.php/Accounts/edit_bank_reconciliation/' . $row->reconciliation_id; ?>" title="Edit">Edit</a> -->
-							<a href="javascript:confirmcancel(<?php echo $row->reconciliation_id;?>)" title="Delete" class='delete' id='delete'>Delete</a>
+        <?php $i = 1; ?>
 
-                        </td>
-						</tr>
-					<?php endforeach; ?>
-					</tbody>
+        <?php foreach ($records as $row) : ?>
 
-				</table>
+            <tr>
+
+                <!-- SR NO -->
+                <td>
+                    <?php echo $i++; ?>
+                </td>
+
+                <!-- FROM ACCOUNT -->
+                <td>
+                    <?php echo !empty($row->from_account)
+                        ? $row->from_account
+                        : '-'; ?>
+                </td>
+
+                <!-- TO ACCOUNT -->
+                <td>
+                    <?php echo !empty($row->to_account)
+                        ? $row->to_account
+                        : '-'; ?>
+                </td>
+
+                <!-- INSTRUMENT DATE -->
+                <td>
+                    <?php
+                    echo !empty($row->instrument_date)
+                        ? date('d-M-Y', strtotime($row->instrument_date))
+                        : '-';
+                    ?>
+                </td>
+
+                <!-- AMOUNT -->
+                <td>
+                    <?php echo number_format($row->amount_no ?? 0, 2); ?>
+                </td>
+
+                <!-- BANK DATE -->
+                <td>
+                    <?php
+                    echo !empty($row->bank_date)
+                        ? date('d-M-Y', strtotime($row->bank_date))
+                        : '-';
+                    ?>
+                </td>
+
+                <!-- ACTION -->
+                <td>
+                    <a href="javascript:confirmcancel(<?php echo $row->reconciliation_id; ?>)"
+                       title="Delete"
+                       class="delete">
+                        Delete
+                    </a>
+                </td>
+
+            </tr>
+
+        <?php endforeach; ?>
+
+    </tbody>
+</table>
                                 </div>
                             </div>
                         </div>

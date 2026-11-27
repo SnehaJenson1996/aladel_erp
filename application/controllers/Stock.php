@@ -5,6 +5,9 @@ class Stock extends CI_Controller
     public function __construct()
     {
         parent::__construct();
+        if (!$this->session->userdata('is_logged_in')) {
+            redirect('Login');
+        }
 		$this->output->set_header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 		$this->output->set_header("Cache-Control: post-check=0, pre-check=0", false);
 		$this->output->set_header("Pragma: no-cache");
@@ -21,9 +24,13 @@ class Stock extends CI_Controller
         $data['title']='Stock Adjustment';		
 		
 		$this->load->model('Item_model');
+         $this->load->model('Company_model');
+
         $data['products'] = $this->Item_model->get_active_item_list();
         $data['active_units'] = $this->Item_model->get_active_unit_list();	
         $data['store_records'] = $this->Setup_model->get_warehouse_list();
+        $data['branch_records']=$this->Company_model->get_all_branches();
+
 		$data['main_content']='stock/stock_adjustment_add.php';
 		$this->load->view('includes/template.php',$data);
         

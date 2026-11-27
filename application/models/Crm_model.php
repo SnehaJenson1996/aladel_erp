@@ -60,12 +60,18 @@ return $this->db->get()->result();
 
 	//By assigned Person
 	public function get_enquiry_for_survey($userid) {
-		$this->db->select('SM.*, EM.*'); 
-		$this->db->from('site_survey_master as SM');	
-		$this->db->join('enquiry_master as EM', 'EM.enquiry_id = SM.enquiry_id');	
-		$this->db->where('SM.assigned_person_id', $userid);
+		// DISTINCT: an enquiry with several active survey rows is listed once
+		$this->db->distinct();
+		$this->db->select('EM.*');
+		$this->db->from('site_survey_master as SM');
+		$this->db->join('enquiry_master as EM', 'EM.enquiry_id = SM.enquiry_id');
+		// null/empty $userid (e.g. admin with no linked employee) = show all surveys
+		if (!empty($userid)) {
+			$this->db->where('SM.assigned_person_id', $userid);
+		}
 		// $this->db->where('SM.survey_status', 1);
 		$this->db->where('SM.active', 1);
+		$this->db->order_by('EM.enquiry_id', 'DESC'); // latest enquiry first
 		return $this->db->get()->result();
    }
    public function get_enquiry_for_survey_by_id($userid) {
@@ -420,6 +426,8 @@ public function list_survey_reports($survey_id = null)
         ssm.actual_hours,
         ssm.survey_comments,
         ssm.material_details,
+        ssm.visit_type,
+        ssm.payment_status,
         ssm.updated_on,
 
         bm.branch_name,
@@ -486,6 +494,8 @@ public function list_survey_reports_by_technicians_id($employee_id = null)
 			ssm.actual_hours,
 			ssm.survey_comments,
 			ssm.material_details,
+			ssm.visit_type,
+			ssm.payment_status,
 			ssm.updated_on,
 
 			bm.branch_name,

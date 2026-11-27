@@ -13,7 +13,7 @@ class Quotation extends CI_Controller
 		parent::__construct();
 
 		if (!$this->session->userdata('is_logged_in')) {
-			redirect('Login/login');
+			redirect('Login');
 		}
 
 		// Prevent browser caching
@@ -46,7 +46,7 @@ class Quotation extends CI_Controller
 			$data['active_units']  = $this->Item_model->get_all_units();
 			//print_r( $this->session->userdata());exit();
 			//$branch_id = $this->session->userdata('branch_id');
-			$data['quotation_code']		 = $this->Sales_model->generate_quotation_code(1);
+			$data['quotation_code']		 = $this->Sales_model->generate_quotation_code();
 
 			$this->load->model('Hr_model');
             $data['employees'] = $this->Hr_model->get_employee_list();
@@ -84,13 +84,14 @@ class Quotation extends CI_Controller
 			$travelExpense     = floatval($post['travel_expense'] ?? 0);
 			$inspectionCost    = floatval($post['inspection_cost'] ?? 0);
 			$otherExpense      = floatval($post['other_expense'] ?? 0);
-			$discountPercent   = floatval($post['qtn_add_discount_percentage'] ?? 0);
+			// $discountPercent   = floatval($post['qtn_add_discount_percentage'] ?? 0);
 			$vatRequired       = isset($post['qtn_apply_vat']) ? 1 : 0;
 			$vatPercent        = floatval($post['qtn_vat_percentage'] ?? 0);
 
 			// --- Calculation Logic ---
 			$baseTotal         = $subtotal + $marginAmount + $freightAmount + $bankCharge + $travelExpense + $inspectionCost + $otherExpense;
-			$discountAmount    = ($baseTotal * $discountPercent) / 100;
+			// $discountAmount    = ($baseTotal * $discountPercent) / 100;
+			$discountAmount	= floatval($post['qtn_add_discount_amount'] ?? 0);
 			$totalBeforeVat    = $baseTotal - $discountAmount;
 			$vatAmount         = $vatRequired ? ($totalBeforeVat * $vatPercent / 100) : 0;
 			$grandTotal        = $totalBeforeVat + $vatAmount;
@@ -101,7 +102,8 @@ class Quotation extends CI_Controller
 			// --- Master Table Data ---
 			$masterData = [
 				'quotation_type'       => 'direct',
-				'quotation_code'       => $post['quotation_code'],
+				    'quotation_code'       => $this->Sales_model->generate_quotation_code(),
+
 				'quotation_date'       => $post['quotation_date'],
 				'quotation_branch_id'  => $post['branch'],
 				'quotation_customer'   => $post['customer_id'],
@@ -115,7 +117,7 @@ class Quotation extends CI_Controller
 				'travel_expense'       => $travelExpense,
 				'inspection_cost'      => $inspectionCost,
 				'other_charge'         => $otherExpense,
-				'discount_percentage'  => $discountPercent,
+				// 'discount_percentage'  => $discountPercent,
 				'discount_amount'      => $discountAmount,
 				'total_before_vat'     => $totalBeforeVat,
 				'vat_required'         => $vatRequired,
@@ -136,13 +138,17 @@ class Quotation extends CI_Controller
 				'warranty_description'      => $post['warranty_description'] ?? '',
 				 'project_location' => $post['project_location'],
 				'prepared_by' 			=> $post['employee_prepared'],
-				'approved_by' 			=> $post['employee_approved'],
+				// 'approved_by' 			=> $post['employee_approved'],
 				'notes'      => $post['notes'] ?? '',
+				'parent_id' => null,
 
 
 			];
 			// --- Insert Master Record ---
 			$qtn_id = $this->Sales_model->insert_quotation($masterData);
+			$this->Sales_model->update_quotation($qtn_id, [
+    'parent_id' => $qtn_id
+]);
 
 			// --- Save Details (optional: if your direct quotation has headings/products) ---
 			if (!empty($post['main_heading'])) {
@@ -254,9 +260,8 @@ class Quotation extends CI_Controller
 									'qty'            => $prod['quantity'],
 									'amount'         => $prod['amount'],
 									'prd_description' => $prod['description'],
-
-									'discount_percent'   => $prod['discount_percent'],
-									'discount_amount'    => $prod['discount_amount'],
+									// 'discount_percent'   => $prod['discount_percent'],
+									// 'discount_amount'    => $prod['discount_amount'],
 									'taxable_amount'     => $prod['amount'],
 									'warranty'     => $prod['warranty']
 								];
@@ -277,4 +282,17 @@ class Quotation extends CI_Controller
 			return true;
 		}
 	}
+
+		public function get_customer_budget()
+{
+    $customer_id = $this->input->post('customer_id');
+
+    $budget = $this->db
+        ->where('customer_id',$customer_id)
+        ->where('status',1)
+        ->get('customer_budget_master')
+        ->row();
+
+    echo json_encode($budget);
+}
 }

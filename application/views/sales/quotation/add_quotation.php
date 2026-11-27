@@ -135,12 +135,9 @@
                                     </div>
 
                                     <div class="form-group row">
-                                        <label class="col-sm-4 col-form-label">Additional Discount (%)</label>
-                                        <div class="col-sm-4">
-                                            <input type="text" name="qtn_add_discount_percentage" id="qtn_add_discount_percentage" class="form-control">
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <input type="text" name="qtn_add_discount_amount" id="qtn_add_discount_amount" class="form-control">
+                                        <label class="col-sm-4 col-form-label">Additional Discount</label>
+                                        <div class="col-sm-8">
+                                            <input type="text" name="qtn_add_discount_amount" id="qtn_add_discount_amount" class="form-control" placeholder="Enter discount amount">
                                         </div>
                                     </div>
 
@@ -190,9 +187,8 @@
                             <div class="form-group row">
                                 <div class="col-sm-6">
                                     <label class="col-form-label">Payment Term</label>
-                                    <input type="text" name="payment_term" id="payment_term"
-                                        class="form-control estimation_edit"
-                                        value="<?= isset($master['payment_term']) ? $master['payment_term'] : "" ?>">
+                                    <textarea name="payment_term" id="payment_term"
+    class="form-control estimation_edit"><?= isset($master['payment_term']) ? $master['payment_term'] : "" ?></textarea>
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="col-form-label">Validity</label>
@@ -256,8 +252,7 @@
         </div>
       </div>
 
-       <div class="col-md-4">
-        <!-- Employee Name -->
+       <!-- <div class="col-md-4">
         <div class="item form-group">
             <label class="col-form-label col-md-4 col-sm-4 label-align">Approved By:</label>
             <div class="col-md-6 col-sm-6 ">
@@ -271,7 +266,7 @@
             </div>
         </div>
       </div>      
-    </div> 
+    </div>  -->
 
 
                             <div class="row justify-content-center mt-3">
@@ -288,17 +283,25 @@
 <script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
 <script>
     CKEDITOR.replace('delivery_term');
-  var termsEditor = CKEDITOR.replace('terms_condition');
+    var termsEditor = CKEDITOR.replace('terms_condition');
+    CKEDITOR.replace('payment_term', {
+        height: 120
+    });
 
-termsEditor.on('instanceReady', function () {
-    if (termsEditor.getData().trim() === '') {
-        termsEditor.setData(`We trust that our proposal meets your requirements and look forward to the opportunity to execute your order with the highest priority and
-commitment.<br><br>
-Should you require any further clarification or additional information, please do not hesitate to contact our team at any time. We remain at
-your disposal.<br><br>
-We assure you of our best services and continuous support at all times.`);
-    }
-});
+    CKEDITOR.replace('notes', {
+        height: 120
+    });
+
+    termsEditor.on('instanceReady', function () {
+        if (termsEditor.getData().trim() === '') {
+            termsEditor.setData(`We trust that our proposal meets your requirements and look forward to the opportunity to execute your order with the highest priority and
+    commitment.<br><br>
+    Should you require any further clarification or additional information, please do not hesitate to contact our team at any time. We remain at
+    your disposal.<br><br>
+    We assure you of our best services and continuous support at all times.`);
+        }
+    });
+
     $(function() {
 
         // --- Calculate Quotation Totals ---
@@ -331,10 +334,7 @@ We assure you of our best services and continuous support at all times.`);
 
             // Other inputs
             const otherCharges = parseFloat($("#other_charges").val()) || 0;
-            const addDiscountPercent = parseFloat($("#qtn_add_discount_percentage").val()) || 0;
-
-            // Calculate additional discount
-            const addDiscountAmount = $("#qtn_add_discount_amount").val();
+            const addDiscountAmount = parseFloat($("#qtn_add_discount_amount").val()) || 0;
 
             // Total before VAT
             const totalBeforeVat = subtotal + otherCharges - addDiscountAmount;
@@ -344,11 +344,14 @@ We assure you of our best services and continuous support at all times.`);
             const isVatApplied = $("#qtn_apply_vat").is(":checked");
             const vatPercent = parseFloat($("#qtn_vat_percentage").val()) || 0;
             const vatAmount = isVatApplied ? (totalBeforeVat * vatPercent) / 100 : 0;
-            $("#qtn_vat_amount").val(vatAmount.toFixed(2));
+            // $("#qtn_vat_amount").val(vatAmount.toFixed(2));
+            $('#qtn_vat_amount').val(vatAmount);
 
             // Grand total
             const grandTotal = totalBeforeVat + vatAmount;
-            $("#qtn_grand_total").val(grandTotal.toFixed(2));
+            // $("#qtn_grand_total").val(grandTotal.toFixed(2));
+            $('#qtn_grand_total').val(grandTotal);
+
         }
 
 
@@ -357,26 +360,19 @@ We assure you of our best services and continuous support at all times.`);
         $(document).on("change", "#qtn_apply_vat", Qtn_calculateTotals);
         // Qtn_calculateTotals();
 
-        $(document).on("input", ".qtn_qty, .qtn_unitPrice, .qtn_discount_amount, .qtn_discount_percentage, #qtn_vat_percentage", function() {
+        $(document).on("input", ".qtn_qty, .qtn_unitPrice, .qtn_discount_amount, .qtn_discount_percentage, #qtn_add_discount_amount, #qtn_vat_percentage", function() {
             const $row = $(this).closest("tr");
 
             // Calculate discount and taxable
-
-            convertDiscount($row);
+            if ($row.length) {
+                convertDiscount($row);
+            }
 
             // Now update totals
             Qtn_calculateTotals();
         });
-        $('#qtn_add_discount_percentage').on('blur', function() {
-            if ($(this).val() !== "") {
-                $('#qtn_add_discount_amount').val(''); // empty instead of 0 avoids confusion
-                convertAdditionalDiscount();
-            }
-        });
-
         $('#qtn_add_discount_amount').on('blur', function() {
             if ($(this).val() !== "") {
-                $('#qtn_add_discount_percentage').val(''); // clear instead of 0
                 convertAdditionalDiscount();
             }
         });
@@ -389,6 +385,7 @@ We assure you of our best services and continuous support at all times.`);
 
             // --- Load enquiry details via AJAX ---
             $("#enquiry_select").on("change", function() {
+                $("#qtn_add_discount_amount").val('');
                 let enquiry_id = $(this).val();
                 if (!enquiry_id) {
                     $("#quotation_container").empty();
@@ -427,35 +424,28 @@ We assure you of our best services and continuous support at all times.`);
 
                         $("#quotation_container").html(res.html);
 
+                        // =============================
+                        // ADD THIS CODE BELOW
+                        // =============================
 
+                        setTimeout(function () {
 
-// =============================
-// ADD THIS CODE BELOW
-// =============================
-
-setTimeout(function () {
-
-    document.querySelectorAll('#quotation_container textarea.product_editor').forEach(function(el){
-
-        if (!el.id) {
-            el.id = 'editor_' + Math.random().toString(36).substr(2, 9);
-        }
-
-        if (CKEDITOR.instances[el.id]) {
-            CKEDITOR.instances[el.id].destroy(true);
-        }
-
-        CKEDITOR.replace(el.id, {
-            toolbar: [
-                { name: 'basicstyles', items: ['Bold', 'Italic', 'Underline'] },
-                { name: 'paragraph', items: ['NumberedList', 'BulletedList'] }
-            ],
-            height: 100
-        });
-
-    });
-
-}, 300);
+                            document.querySelectorAll('#quotation_container textarea.product_editor').forEach(function(el){
+                                if (!el.id) {
+                                    el.id = 'editor_' + Math.random().toString(36).substr(2, 9);
+                                }
+                                if (CKEDITOR.instances[el.id]) {
+                                    CKEDITOR.instances[el.id].destroy(true);
+                                }
+                                CKEDITOR.replace(el.id, {
+                                    toolbar: [
+                                        { name: 'basicstyles', items: ['Bold', 'Italic', 'Underline'] },
+                                        { name: 'paragraph', items: ['NumberedList', 'BulletedList'] }
+                                    ],
+                                    height: 100
+                                });
+                            });
+                        }, 300);
                     }
                 });
             });
@@ -477,8 +467,6 @@ setTimeout(function () {
                 e.preventDefault();
             }
         });
-
-
 
         function convertDiscount($row) {
             const qty = parseFloat($row.find(".qtn_qty").val()) || 0;
@@ -513,18 +501,10 @@ setTimeout(function () {
         }
 
         function convertAdditionalDiscount() {
-            const total_before_vat = parseFloat($("#total_before_vat").val()) || 0;
-            let per = parseFloat($("#qtn_add_discount_percentage").val()) || 0;
             let amt = parseFloat($("#qtn_add_discount_amount").val()) || 0;
-
-            if (per > 0) {
-                // User typed percentage → calculate amount
-                amt = (total_before_vat * per) / 100;
+            if (amt < 0) {
+                amt = 0;
                 $("#qtn_add_discount_amount").val(amt.toFixed(2));
-            } else if (amt != 0) {
-                // User typed amount → calculate percentage
-                per = total_before_vat ? (amt / total_before_vat) * 100 : 0;
-                $("#qtn_add_discount_percentage").val(per.toFixed(2));
             }
             // Recalculate totals
             Qtn_calculateTotals();
@@ -532,18 +512,18 @@ setTimeout(function () {
     });
 
     // Prevent accidental form submit on Enter
-$(document).on("keydown", "form input, form select", function(e) {
-    if (e.key === "Enter") {
-        e.preventDefault();
-        return false;
-    }
-});
-
-$(document).ready(function() {
-    $('.select2').select2({
-        placeholder: "Select",
-        allowClear: true,
-        width: '100%'
+    $(document).on("keydown", "form input, form select", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            return false;
+        }
     });
-});
+
+    $(document).ready(function() {
+        $('.select2').select2({
+            placeholder: "Select",
+            allowClear: true,
+            width: '100%'
+        });
+    });
 </script>

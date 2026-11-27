@@ -9,9 +9,22 @@
   min-width: 320px !important;
 }
 
+#quot_print_type,
+#enquiry_type {
+    width: 100% !important;
+}
+
+#quot_print_type + .select2-container,
+#enquiry_type + .select2-container {
+    width: 100% !important;
+}
+
 </style>
 
-<div class="card-body">
+    <div class="x_panel">
+
+            <div class="x_content">
+
 	<form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>AMC/add_quot_direct" autocomplete="off" enctype="multipart/form-data">
 			
 <div class="form-group row">                        
@@ -113,22 +126,32 @@
 				<option value="3">Partial Company/Partial New</option>
 				</select>
 		</div>
-
-
-
-
-
 		
 	</div>
+
+     <div class="form-group row">
+		<label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">AMC Start Date<span style="color: red;"> * </span></label>
+			<div class="col-xs-12 col-sm-9 col-md-3 col-lg-2" >
+						                  
+		    			<input type="date" class="form-control form-control-sm " id="amc_start_date" name="amc_start_date"  required tabindex='3'>
+					
+    	    </div>
+			<label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">AMC End Date<span style="color: red;"> * </span></label>
+			<div class="col-xs-12 col-sm-9 col-md-3 col-lg-2" >
+						                  
+		    			<input type="date" class="form-control form-control-sm " id="amc_end_date" name="amc_end_date"  required tabindex='4'>
+					
+    	    </div>
+		</div>
 	<div class="form-group row align-items-center">
 
-    <label class="col-sm-2 col-form-label">Contract Type</label>
+    <label class="col-sm-2 col-form-label">Contract Type <span style="color: red;"> * </span></label>
 
     <div class="col-sm-2">
         <select class="form-control form-control-sm"
                 name="contract_type"
                 id="contract_type"
-                onchange="toggleContractCount()">
+                onchange="toggleContractCount()" required>
             <option value="">Select</option>
             <option value="Yearly">Yearly</option>
             <option value="Quarterly">Quarterly</option>
@@ -355,21 +378,62 @@ We assure you our best services all the time.</textarea>
 <div id="annexure_section" style="display:none; margin-top:15px;">
     <h6>ANNEXURE DETAILS</h6>
 
-    <button type="button" class="btn btn-primary btn-sm mb-2"
-            onclick="addAnnexureRow()">
-        + Add Row
-    </button>
+    <div class="form-group row">
+    <label class="col-lg-2 col-form-label">
+        Annexure Main Heading
+    </label>
+
+    <div class="col-lg-4">
+        <input type="text" 
+               name="annexure_title"
+               class="form-control"
+               value="ANNEXURE - 1">
+    </div>
+</div>
+
+    <div class="form-group row">
+    <label class="col-sm-3 col-form-label">
+        Annexure Subtitle
+    </label>
+
+    <div class="col-sm-6">
+        <input type="text" 
+               id="section_title" 
+                name="section_title"
+               class="form-control"
+               placeholder="Eg: Sliding Doors">
+    </div>
+</div>
+
 
     <table class="table table-bordered">
         <thead>
-            <tr>
-                <th>Sl No</th>
-                <th>Type</th>
-                <th>Location</th>
-                <th>Quantity</th>
-                <th></th>
-            </tr>
-        </thead>
+        <tr>
+            <th>
+                <input type="text" name="heading_slno" 
+                       class="form-control" value="Sl No">
+            </th>
+
+            <th>
+                <input type="text" name="heading_type" 
+                       class="form-control" value="Type">
+            </th>
+
+            <th>
+                <input type="text" name="heading_location" 
+                       class="form-control" value="Location">
+            </th>
+
+            <th>
+                <input type="text" name="heading_quantity" 
+                       class="form-control" value="Quantity">
+            </th>
+
+            <th>
+                Action
+            </th>
+        </tr>
+    </thead>
 
         <tbody id="annexure_body"></tbody>
 
@@ -409,8 +473,22 @@ We assure you our best services all the time.</textarea>
                class="form-control form-control-sm">
     </div>
 </div>
+		<div class="form-group row">
 
+<label class="col-md-1 control-label">Prepared By:</label>
+    <div class="col-md-3">
+ <select class="form-control select2" 
+                id="employee_prepared" name="employee_prepared" required>
+                <option value="">Select</option>
+                <?php foreach ($employees as $s) { ?>
+                <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
+                <?php } ?>
+              </select>
 
+ </div>
+        </div>
+
+ 
 		<div class="col-sm-10">
 		<button type="submit"  tabindex="22"  id="add" class="btn btn-primary m-b-0">Create Quotation</button>
 		</div>
@@ -423,6 +501,7 @@ We assure you our best services all the time.</textarea>
 </div>
 </div>
 
+</div>
 </div>
 
 <script>
@@ -509,6 +588,7 @@ $(document).ready(function() {
     $(document).on("click", ".remove_row", function() {
         var rowId = $(this).closest("tr").attr("id");
         $("#" + rowId).remove();
+        calculate_grand_total();
     });
 });
 
@@ -805,13 +885,13 @@ function addNewRow()
     {
         row += `
             <td>
-                <input type="text" id="period_${y}_${rowId}" class="form-control" readonly>
+                <input type="text" id="period_${y}_${rowId}" name="period_total_${y}[]" class="form-control" readonly>
             </td>
         `;
     }
 
     row += `
-        <td><input type="text" id="final_total_${rowId}" class="form-control subItemAmt" readonly></td>
+        <td><input type="text" id="final_total_${rowId}" name="final_total[]" class="form-control subItemAmt" readonly></td>
         <td><button type="button" class="btn btn-danger btn-sm remove_row">X</button></td>
     </tr>`;
 
@@ -822,26 +902,30 @@ function addNewRow()
 
 function toggleContractCount()
 {
-    var type = $('#contract_type').val();
+    let type = $('#contract_type').val();
 
-    if(type == 'Yearly')
+    if(type === 'Yearly')
     {
         $('#year_block').show();
         $('#quarter_block').hide();
 
-        $('#no_of_quarters').val('');
+        $('#no_of_years').prop('required', true);
+        $('#no_of_quarters').prop('required', false).val('');
     }
-    else if(type == 'Quarterly')
+    else if(type === 'Quarterly')
     {
         $('#quarter_block').show();
         $('#year_block').hide();
 
-        $('#no_of_years').val('');
+        $('#no_of_quarters').prop('required', true);
+        $('#no_of_years').prop('required', false).val('');
     }
     else
     {
-        $('#year_block').hide();
-        $('#quarter_block').hide();
+        $('#year_block, #quarter_block').hide();
+
+        $('#no_of_years').prop('required', false).val('');
+        $('#no_of_quarters').prop('required', false).val('');
     }
 }
 
@@ -894,6 +978,15 @@ function getOrdinal(n)
 }
 function rebuildRows(count)
 {
+    // keep what is already typed: changing the contract type or period count only changes the columns
+    let saved = $('#mytbbody tr').map(function(){
+        return {
+            prod:  $(this).find('input[name="prod_id[]"]').val(),
+            price: $(this).find('input[name="price[]"]').val(),
+            qty:   $(this).find('input[name="qty[]"]').val()
+        };
+    }).get();
+
     let rows = '';
 
     rows += '<tr id="addr0">';
@@ -947,6 +1040,19 @@ function rebuildRows(count)
     rows += '</tr>';
 
     $('#mytbbody').html(rows);
+
+    saved.forEach(function(s, idx){
+        let rowId = 0;
+        if(idx > 0){
+            rowId = i;          // id addNewRow() is about to use
+            addNewRow();
+        }
+        let $row = $('#addr' + rowId);
+        $row.find('input[name="prod_id[]"]').val(s.prod);
+        $('#price' + rowId).val(s.price);
+        $('#qty' + rowId).val(s.qty);
+        calculateDynamicRow(rowId);
+    });
 }
 $('#contract_type').change(function(){
     toggleContractCount();
@@ -1114,8 +1220,19 @@ function addAnnexureRow()
             <td><input type="text" name="type[]" class="form-control"></td>
             <td><input type="text" name="location[]" class="form-control"></td>
             <td><input type="number" name="annex_qty[]" class="form-control annex_qty" onkeyup="calculateAnnexTotal()"></td>
-            <td><button type="button" class="btn btn-danger btn-sm" onclick="removeAnnexRow(${annex_i})">X</button></td>
-        </tr>
+<td>
+            <button type="button" 
+                    class="btn btn-primary btn-sm"
+                    onclick="addAnnexureRow()">
+                +
+            </button>
+
+            <button type="button" 
+                    class="btn btn-danger btn-sm"
+                    onclick="removeAnnexRow(${annex_i})">
+                X
+            </button>
+        </td>          </tr>
     `);
 
     annex_i++;
@@ -1139,4 +1256,170 @@ function removeAnnexRow(id)
     $('#annex_' + id).remove();
     calculateAnnexTotal();
 }
+
+$(document).ready(function () {
+    toggleContractCount();
+});
+
+// no quotation without items, and never a negative amount
+$('#main').on('submit', function(e){
+    let hasItem = $(this).find('input[name="prod_id[]"]').filter(function(){
+        return $.trim($(this).val()) !== '';
+    }).length > 0;
+    let msg = '';
+    if(!hasItem) msg = 'Add at least one item in the System column.';
+    else if(parseFloat($('#total_before_vat').val()) < 0) msg = 'Discount is more than the sub total. Please correct the discount.';
+    if(msg){ e.preventDefault(); alert(msg); }
+});
 </script>
+
+<?php if (!empty($dup)) {
+    $m = $dup['master'];
+    $dup_js = array(
+        'branch_id'        => $m->branch_id,
+        'customer_id'      => $m->customer_id,
+        'customer_label'   => $m->customer_name.' ('.$m->customer_code.')',
+        'project_name'     => $m->project_name,
+        'project_location' => $m->project_location,
+        'client_ref'       => $m->client_ref,
+        'quot_print_type'  => $m->quot_print_type,
+        'subject'          => $m->subject,
+        'enquiry_type'     => $m->enq_type,
+        'amc_start_date'   => $m->amc_start_date,
+        'amc_end_date'     => $m->amc_end_date,
+        'contract_type'    => $m->contract_type,
+        'no_of_years'      => $m->no_of_years,
+        'no_of_quarters'   => $m->no_of_quarters,
+        'amc_discount'     => $m->amc_discount,
+        'discount_percent' => $m->discount_percent,
+        'discount'         => $m->discount,
+        'vat_percent'      => $m->vat_percent,
+        'scope_work'       => $m->scope_work,
+        'payment_term'     => $m->payment_term,
+        'ppm_details'      => $m->ppm_details,
+        'validity'         => $m->validity,
+        'cp_name'          => $m->cp_name,
+        'cp_mobile'        => $m->cp_mobile,
+        'cp_email'         => $m->cp_email,
+        'prepared_by'      => $m->prepared_by,
+        'items'            => $dup['items'],
+        'sla'              => $dup['sla'],
+        'annex'            => $dup['annex'],
+    );
+?>
+<script>
+/* ================= DUPLICATE: PRE-FILL FROM EXISTING QUOTATION ================= */
+var dupData = <?php echo json_encode($dup_js, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+$(document).ready(function () {
+
+    var d = dupData;
+    var setVal = function (sel, v) { if (v !== null && v !== undefined && v !== '') $(sel).val(v); };
+
+    // ---------- Header ----------
+    setVal('#project_name', d.project_name);
+    setVal('#project_location', d.project_location);
+    setVal('#client_ref', d.client_ref);
+    setVal('#subject', d.subject);
+    setVal('#amc_start_date', d.amc_start_date);
+    setVal('#amc_end_date', d.amc_end_date);
+    if (d.quot_print_type) $('#quot_print_type').val(d.quot_print_type).trigger('change');
+    if (d.enquiry_type) $('#enquiry_type').val(d.enquiry_type).trigger('change');
+
+    // ---------- Branch → Customer (customer list loads by AJAX) ----------
+    if (d.branch_id) {
+        $(document).on('ajaxComplete.dupCustomer', function (e, xhr, settings) {
+            if (!settings || String(settings.url).indexOf('get_customers_by_branch') === -1) return;
+            $(document).off('ajaxComplete.dupCustomer');
+            var $c = $('#customer_id');
+            if (d.customer_id && $c.find('option[value="' + d.customer_id + '"]').length === 0) {
+                $c.append($('<option>').val(d.customer_id).text(d.customer_label));
+            }
+            $c.val(d.customer_id).trigger('change');
+        });
+        $('#branch').val(d.branch_id).trigger('change');
+    }
+
+    // ---------- Contract type + item rows ----------
+    if (d.contract_type) {
+        $('#contract_type').val(d.contract_type);
+        toggleContractCount();
+        if (d.contract_type === 'Yearly') $('#no_of_years').val(d.no_of_years);
+        if (d.contract_type === 'Quarterly') $('#no_of_quarters').val(d.no_of_quarters);
+    }
+    buildDynamicTable();
+
+    (d.items || []).forEach(function (it, idx) {
+        var rowId = 0;
+        if (idx > 0) {
+            rowId = i;              // id addNewRow() is about to use
+            addNewRow();
+        }
+        var $row = $('#addr' + rowId);
+        $row.find('input[name="prod_id[]"]').val(it.product_id);
+        $('#price' + rowId).val(it.price);
+        $('#qty' + rowId).val(it.quantity);
+        calculateDynamicRow(rowId);
+    });
+
+    // ---------- Totals ----------
+    $('#amc_discount').val(d.amc_discount || 0);
+    $('#discount').val(d.discount_percent || 0);
+    $('#discount_amt').val(d.discount || 0);
+    if (parseFloat(d.vat_percent) === 0) {
+        $('#vatbox').prop('checked', false);
+        check_vat_option();
+    }
+    calculate_grand_total();
+
+    // ---------- Terms ----------
+    setVal('#scope_work', d.scope_work);
+    setVal('#term1', d.payment_term);
+    setVal('#ppm_details', d.ppm_details);
+    setVal('input[name="validity"]', d.validity);
+
+    // ---------- SLA ----------
+    if (d.sla && d.sla.length) {
+        d.sla.forEach(function (s) {
+            addSlaRow({
+                item: s.service_item,
+                avail: s.service_availability_period,
+                response: s.response_time,
+                restore: s.restoration_time,
+                resolve: s.resolution_time
+            });
+        });
+        $('#sla_enabled').prop('checked', true);
+        $('#sla_section').show();
+    }
+
+    // ---------- Annexure ----------
+    if (d.annex && d.annex.length) {
+        var a0 = d.annex[0];
+        setVal('input[name="annexure_title"]', a0.annexure_title);
+        setVal('#section_title', a0.section_title);
+        setVal('input[name="heading_slno"]', a0.heading_slno);
+        setVal('input[name="heading_type"]', a0.heading_type);
+        setVal('input[name="heading_location"]', a0.heading_location);
+        setVal('input[name="heading_quantity"]', a0.heading_quantity);
+
+        d.annex.forEach(function (a) {
+            addAnnexureRow();
+            var $r = $('#annexure_body tr').last();
+            $r.find('input[name="type[]"]').val(a.type);
+            $r.find('input[name="location[]"]').val(a.location);
+            $r.find('input[name="annex_qty[]"]').val(a.quantity);
+        });
+        calculateAnnexTotal();
+        $('#annexure_enabled').prop('checked', true);
+        $('#annexure_section').show();
+    }
+
+    // ---------- Contact / prepared by ----------
+    setVal('#cp_name', d.cp_name);
+    setVal('#cp_mobile', d.cp_mobile);
+    setVal('#cp_email', d.cp_email);
+    if (d.prepared_by) $('#employee_prepared').val(d.prepared_by).trigger('change');
+});
+</script>
+<?php } ?>

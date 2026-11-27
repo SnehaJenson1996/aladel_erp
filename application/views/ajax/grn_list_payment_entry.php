@@ -6,7 +6,7 @@
             <th title="Item">GRN No</th>
             <th title="Item">Balance Amount</th>
             <th title="Item">Total Amount</th>
-            <th title="Item">Credit Amount</th>
+            <th title="Item">Debit Amount</th>
         </tr>
     </thead>
     <tbody id="dr_body">

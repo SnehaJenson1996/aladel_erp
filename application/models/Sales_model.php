@@ -112,17 +112,70 @@ class Sales_model extends CI_Model
 
     
 
+    // public function get_enquiry_by_id($enquiry_id)
+    // {
+    //     $this->db->select('em.*,em.enquiry_customer AS customer_id,cm.customer_name,cm.customer_TR_no,br.branch_name,br.branch_header,br.branch_footer,br.branch_contact,br.branch_email,br.branch_location,br.branch_address,br.branch_web,cm.customer_email,cm.contact_number,cm.emirate,cm.customer_address,u.user_name, br.branch_trn');
+    //     $this->db->from('enquiry_master em');
+    //     $this->db->join('customer_master cm', 'em.enquiry_customer=cm.customer_id');
+    //     $this->db->join('branch_master br', 'em.branch_id=br.branch_id');
+    //     $this->db->join('users u', 'u.user_id=em.created_by');
+    //     $this->db->where('enquiry_id', $enquiry_id);
+    //     $result = $this->db->get()->row_array();
+    //     return $result;
+    // }
+
     public function get_enquiry_by_id($enquiry_id)
-    {
-        $this->db->select('em.*,em.enquiry_customer AS customer_id,cm.customer_name,cm.customer_TR_no,br.branch_name,br.branch_header,br.branch_footer,br.branch_contact,br.branch_email,br.branch_location,br.branch_address,br.branch_web,cm.customer_email,cm.contact_number,cm.emirate,cm.customer_address,u.user_name, br.branch_trn');
-        $this->db->from('enquiry_master em');
-        $this->db->join('customer_master cm', 'em.enquiry_customer=cm.customer_id');
-        $this->db->join('branch_master br', 'em.branch_id=br.branch_id');
-        $this->db->join('users u', 'u.user_id=em.created_by');
-        $this->db->where('enquiry_id', $enquiry_id);
-        $result = $this->db->get()->row_array();
-        return $result;
-    }
+{
+    $this->db->select('
+        em.*,
+        em.enquiry_customer AS customer_id,
+        cm.customer_name,
+        cm.customer_TR_no,
+        cm.customer_email,
+        cm.contact_number,
+        cm.emirate,
+        cm.customer_address,
+        br.branch_name,
+        br.branch_header,
+        br.branch_footer,
+        br.branch_contact,
+        br.branch_email,
+        br.branch_location,
+        br.branch_address,
+        br.branch_web,
+        br.branch_trn,
+        u.user_name
+    ');
+
+    $this->db->from('enquiry_master em');
+
+    // Customer details
+    $this->db->join(
+        'customer_master cm',
+        'em.enquiry_customer = cm.customer_id',
+        'left'
+    );
+
+    // Branch details
+    $this->db->join(
+        'branch_master br',
+        'em.branch_id = br.branch_id',
+        'left'
+    );
+
+    // Created user details
+    $this->db->join(
+        'users u',
+        'u.user_id = em.created_by',
+        'left'
+    );
+
+    $this->db->where('em.enquiry_id', $enquiry_id);
+
+    $result = $this->db->get()->row_array();
+
+    return $result;
+}
     public function get_survey_by_enquiry_id($enquiry_id)
     {
         $this->db->select('sm.*,u.user_name');
@@ -194,9 +247,10 @@ class Sales_model extends CI_Model
     public function get_quotation_full_details($enquiry_id)
     {
         $this->db->select("
-        qm.qtn_id, qm.quotation_code, qm.quotation_date, qm.enquiry_id, qm.estimation_id, qm.quotation_type,
+        qm.qtn_id, qm.quotation_code, qm.quotation_date, qm.enquiry_id, qm.estimation_id, qm.quotation_type,qm.quotation_customer,qm.quotation_branch_id,qm.project_name,
         qm.sub_total, qm.estimation_amount, qm.total_before_discount, qm.discount_percentage AS master_discount_percentage, qm.discount_amount AS master_discount_amount,
-,
+,        qm.margin_percent, qm.margin_amount, qm.freight_percent, qm.freight_amount, qm.bank_charge, qm.travel_expense, qm.inspection_cost,
+
         qm.vat_required, qm.total_before_vat, qm.vat_percentage, qm.vat_amount, qm.grand_total,
         qm.payment_term, qm.delivery_term, qm.terms_condition, qm.validity, qm.warranty, qm.warranty_description,qm.created_by, qm.active,qm.notes,
         qm.aproval,qm.internal_approval, qm.approved_by, qm.quotation_status, qm.quotation_revision, qm.created_on, qm.updated_on,qm.other_charge,qm.prepared_by,qm.approved_by,
@@ -212,8 +266,7 @@ class Sales_model extends CI_Model
 
         em.estimation_id as est_id, em.estimation_code,
 
-        enq.enquiry_id as enq_id, enq.branch_id, enq.enquiry_code, enq.enquiry_category,
-        enq.project_name, enq.project_subject, enq.project_location,
+        enq.enquiry_id as enq_id, enq.branch_id, enq.enquiry_code, enq.enquiry_category, enq.project_subject, enq.project_location,
         c.customer_name,b.branch_name
     ");
 
@@ -244,14 +297,16 @@ class Sales_model extends CI_Model
     }
 
 
-    public function get_max_revision($enq_master_id)
-    {
-        $this->db->select_max('quotation_revision');
-        $this->db->where('enquiry_id', $enq_master_id);
-        $query = $this->db->get('quotation_master');
-        $row = $query->row();
-        return $row ? (int) $row->quotation_revision : 0;
-    }
+   public function get_max_revision($root_id)
+{
+    $this->db->select_max('quotation_revision');
+    $this->db->where('parent_id', $root_id);
+
+    $query = $this->db->get('quotation_master');
+    $row = $query->row();
+
+    return $row ? (int)$row->quotation_revision : 0;
+}
     public function get_all_qtn_revisions($qtn_master_id)
     {
         $this->db->where('qtn_id', $qtn_master_id);
@@ -340,6 +395,8 @@ class Sales_model extends CI_Model
         $this->db->select("qm.*");
         $this->db->from("quotation_master qm");
         $this->db->where("qm.aproval", 1);
+            $this->db->order_by("qm.qtn_id", "DESC");
+
         $query = $this->db->get();
         return $query->result_array();
     }
@@ -411,7 +468,7 @@ class Sales_model extends CI_Model
 
 				sh.sub_heading_id, sh.sub_heading,
 
-				pd.product_table_id, pd.product_description,pd.product_id, pm.item_name,
+				pd.product_table_id, pd.product_description,pd.product_id, pm.item_name,pm.item_code,
 				pd.unit_id, um.unit_name,
 				pd.quantity, pd.unit_price, pd.amount
 			");
@@ -463,6 +520,8 @@ class Sales_model extends CI_Model
 			ssm.actual_hours,
 			ssm.survey_comments,
 			ssm.material_details,
+			ssm.visit_type,
+			ssm.payment_status,
 			ssm.updated_on,
 
 			bm.branch_name,
@@ -677,7 +736,7 @@ class Sales_model extends CI_Model
         c.customer_name,
         b.branch_name,
         u.user_name AS preparedby
-    ");
+        ");
 
         $this->db->from("quotation_master qm");
 
@@ -689,19 +748,28 @@ class Sales_model extends CI_Model
         $this->db->join(
             "customer_master c",
             "(
-            (qm.quotation_type != 'direct' AND en.enquiry_customer = c.customer_id) OR
-            (qm.quotation_type = 'direct' AND qm.quotation_customer = c.customer_id)
+            (qm.quotation_customer = c.customer_id)
         )",
             "left"
         );
 
+        /*--------------------------------------
+        //Commented on 14/07/2026
         // Branch join (dynamic)
+        // $this->db->join(
+        //     "branch_master b",
+        //     "(
+        //     (qm.quotation_type != 'direct' AND en.branch_id = b.branch_id) OR
+        //     (qm.quotation_type = 'direct' AND qm.quotation_branch_id = b.branch_id)
+        // )",
+        //     "left"
+        // );
+        //-----------------------------------------
+        */
+        // Branch join
         $this->db->join(
             "branch_master b",
-            "(
-            (qm.quotation_type != 'direct' AND en.branch_id = b.branch_id) OR
-            (qm.quotation_type = 'direct' AND qm.quotation_branch_id = b.branch_id)
-        )",
+            "qm.quotation_branch_id = b.branch_id",
             "left"
         );
 
@@ -737,25 +805,73 @@ class Sales_model extends CI_Model
     //     return $this->db->get()->result_array();
     // }
 
- public function get_quotation_master_by_id($qtn_id)
-{
-    $this->db->select("qm.*,c.customer_name, 
-    c.customer_address, 
-    c.customer_email, 
-    c.customer_TR_no,
-    cd.contact_name,
-    c.contact_number, b.branch_name, b.branch_header, b.branch_footer, b.branch_contact, b.branch_email, b.branch_location, b.branch_address, b.branch_web,b.branch_stamp, u.user_name");
-    $this->db->from("quotation_master qm");
+  public function get_quotation_master_by_id($qtn_id)
+    {
+        $this->db->select("
+            qm.*,
 
-    $this->db->join("customer_master c", "qm.quotation_customer = c.customer_id", "left");
-    $this->db->join("branch_master b", "qm.quotation_branch_id = b.branch_id", "left");
-    $this->db->join("users u", "u.user_id = qm.created_by", "left");
-     $this->db->join("customer_contact_details cd", "c.customer_id = cd.customer_id", "left");
+            c.customer_name,
+            c.customer_address,
+            c.customer_email,
+            c.customer_TR_no,
+            c.contact_number,
 
-    $this->db->where("qm.qtn_id", $qtn_id);
-    return $this->db->get()->result_array();
-}
+            cd.contact_name,
 
+            b.branch_name,
+            b.branch_header,
+            b.branch_footer,
+            b.branch_contact,
+            b.branch_email,
+            b.branch_location,
+            b.branch_address,
+            b.branch_web,
+            b.branch_stamp,
+            b.branch_trn,
+
+            u.user_name,
+
+            e.employee_name AS prepared_by_name
+        ");
+
+        $this->db->from("quotation_master qm");
+
+        $this->db->join(
+            "customer_master c",
+            "c.customer_id = qm.quotation_customer",
+            "left"
+        );
+
+        $this->db->join(
+            "branch_master b",
+            "b.branch_id = qm.quotation_branch_id",
+            "left"
+        );
+
+        // User who created the quotation
+        $this->db->join(
+            "users u",
+            "u.user_id = qm.created_by",
+            "left"
+        );
+
+        // Employee who prepared the quotation
+        $this->db->join(
+            "employee_master e",
+            "e.employee_id = qm.prepared_by",
+            "left"
+        );
+
+        $this->db->join(
+            "customer_contact_details cd",
+            "cd.customer_id = c.customer_id",
+            "left"
+        );
+
+        $this->db->where("qm.qtn_id", $qtn_id);
+
+        return $this->db->get()->result_array();
+    }
 
 
 
@@ -929,7 +1045,7 @@ class Sales_model extends CI_Model
             $this->db->join("estimation_master es", "qm.estimation_id = es.estimation_id", "left");
 
             // Customer / Branch from enquiry
-            $this->db->join("customer_master c", "en.enquiry_customer = c.customer_id", "left");
+            $this->db->join("customer_master c", "qm.quotation_customer = c.customer_id", "left");
             $this->db->join("branch_master b", "en.branch_id = b.branch_id", "left");
         } else {
             // -------------------------------
@@ -951,11 +1067,50 @@ class Sales_model extends CI_Model
 
 
 
- public function get_quotation($qtn_id)
+//  public function get_quotation($qtn_id)
+// {
+//     $this->db->select('
+//         qm.*,
+
+//         c.customer_name,
+//         c.customer_code,
+//         c.customer_TR_no,
+//         c.customer_address,
+//         c.customer_email,
+//         c.contact_number,
+
+//         b.branch_name,
+//         b.branch_code,
+
+//         e.enquiry_code,
+//         e.enquiry_date
+//     ');
+
+//     $this->db->from('quotation_master qm');
+
+//     // enquiry (optional)
+//     $this->db->join('enquiry_master e', 'e.enquiry_id = qm.enquiry_id', 'left');
+
+//     // customer (CORRECT source)
+//     $this->db->join('customer_master c', 'c.customer_id = qm.quotation_customer', 'left');
+
+//     // 🔥 FIX: branch should fallback properly
+//     $this->db->join(
+//         'branch_master b',
+//         'b.branch_id = IFNULL(e.branch_id, qm.quotation_branch_id)',
+//         'left'
+//     );
+
+//     $this->db->where('qm.qtn_id', $qtn_id);
+
+//     return $this->db->get()->row_array();
+// }
+
+public function get_quotation($qtn_id)
 {
     $this->db->select('
         qm.*,
-
+        c.customer_id,
         c.customer_name,
         c.customer_code,
         c.customer_TR_no,
@@ -1152,92 +1307,138 @@ class Sales_model extends CI_Model
 
         return $this->db->get()->row_array();
     }
-    public function saveSalesReturn($invoice_id, $data)
-    {
-        $this->db->trans_start(); // Start transaction
+ public function saveSalesReturn($invoice_id, $data)
+{
+    $this->db->trans_start();
 
-        // 1. Insert master
-        $master = [
-            'invoice_id'            => $invoice_id,
-            'sales_return_date'     => date('Y-m-d'),
-            'sub_total'             => $data['sub_total'],
-            'discount_percentage'   => $data['discount_per'],
-            'discount_amount'       => $data['discount_amt'],
-            'vat_percentage'        => $data['vat_per'],
-            'vat_amount'            => $data['vat_amount'],
-            'grand_total'           => $data['grand_total'],
-            'created_on'            => date('Y-m-d H:i:s'),
-            'created_by'            => $this->session->userdata('user_id')
-        ];
-        $this->db->insert('sales_return_master', $master);
-        $sales_return_id = $this->db->insert_id();
+    // Get Draft / Posted status from form
+    $status = strtolower(trim($data['return_status'] ?? 'draft'));
 
-        // 2. Loop through products
-        foreach ($data['return_quantity'] as $product_id => $qty) {
-            $unit_price     = $data['unit_price'][$product_id]; // pass from hidden field
-            $total_amount   = $unit_price * $qty;
-            $condition      = $data['product_condition'][$product_id];
-            $reason         = $data['return_reason'][$product_id];
-            $remark         = $data['remark'][$product_id];
+    // 1. Insert master
+    $master = [
+        'invoice_id'            => $invoice_id,
+        'sales_return_date'     => date('Y-m-d'),
+        'sub_total'             => $data['sub_total'],
+        'discount_percentage'   => $data['discount_per'],
+        'discount_amount'       => $data['discount_amt'],
+        'vat_percentage'        => $data['vat_per'],
+        'vat_amount'            => $data['vat_amount'],
+        'grand_total'           => $data['grand_total'],
+        'created_on'            => date('Y-m-d H:i:s'),
+        'created_by'            => $this->session->userdata('user_id')
+    ];
 
-            // 2a. Insert into sales_return_products
-            $productData = [
-                'sales_return_id'   => $sales_return_id,
-                'product_id'        => $product_id,
-                'unit_price'        => $unit_price,
-                'return_quantity'   => $qty,
-                'total_amount'      => $total_amount,
-                'reason'            => $reason,
-                'product_condition' => $condition,
-                'remark'            => $remark
-            ];
-            $this->db->insert('sales_return_products', $productData);
+    $this->db->insert('sales_return_master', $master);
 
-            // 2b. Insert into stock_details if GOOD
-            if ($condition != 'Damaged') {
-                $stock = [
-                    'stock_type'    => 'IN',
-                    'trans_id'      => $sales_return_id,
-                    'stock_date'    => date('Y-m-d'),
-                    'year'          => date('Y'),
-                    'product_id'    => $product_id,
-                    'item_desc'     => $remark,
-                    'quantity'      => $qty,
-                    'price'         => $unit_price,
-                    'stock_value'   => $qty * $unit_price,
-                    'remark'        => 'Sales return',
-                    'item_remark'   => $remark,
-                    'created_by'    => $this->session->userdata('user_id'),
-                    'created_date'  => date('Y-m-d H:i:s'),
-                    'invoice_id'    => $invoice_id
-                ];
-                $this->db->insert('stock_details', $stock);
-            } else {
-                // 2c. Insert into scrap_stock
-                $scrap = [
-                    'product_id'       => $product_id,
-                    'quantity'         => $qty,
-                    'unit_price'       => $unit_price,
-                    'date'             => date('Y-m-d'),
-                    'remark'           => $reason,
-                    'transaction_id'   => $sales_return_id
-                ];
-                $this->db->insert('scrap_stock_details', $scrap);
-            }
+    $sales_return_id = $this->db->insert_id();
+
+
+    // 2. Loop through products
+    foreach ($data['return_quantity'] as $product_id => $qty) {
+
+        // Skip zero quantity rows
+        if ((float)$qty <= 0) {
+            continue;
         }
 
-        // 3. Update invoice_master to mark sales_return as done
-        $this->db->where('invoice_id', $invoice_id)
+        $unit_price   = $data['unit_price'][$product_id] ?? 0;
+        $total_amount = $unit_price * $qty;
+
+        $condition = $data['product_condition'][$product_id] ?? '';
+        $reason    = $data['return_reason'][$product_id] ?? '';
+        $remark    = $data['remark'][$product_id] ?? '';
+
+
+        // 2a. Insert sales return product
+        $productData = [
+            'sales_return_id'   => $sales_return_id,
+            'product_id'        => $product_id,
+            'unit_price'        => $unit_price,
+            'return_quantity'   => $qty,
+            'total_amount'      => $total_amount,
+            'reason'            => $reason,
+            'product_condition' => $condition,
+            'remark'            => $remark
+        ];
+
+        $this->db->insert('sales_return_products', $productData);
+
+
+        // ==================================================
+        // STOCK / SCRAP ENTRY ONLY WHEN RETURN IS POSTED
+        // ==================================================
+        if ($status === 'posted') {
+
+            // GOOD PRODUCT -> STOCK IN
+            if ($condition != 'Damaged') {
+
+                $stock = [
+                    'stock_type'   => 'IN',
+                    'trans_id'     => $sales_return_id,
+                    'stock_date'   => date('Y-m-d'),
+                    'year'         => date('Y'),
+                    'product_id'   => $product_id,
+                    'item_desc'    => $remark,
+                    'quantity'     => $qty,
+                    'price'        => $unit_price,
+                    'stock_value'  => $qty * $unit_price,
+                    'remark'       => 'Sales return',
+                    'item_remark'  => $remark,
+                    'created_by'   => $this->session->userdata('user_id'),
+                    'created_date' => date('Y-m-d H:i:s'),
+                    'invoice_id'   => $invoice_id
+                ];
+
+                $this->db->insert('stock_details', $stock);
+
+            } else {
+
+                // DAMAGED PRODUCT -> SCRAP STOCK
+
+                // Extra safety against duplicate scrap entry
+                $existingScrap = $this->db
+                    ->where('transaction_id', $sales_return_id)
+                    ->where('product_id', $product_id)
+                    ->get('scrap_stock_details')
+                    ->row();
+
+                if (!$existingScrap) {
+
+                    $scrap = [
+                        'product_id'     => $product_id,
+                        'quantity'       => $qty,
+                        'unit_price'     => $unit_price,
+                        'date'           => date('Y-m-d'),
+                        'remark'         => $reason,
+                        'transaction_id' => $sales_return_id
+                    ];
+
+                    $this->db->insert('scrap_stock_details', $scrap);
+                }
+            }
+        }
+    }
+
+
+    // ==================================================
+    // MARK INVOICE AS SALES RETURN ONLY WHEN POSTED
+    // ==================================================
+    if ($status === 'posted') {
+
+        $this->db
+            ->where('invoice_id', $invoice_id)
             ->update('invoice_master', [
                 'sales_return' => 1,
                 'updated_on'   => date('Y-m-d H:i:s'),
                 'updated_by'   => $this->session->userdata('user_id')
             ]);
-
-        $this->db->trans_complete(); // Commit transaction
-
-        return $this->db->trans_status();
     }
+
+
+    $this->db->trans_complete();
+
+    return $this->db->trans_status();
+}
     function get_tax_invoice_list()
     {
         $query = $this->db->query("select * from invoice_master  e, customer_master c, enquiry_master i where i.enquiry_customer=c.customer_id and e.enquiry_id=i.enquiry_id and invoice_type in('sales','direct') and fully_delivered=0 order by invoice_date desc");
@@ -1250,32 +1451,34 @@ class Sales_model extends CI_Model
 
 	}*/
     function get_debt_invoice_list($id, $account_id)
-    {
-        $sql = "
-      SELECT one.*, two.paid_amt
-      FROM (
-        SELECT * 
-        FROM invoice_master 
-        WHERE invoice_customer = ? 
-          AND cancelled = 0
-      ) AS one
-      LEFT JOIN (
-        SELECT trans_id, SUM(amount) AS paid_amt
-        FROM voucher_transaction
-        WHERE cancel = 0 
-          AND voucher_type = 'R' 
-          AND drcr_type = 'Cr' 
-          AND account_id = ?
-        GROUP BY trans_id
-      ) AS two
-      ON one.invoice_id = two.trans_id
-      GROUP BY one.invoice_code
-      ORDER BY one.invoice_date DESC, one.invoice_code DESC
+{
+    $sql = "
+        SELECT one.*, two.paid_amt
+        FROM (
+            SELECT * 
+            FROM invoice_master 
+            WHERE invoice_customer = ? 
+              AND cancelled = 0
+              AND invoice_status IN ('Active', 'Posted')
+        ) AS one
+        LEFT JOIN (
+            SELECT trans_id, SUM(amount) AS paid_amt
+            FROM voucher_transaction
+            WHERE cancel = 0 
+              AND voucher_type = 'R' 
+              AND drcr_type = 'Cr' 
+              AND account_id = ?
+            GROUP BY trans_id
+        ) AS two
+        ON one.invoice_id = two.trans_id
+        GROUP BY one.invoice_code
+        ORDER BY one.invoice_date DESC, one.invoice_code DESC
     ";
 
-        $query = $this->db->query($sql, array($id, $account_id));
-        return $query->result();
-    }
+    $query = $this->db->query($sql, array($id, $account_id));
+
+    return $query->result();
+}
     function get_grn_master_data($id, $account_id)
     {
         $query = $this->db->query("select one.*, two.paid_amt from (select * from purchase_grn_master where supplier_id=$id order by grn_date desc , grn_code desc)as one left join(select trans_id, sum(amount)as paid_amt from voucher_transaction where cancel=0 and voucher_type='P' and drcr_type='Dr' and account_id=$account_id group by trans_id)as two on(one.grn_id=two.trans_id) group by grn_code ");
@@ -1417,20 +1620,20 @@ class Sales_model extends CI_Model
             ->where('qtn_id', $quotation_id)
             ->update('quotation_master', $data);
     }
-    public function generate_quotation_code()
-    {
-        $date = date('Ymd');
+public function generate_quotation_code()
+{
+    // Only consider VALID NEW FORMAT records
+    $this->db->select("MAX(CAST(SUBSTRING_INDEX(quotation_code, '-', -1) AS UNSIGNED)) as max_no");
+    $this->db->from('quotation_master');
+    $this->db->where("quotation_code REGEXP", 'QTN-[0-9]{6}-[0-9]+$');
 
-        $this->db->select('COUNT(*) as total');
-        //$this->db->where('branch_id', $branch_id);
-        $this->db->where('DATE(created_on)', date('Y-m-d'));
-        $count = $this->db->get('quotation_master')->row()->total;
+    $row = $this->db->get()->row();
 
-        $running_no = str_pad($count + 1, 4, '0', STR_PAD_LEFT);
+    // FORCE RESET IF DATA IS CORRUPTED
+    $next = (!empty($row->max_no) && is_numeric($row->max_no)) ? $row->max_no + 1 : 1;
 
-        return 'QTN-' . str_pad(2, '0', STR_PAD_LEFT) . '-' . $date . '-' . $running_no;
-    }
-
+    return 'QTN-' . date('dmy') . '-' . str_pad($next, 4, '0', STR_PAD_LEFT);
+}
     public function get_reference_data($enquiry_id = null, $quotation_id = null)
     {
         /* ===========================
@@ -1555,34 +1758,34 @@ class Sales_model extends CI_Model
     // }
 
     public function get_invoice_by_id($invoice_id)
-{
-    $this->db->select('
-        im.*,
-        bm.branch_name,
-        bm.branch_header,
-        bm.branch_footer,
+    {
+        $this->db->select('
+            im.*,
+            bm.branch_name,
+            bm.branch_header,
+            bm.branch_footer,
 
-        som.qtn_id,
+            som.qtn_id,
 
-        qm.quotation_customer,
-        cm.customer_name,
-        cm.customer_TR_no
-    ');
+            qm.quotation_customer,
+            cm.customer_name,
+            cm.customer_TR_no
+        ');
 
-    $this->db->from('invoice_master im');
+        $this->db->from('invoice_master im');
 
-    $this->db->join('branch_master bm', 'bm.branch_id = im.branch_id', 'left');
+        $this->db->join('branch_master bm', 'bm.branch_id = im.branch_id', 'left');
 
-    $this->db->join('sales_order_master som', 'som.so_id = im.so_id', 'left');
+        $this->db->join('sales_order_master som', 'som.so_id = im.so_id', 'left');
 
-    $this->db->join('quotation_master qm', 'qm.qtn_id = som.qtn_id', 'left');
+        $this->db->join('quotation_master qm', 'qm.qtn_id = som.qtn_id', 'left');
 
-    $this->db->join('customer_master cm', 'cm.customer_id = qm.quotation_customer', 'left');
+        $this->db->join('customer_master cm', 'cm.customer_id = im.invoice_customer', 'left');
 
-    $this->db->where('im.invoice_id', $invoice_id);
+        $this->db->where('im.invoice_id', $invoice_id);
 
-    return $this->db->get()->row_array();
-}
+        return $this->db->get()->row_array();
+    }
 
     /* ================= INVOICE PRODUCTS ================= */
     public function get_invoice_products_1($invoice_id)
@@ -1599,40 +1802,52 @@ class Sales_model extends CI_Model
         return $this->db->get()->result_array();
     }
 
-    public function update_invoice($invoice_id, $data)
-    {
-        if (empty($invoice_id) || empty($data)) {
-            return false;
-        }
+    // public function update_invoice($invoice_id, $data)
+    // {
+    //     if (empty($invoice_id) || empty($data)) {
+    //         return false;
+    //     }
 
-        // 🔒 Extra safety: prevent financial field updates from model level
-        $blocked_fields = [
-            'sub_total',
-            'discount_percentage',
-            'discount_amount',
-            'vat_percentage',
-            'vat_amount',
-            'total_beforevat',
-            'grand_total',
-            'invoice_customer',
-            'branch_id',
-            'delivery_id',
-            'so_id',
-            'quotation_id',
-            'enquiry_id'
-        ];
+    //     // 🔒 Extra safety: prevent financial field updates from model level
+    //     $blocked_fields = [
+    //         'sub_total',
+    //         'discount_percentage',
+    //         'discount_amount',
+    //         'vat_percentage',
+    //         'vat_amount',
+    //         'total_beforevat',
+    //         'grand_total',
+    //         'invoice_customer',
+    //         'branch_id',
+    //         'delivery_id',
+    //         'so_id',
+    //         'quotation_id',
+    //         'enquiry_id'
+    //     ];
 
-        foreach ($blocked_fields as $field) {
-            if (isset($data[$field])) {
-                unset($data[$field]);
-            }
-        }
+    //     foreach ($blocked_fields as $field) {
+    //         if (isset($data[$field])) {
+    //             unset($data[$field]);
+    //         }
+    //     }
 
-        $this->db->where('invoice_id', $invoice_id);
-        $this->db->update('invoice_master', $data);
+    //     $this->db->where('invoice_id', $invoice_id);
+    //     $this->db->update('invoice_master', $data);
 
-        return ($this->db->affected_rows() >= 0);
+    //     return ($this->db->affected_rows() >= 0);
+    // }
+
+     public function update_invoice($invoice_id, $data)
+{
+    if (empty($invoice_id) || empty($data)) {
+        return false;
     }
+
+    $this->db->where('invoice_id', $invoice_id);
+    $this->db->update('invoice_master', $data);
+
+    return ($this->db->affected_rows() >= 0);
+}
 
     public function get_invoice_list()
 {
@@ -1640,6 +1855,20 @@ class Sales_model extends CI_Model
     $this->db->from('invoice_master');
     // $this->db->where('approved', 1); // if applicable
     $this->db->order_by('invoice_id', 'DESC');
+
+    return $this->db->get()->result();
+}
+public function get_invoice_list_new()
+{
+    $this->db->select('
+        im.invoice_id,
+        im.invoice_code,
+        cm.customer_name
+    ');
+    $this->db->from('invoice_master im');
+    $this->db->join('customer_master cm', 'cm.customer_id = im.invoice_customer', 'left');
+    $this->db->where('im.cancelled', 0);
+    $this->db->order_by('im.invoice_id', 'DESC');
 
     return $this->db->get()->result();
 }
@@ -1698,4 +1927,904 @@ public function get_warranty_by_id($warranty_id)
 
     return $this->db->get()->row();
 }
+public function get_quotation_main_heading($qtn_id)
+{
+    return $this->db
+        ->select('main_heading')
+        ->from('quotation_main_heading')
+        ->where('qtn_id', $qtn_id)
+        ->get()
+        ->row()
+        ->main_heading ?? '';
+}
+public function get_quotation_by_id($id)
+{
+    return $this->db->get_where('quotation_master', ['qtn_id' => $id])->row_array();
+}
+
+public function get_quotation_items($id)
+{
+    return $this->db->get_where('quotation_products', ['qtn_id' => $id])->result_array();
+}
+public function get_invoice_return_items()
+{
+    $invoice_id = $this->input->post('invoice_id');
+    $this->db->select("
+        invoice_product.product_id,
+        invoice_product.order_quantity,
+        invoice_product.unit_price,
+        item_master.item_name,
+        COALESCE(s_ret.returned_qty, 0) AS already_returned,
+        COALESCE(cn_ret.cn_qty, 0) AS already_credited,
+        (
+            COALESCE(s_ret.returned_qty, 0) 
+            - COALESCE(cn_ret.cn_qty, 0)
+        ) AS available_qty
+    ", FALSE);
+
+    $this->db->from('invoice_product');
+
+    $this->db->join(
+        'item_master',
+        'item_master.item_id = invoice_product.product_id',
+        'left'
+    );
+
+    /* 1. Subquery for Sales Return Quantities */
+    $this->db->join(
+        '(
+            SELECT
+                srm.invoice_id,
+                srp.product_id,
+                SUM(srp.return_quantity) AS returned_qty
+            FROM sales_return_master srm
+            INNER JOIN sales_return_products srp ON srp.sales_return_id = srm.sales_return_id
+            WHERE srm.invoice_id = ' . (int)$invoice_id . '
+            GROUP BY srm.invoice_id, srp.product_id
+        ) AS s_ret',
+        's_ret.invoice_id = invoice_product.invoice_id AND s_ret.product_id = invoice_product.product_id',
+        'left',
+        FALSE
+    );
+
+    /* 2. Subquery for Already Issued Credit Notes */
+    $this->db->join(
+        '(
+            SELECT
+                cni.invoice_id,
+                cni.product_id,
+                SUM(cni.qty) AS cn_qty
+            FROM credit_note_details cni
+            WHERE cni.invoice_id = ' . (int)$invoice_id . '
+            GROUP BY cni.invoice_id, cni.product_id
+        ) AS cn_ret',
+        'cn_ret.invoice_id = invoice_product.invoice_id AND cn_ret.product_id = invoice_product.product_id',
+        'left',
+        FALSE
+    );
+
+    $this->db->where('invoice_product.invoice_id', (int)$invoice_id);
+
+    return $this->db->get()->result();
+}
+
+public function get_customer_budget_by_id($budget_id)
+{
+    return $this->db
+        ->where('budget_id', $budget_id)
+        ->get('customer_budget_master')
+        ->row();
+}
+
+public function get_customer_budget_list()
+{
+    return $this->db
+        ->select('cb.*, cm.customer_name')
+        ->from('customer_budget_master cb')
+        ->join('customer_master cm', 'cm.customer_id = cb.customer_id')
+        ->order_by('cb.budget_id', 'DESC')
+        ->get()
+        ->result();
+}
+
+  //==============Proforma Invoice==============
+    public function generate_pi_code()
+    {
+        $year = date('Y');
+        $this->db->like('pi_code', 'PI'.$year, 'after');
+        $this->db->order_by('pi_id','DESC');
+        $row = $this->db->get('proforma_invoice_master')->row();
+        if($row){
+            $last = intval(substr($row->pi_code,-4));
+            $next = $last+1;
+        }else{
+            $next=1;
+        }
+        return 'PI'.$year.'-'.str_pad($next,4,'0',STR_PAD_LEFT);
+    }
+    public function insert_proforma_invoice($data)
+    {
+        $this->db->insert('proforma_invoice_master',$data);
+        return $this->db->insert_id();
+    }
+    public function insert_pi_payment_terms($data)
+    {
+        return $this->db->insert('proforma_invoice_payment_terms', $data);
+    }
+    public function get_proforma_invoice($pi_id)
+{
+    return $this->db
+        ->select("
+            p.*,
+            p.project_location as pi_project_location,
+            q.*,
+            p.prepared_by as pi_prepared_by,
+            p.bank_id as pi_bank_id,
+            c.customer_name,
+            c.customer_address,
+            c.customer_email,
+            c.contact_number,
+            b.branch_name,
+            b.branch_header,
+            b.branch_footer,
+            b.branch_contact,
+            b.branch_email,
+            b.branch_location,
+            b.branch_address,
+            b.branch_web
+        ")
+        ->from('proforma_invoice_master p')
+        ->join('quotation_master q','q.qtn_id=p.quotation_id')
+        ->join('customer_master c','c.customer_id=q.quotation_customer', 'left')
+        ->join('branch_master b','b.branch_id=q.quotation_branch_id', 'left')
+        ->where('p.pi_id',$pi_id)
+        ->get()
+        ->row_array();
+}
+   public function get_approved_quotation_list()
+{
+    $this->db->select('
+        qtn_id,
+        quotation_code,
+        quotation_revision,
+        project_name
+    ');
+
+    $this->db->from('quotation_master');
+    $this->db->where('aproval', 1);
+    $this->db->order_by('qtn_id', 'DESC');
+
+    return $this->db->get()->result();
+}
+   public function get_all_proforma_invoice()
+{
+    $this->db->select('
+        p.*,
+        q.quotation_code,
+        c.customer_name
+    ');
+
+    $this->db->from('proforma_invoice_master p');
+
+    $this->db->join(
+        'quotation_master q',
+        'q.qtn_id = p.quotation_id',
+        'left'
+    );
+
+    $this->db->join(
+        'customer_master c',
+        'c.customer_id = q.quotation_customer',
+        'left'
+    );
+
+    $this->db->order_by('p.pi_id', 'DESC');
+
+    return $this->db->get()->result_array();
+}
+    public function get_pi_payment_terms($pi_id)
+    {
+        return $this->db
+            ->where('pi_id', $pi_id)
+            ->order_by('id', 'ASC')
+            ->get('proforma_invoice_payment_terms')
+            ->result_array();
+    }
+    public function get_pi_by_quotation($quotation_id)
+    {
+        return $this->db
+            ->where('quotation_id',$quotation_id)
+            ->get('proforma_invoice_master')
+            ->row_array();
+    }
+
+   public function get_all_aproved_quotations_for_so()
+{
+    $this->db->select('qm.*');
+    $this->db->from('quotation_master qm');
+
+    $this->db->where('qm.aproval', 1);
+
+    // exclude fully converted quotations
+    $this->db->where("EXISTS (
+        SELECT 1 
+        FROM quotation_products qp
+        WHERE qp.qtn_id = qm.qtn_id
+        AND qp.qty > (
+            SELECT IFNULL(SUM(sop.quantity),0)
+            FROM sales_order_products sop
+            JOIN sales_order_master som 
+            ON som.so_id = sop.so_id
+            WHERE som.qtn_id = qm.qtn_id
+            AND sop.product_id = qp.prd_id
+        )
+    )", NULL, FALSE);
+
+    $this->db->order_by('qm.qtn_id','DESC');
+
+    return $this->db->get()->result_array();
+}
+
+public function get_enquiry_list_with_approved_estimation()
+    {
+        $this->db->select('em.*, cm.customer_name');
+        $this->db->from('enquiry_master em');
+        $this->db->join('customer_master cm', 'em.enquiry_customer = cm.customer_id', 'left');
+        $this->db->join('estimation_master est', 'est.enquiry_id = em.enquiry_id AND est.approval = 1 AND est.active = 1', 'inner');
+
+        // Exclude enquiries that already have approved quotations
+        $this->db->where("em.enquiry_id NOT IN (SELECT enquiry_id FROM quotation_master WHERE aproval != 0)", NULL, FALSE);
+
+        $this->db->group_by('em.enquiry_id');
+        $this->db->order_by('em.enquiry_code', 'DESC');
+        return $this->db->get()->result();
+    }
+
+     public function get_available_stock($product_id, $warehouse_id)
+{
+    $query = $this->db->select("
+        SUM(
+            CASE 
+                WHEN stock_type='IN' THEN quantity
+                WHEN stock_type='OUT' THEN -quantity
+                ELSE 0
+            END
+        ) AS balance
+    ")
+    ->from('stock_details')
+    ->where('product_id', $product_id)
+    ->where('warehouse_id', $warehouse_id)
+    ->get()
+    ->row();
+
+    return !empty($query->balance) ? $query->balance : 0;
+}
+
+ public function get_dashboard_kpis($from_date, $to_date)
+    {
+        $enquiries = (int) $this->db->select('COUNT(*) as total')
+            ->from('enquiry_master')
+            ->where("DATE(created_at) BETWEEN '$from_date' AND '$to_date'", null, false)
+            ->get()
+            ->row()
+            ->total;
+
+        $quotations = (int) $this->db->select('COUNT(*) as total')
+            ->from('quotation_master')
+            ->where("DATE(created_on) BETWEEN '$from_date' AND '$to_date'", null, false)
+            ->get()
+            ->row()
+            ->total;
+
+        $invoices = (int) $this->db->select('COUNT(*) as total')
+            ->from('invoice_master')
+            ->where("DATE(created_at) BETWEEN '$from_date' AND '$to_date'", null, false)
+            ->get()
+            ->row()
+            ->total;
+
+        $invoice_value = (float) $this->db->select('COALESCE(SUM(grand_total), 0) as total')
+            ->from('invoice_master')
+            ->where("DATE(created_at) BETWEEN '$from_date' AND '$to_date'", null, false)
+            ->get()
+            ->row()
+            ->total;
+
+        return [
+            'enquiries' => $enquiries,
+            'quotations' => $quotations,
+            'invoices' => $invoices,
+            'invoice_value' => $invoice_value,
+        ];
+    }
+    public function get_dashboard_monthly_stats($months = 6)
+    {
+        $labels = [];
+        $enquiries = [];
+        $quotations = [];
+        $invoices = [];
+
+        $start = new DateTime('first day of this month');
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $month = (clone $start)->modify("-$i months");
+            $labels[] = $month->format('M');
+        }
+
+        $month_start = (clone $start)->modify('-' . ($months - 1) . ' months')->format('Y-m-01');
+
+        $enquiry_rows = $this->db->select("DATE_FORMAT(created_at, '%Y-%m') as month_key, COUNT(*) as total")
+            ->from('enquiry_master')
+            ->where('created_at >=', $month_start)
+            ->group_by('YEAR(created_at), MONTH(created_at)')
+            ->get()
+            ->result_array();
+
+        $quotation_rows = $this->db->select("DATE_FORMAT(created_on, '%Y-%m') as month_key, COUNT(*) as total")
+            ->from('quotation_master')
+            ->where('created_on >=', $month_start)
+            ->group_by('YEAR(created_on), MONTH(created_on)')
+            ->get()
+            ->result_array();
+
+        $invoice_rows = $this->db->select("DATE_FORMAT(created_at, '%Y-%m') as month_key, COUNT(*) as total")
+            ->from('invoice_master')
+            ->where('created_at >=', $month_start)
+            ->group_by('YEAR(created_at), MONTH(created_at)')
+            ->get()
+            ->result_array();
+
+        $enquiry_map = [];
+        foreach ($enquiry_rows as $row) {
+            $enquiry_map[$row['month_key']] = (int) $row['total'];
+        }
+
+        $quotation_map = [];
+        foreach ($quotation_rows as $row) {
+            $quotation_map[$row['month_key']] = (int) $row['total'];
+        }
+
+        $invoice_map = [];
+        foreach ($invoice_rows as $row) {
+            $invoice_map[$row['month_key']] = (int) $row['total'];
+        }
+
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $month = (clone $start)->modify("-$i months");
+            $month_key = $month->format('Y-m');
+            $enquiries[] = isset($enquiry_map[$month_key]) ? $enquiry_map[$month_key] : 0;
+            $quotations[] = isset($quotation_map[$month_key]) ? $quotation_map[$month_key] : 0;
+            $invoices[] = isset($invoice_map[$month_key]) ? $invoice_map[$month_key] : 0;
+        }
+
+        return [
+            'labels' => $labels,
+            'enquiries' => $enquiries,
+            'quotations' => $quotations,
+            'invoices' => $invoices,
+        ];
+    }
+    public function get_recent_sales($limit = 10)
+    {
+        return $this->db
+            ->select('i.invoice_code, c.customer_name, i.invoice_date, i.grand_total')
+            ->from('invoice_master i')
+            ->join('customer_master c', 'c.customer_id = i.invoice_customer', 'left')
+            ->order_by('i.invoice_date', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->result();
+    }
+
+
+    public function get_survey_files($survey_id)
+{
+    return $this->db
+        ->where('survey_id', $survey_id)
+        ->get('survey_files')
+        ->result();
+}
+
+ public function update_proforma_invoice_master($pi_id, $data)
+    {
+        return $this->db
+                    ->where('pi_id', $pi_id)
+                    ->update('proforma_invoice_master', $data);
+    }
+
+    public function delete_pi_payment_terms($pi_id)
+    {
+        return $this->db
+                    ->where('pi_id', $pi_id)
+                    ->delete('proforma_invoice_payment_terms');
+    }
+
+    public function insert_pi_payment_term($data)
+    {
+        return $this->db
+                    ->insert(
+                        'proforma_invoice_payment_terms',
+                        $data
+                    );
+    }  
+    
+        public function delete_invoice_products($invoice_id)
+{
+    return $this->db
+        ->where('invoice_id', $invoice_id)
+        ->delete('invoice_product');
+}
+
+public function get_sales_return_by_id($sales_return_id)
+{
+    return $this->db
+        ->where('sales_return_id', $sales_return_id)
+        ->get('sales_return_master')
+        ->row_array();
+}
+
+public function get_sales_return_products_for_edit(
+    $sales_return_id,
+    $invoice_id
+) {
+    $this->db->select('
+        srp.product_table_id,
+        srp.product_id,
+        srp.unit_price,
+        srp.return_quantity,
+        srp.total_amount,
+        srp.reason,
+        srp.product_condition,
+        srp.remark,
+
+        im.item_name,
+        im.item_code,
+        um.unit_name
+    ');
+
+    $this->db->from('sales_return_products srp');
+
+    $this->db->join(
+        'item_master im',
+        'im.item_id = srp.product_id',
+        'left'
+    );
+
+    $this->db->join(
+        'unit_master um',
+        'um.unit_id = im.item_unit',
+        'left'
+    );
+
+    $this->db->where(
+        'srp.sales_return_id',
+        $sales_return_id
+    );
+
+    return $this->db->get()->result_array();
+}
+
+public function get_sales_return_products($sales_return_id)
+{
+    return $this->db
+        ->where('sales_return_id', $sales_return_id)
+        ->get('sales_return_products')
+        ->result_array();
+}
+
+public function updateSalesReturn($sales_return_id, $data)
+{
+    $this->db->trans_start();
+
+    // ==========================================
+    // GET EXISTING SALES RETURN
+    // ==========================================
+
+    $existing = $this->db
+        ->where('sales_return_id', $sales_return_id)
+        ->get('sales_return_master')
+        ->row_array();
+
+
+    if (!$existing) {
+        return false;
+    }
+
+
+    // Already Posted = no edit allowed
+    if ($existing['return_status'] == 'Posted') {
+        return false;
+    }
+
+
+    $invoice_id = $existing['invoice_id'];
+
+    $status = isset($data['return_status'])
+        && $data['return_status'] === 'Posted'
+        ? 'Posted'
+        : 'Draft';
+
+
+    // ==========================================
+    // UPDATE MASTER
+    // ==========================================
+
+    $master = [
+
+        'sales_return_date' => !empty($data['sales_return_date'])
+            ? $data['sales_return_date']
+            : $existing['sales_return_date'],
+
+        'sub_total' => $data['sub_total'] ?? 0,
+
+        'discount_percentage' =>
+            $data['discount_per'] ?? 0,
+
+        'discount_amount' =>
+            $data['discount_amt'] ?? 0,
+
+        'vat_percentage' =>
+            $data['vat_per'] ?? 0,
+
+        'vat_amount' =>
+            $data['vat_amount'] ?? 0,
+
+        'grand_total' =>
+            $data['grand_total'] ?? 0,
+             'validity' =>
+        $data['validity'] ?? null,
+
+    'payment_term' =>
+        $data['payment_term'] ?? null,
+
+    'delivery_term' =>
+        $data['delivery_term'] ?? null,
+
+    'terms_and_condition' =>
+        $data['terms_and_condition'] ?? null,
+
+    'remark' =>
+        $data['sales_return_remark'] ?? null,
+
+        'return_status' => $status
+    ];
+
+
+    $this->db
+        ->where('sales_return_id', $sales_return_id)
+        ->update(
+            'sales_return_master',
+            $master
+        );
+
+
+    // ==========================================
+    // DELETE OLD DRAFT PRODUCTS
+    // ==========================================
+
+    $this->db
+        ->where('sales_return_id', $sales_return_id)
+        ->delete('sales_return_products');
+
+
+    // ==========================================
+    // INSERT UPDATED PRODUCTS
+    // ==========================================
+
+    if (!empty($data['return_quantity'])) {
+
+        foreach (
+            $data['return_quantity']
+            as $product_id => $qty
+        ) {
+
+            $qty = (float)$qty;
+
+            // Skip non-return items
+            if ($qty <= 0) {
+                continue;
+            }
+
+
+            $unit_price =
+                isset($data['unit_price'][$product_id])
+                ? (float)$data['unit_price'][$product_id]
+                : 0;
+
+
+            $condition =
+                $data['product_condition'][$product_id]
+                ?? '';
+
+
+            $reason =
+                $data['return_reason'][$product_id]
+                ?? '';
+
+
+            $remark =
+                $data['remark'][$product_id]
+                ?? '';
+
+
+            $total_amount =
+                $unit_price * $qty;
+
+
+            // ==================================
+            // SAVE SALES RETURN PRODUCT
+            // ==================================
+
+            $productData = [
+
+                'sales_return_id' =>
+                    $sales_return_id,
+
+                'product_id' =>
+                    $product_id,
+
+                'unit_price' =>
+                    $unit_price,
+
+                'return_quantity' =>
+                    $qty,
+
+                'total_amount' =>
+                    $total_amount,
+
+                'reason' =>
+                    $reason,
+
+                'product_condition' =>
+                    $condition,
+
+                'remark' =>
+                    $remark
+            ];
+
+
+            $this->db->insert(
+                'sales_return_products',
+                $productData
+            );
+
+
+            // ==================================
+            // STOCK ONLY WHEN POSTING
+            // ==================================
+
+            if ($status === 'Posted') {
+
+
+                // GOOD ITEM
+                if ($condition !== 'Damaged') {
+
+                    $stock = [
+
+                        'stock_type' =>
+                            'IN',
+
+                        'trans_id' =>
+                            $sales_return_id,
+
+                        'stock_date' =>
+                            date('Y-m-d'),
+
+                        'year' =>
+                            date('Y'),
+
+                        'product_id' =>
+                            $product_id,
+
+                        'item_desc' =>
+                            $remark,
+
+                        'quantity' =>
+                            $qty,
+
+                        'price' =>
+                            $unit_price,
+
+                        'stock_value' =>
+                            $qty * $unit_price,
+
+                        'remark' =>
+                            'Sales Return',
+
+                        'item_remark' =>
+                            $remark,
+
+                        'created_by' =>
+                            $this->session
+                                 ->userdata('user_id'),
+
+                        'created_date' =>
+                            date('Y-m-d H:i:s'),
+
+                        'invoice_id' =>
+                            $invoice_id
+                    ];
+
+
+                    $this->db->insert(
+                        'stock_details',
+                        $stock
+                    );
+
+
+                } else {
+
+
+                    // ==================================
+                    // DAMAGED ITEM → SCRAP
+                    // ==================================
+
+                    $scrap = [
+
+                        'product_id' =>
+                            $product_id,
+
+                        'quantity' =>
+                            $qty,
+
+                        'unit_price' =>
+                            $unit_price,
+
+                        'date' =>
+                            date('Y-m-d'),
+
+                        'remark' =>
+                            $reason,
+
+                        'transaction_id' =>
+                            $sales_return_id
+                    ];
+
+
+                    $this->db->insert(
+                        'scrap_stock_details',
+                        $scrap
+                    );
+                }
+            }
+        }
+    }
+
+
+    // ==========================================
+    // WHEN POSTED
+    // ==========================================
+
+    if ($status === 'Posted') {
+
+        // Mark invoice as returned
+        $this->db
+            ->where(
+                'invoice_id',
+                $invoice_id
+            )
+            ->update(
+                'invoice_master',
+                [
+                    'sales_return' => 1,
+
+                    'updated_on' =>
+                        date('Y-m-d H:i:s'),
+
+                    'updated_by' =>
+                        $this->session
+                             ->userdata('user_id')
+                ]
+            );
+    }
+
+
+    $this->db->trans_complete();
+
+
+    if ($this->db->trans_status() === false) {
+        return false;
+    }
+
+    return true;
+}
+
+public function get_sales_return_products_print($sales_return_id)
+{
+    $this->db->select('
+        srp.*,
+        im.item_name,
+        im.item_code,
+        um.unit_name,
+        COALESCE(NULLIF((SELECT ip.product_description FROM invoice_product ip JOIN sales_return_master srm ON srm.invoice_id = ip.invoice_id WHERE srm.sales_return_id = srp.sales_return_id AND ip.product_id = srp.product_id LIMIT 1), ""), im.item_description) AS product_description
+    ', false);
+
+    $this->db->from('sales_return_products srp');
+
+    $this->db->join(
+        'item_master im',
+        'im.item_id = srp.product_id',
+        'left'
+    );
+
+    $this->db->join(
+        'unit_master um',
+        'um.unit_id = im.item_unit',
+        'left'
+    );
+
+    $this->db->where(
+        'srp.sales_return_id',
+        $sales_return_id
+    );
+
+    return $this->db->get()->result_array();
+}
+
+public function get_sales_return_print_reference($invoice_id)
+{
+    $this->db->select('
+        im.invoice_id,
+        im.invoice_code,
+        im.invoice_date,
+        im.delivery_id,
+        im.so_id,
+        im.quotation_id,
+        im.enquiry_id,
+        im.invoice_customer,
+
+        dm.delivery_code,
+
+        so.so_code,
+
+        qm.quotation_code,
+
+        em.enquiry_code,
+
+        cm.customer_name,
+        cm.customer_TR_no
+    ');
+
+    $this->db->from('invoice_master im');
+
+    $this->db->join(
+        'delivery_master dm',
+        'dm.del_id = im.delivery_id',
+        'left'
+    );
+
+    $this->db->join(
+        'sales_order_master so',
+        'so.so_id = im.so_id',
+        'left'
+    );
+
+    $this->db->join(
+        'quotation_master qm',
+        'qm.qtn_id = im.quotation_id',
+        'left'
+    );
+
+    $this->db->join(
+        'enquiry_master em',
+        'em.enquiry_id = im.enquiry_id',
+        'left'
+    );
+
+    $this->db->join(
+        'customer_master cm',
+        'cm.customer_id = im.invoice_customer',
+        'left'
+    );
+
+    $this->db->where('im.invoice_id', $invoice_id);
+
+    return $this->db->get()->row_array();
+}
+public function update_quotation_master($quotation_id, $data)
+{
+    return $this->db
+        ->where('qtn_id', $quotation_id)
+        ->update('quotation_master', $data);
+}
+
 }

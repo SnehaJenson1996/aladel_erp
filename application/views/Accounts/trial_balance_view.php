@@ -2,109 +2,158 @@
 <?php $this->load->helper('form'); ?>
 
 <div class="x_panel">
-    <div class="x_title">
-        <h2>Trial Balance</h2>
-        <ul class="nav navbar-right panel_toolbox">
-            <li><a class="collapse-link"><i class="fa fa-chevron-up"></i></a></li>
-        </ul>
-        <div class="clearfix"></div>
-    </div>
-
     <div class="x_content">
         <!-- Filter Form -->
-        <form class="form-horizontal form-label-left" 
-              action="<?= base_url('index.php/accounts/trial_balance') ?>" 
-              method="post" id="receipt" name="receipt" onsubmit="return goToUrlWithDates()">
-
-            <div class="form-group row">
-                <!-- From Date -->
-                <label class="control-label col-md-2 col-sm-2 col-xs-12" for="from_date">From</label>
-                <div class="col-md-3 col-sm-3 col-xs-12">
-                    <div class="input-group">
-                        <input type="date" class="form-control datepicker" name="from_date" id="from_date"
-                               value="<?= isset($from_date) ? $from_date : date('d-m-Y') ?>" required>
-                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
-                    </div>
+        <form class="form-horizontal" action="<?= base_url('index.php/accounts/trial_balance') ?>" method="post">
+            <div class="form-group row align-items-center mb-3">
+                <label class="col-md-1 col-form-label">From</label>
+                <div class="col-md-3">
+                    <input type="date" class="form-control" name="from_date" id="from_date" value="<?= htmlspecialchars($from_date ?? '') ?>" required>
                 </div>
 
-                <!-- To Date -->
-                <label class="control-label col-md-2 col-sm-2 col-xs-12" for="to_date">To</label>
-                <div class="col-md-3 col-sm-3 col-xs-12">
-                    <div class="input-group">
-                        <input type="date" class="form-control datepicker" name="to_date" id="to_date"
-                               value="<?= isset($to_date) ? $to_date : date('d-m-Y') ?>" required>
-                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
-                    </div>
+                <label class="col-md-1 col-form-label">To</label>
+                <div class="col-md-3">
+                    <input type="date" class="form-control" name="to_date" id="to_date" value="<?= htmlspecialchars($to_date ?? '') ?>" required>
                 </div>
 
-                <div class="col-md-2 col-sm-2 col-xs-12">
+                <label class="col-md-1 col-form-label">Branch</label>
+                <div class="col-md-2">
+                    <select name="branch_id" id="branch_id" class="form-control">
+                        <option value="">All Branches</option>
+                        <?php if (!empty($branch_list)): ?>
+                            <?php foreach ($branch_list as $branch): ?>
+                                <option value="<?= $branch->branch_id ?>" <?= (isset($branch_id) && $branch_id == $branch->branch_id) ? 'selected' : ''; ?>>
+                                    <?= htmlspecialchars($branch->branch_name) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </select>
+                </div>
+
+                <div class="col-md-1">
                     <button type="submit" class="btn btn-primary btn-sm">View</button>
                 </div>
             </div>
         </form>
 
-        <!-- Print & Export Buttons -->
-        <div class="d-flex align-items-center mt-3 gap-2">
-            <form method="post" action="<?= base_url('index.php/Accounts/trial_balance_export') ?>">
-                <input type="hidden" name="from_date" value="<?= htmlspecialchars($from_date) ?>" />
-                <input type="hidden" name="to_date" value="<?= htmlspecialchars($to_date) ?>" />
-                <button type="submit" class="btn btn-warning btn-sm">Export to Excel</button>
-            </form>
-
-            <form method="post" action="<?= base_url('index.php/Accounts/trial_balance_print') ?>" target="_blank">
-                <input type="hidden" name="from_date" value="<?= htmlspecialchars($from_date) ?>" />
-                <input type="hidden" name="to_date" value="<?= htmlspecialchars($to_date) ?>" />
-                <button type="submit" class="btn btn-warning btn-sm">Print</button>
+        <!-- Print & Export -->
+        <div class="d-flex mb-3 gap-2">
+            <form method="post" action="<?= base_url('index.php/accounts/trial_balance_export') ?>">
+                <input type="hidden" name="from_date" value="<?= htmlspecialchars($from_date ?? '') ?>" />
+                <input type="hidden" name="to_date" value="<?= htmlspecialchars($to_date ?? '') ?>" />
+                <input type="hidden" name="branch_id" value="<?= htmlspecialchars($branch_id ?? '') ?>" />
+                <button type="submit" class="btn btn-success btn-sm">Export to Excel</button>
             </form>
         </div>
 
         <!-- Trial Balance Table -->
-        <div class="table-responsive mt-4">
-            <table class="table table-striped table-bordered table-sm" style="font-size:12px;">
-                <thead class="table-light">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-sm" style="font-size:12px;">
+                <thead class="table-dark text-center">
                     <tr>
-                        <th>Group</th>
-                        <th>Ledger</th>
-                        <th class="text-end">Debit</th>
-                        <th class="text-end">Credit</th>
+                        <th rowspan="2" class="align-middle">Particulars</th>
+                        <th colspan="2">Opening Balance</th>
+                        <th colspan="2">Transactions</th>
+                        <th colspan="2">Closing Balance</th>
+                    </tr>
+                    <tr>
+                        <th>Debit</th>
+                        <th>Credit</th>
+                        <th>Debit</th>
+                        <th>Credit</th>
+                        <th>Debit</th>
+                        <th>Credit</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php
-                    if (!empty($accounts)):
-                        $current_group = null;
-                        foreach ($accounts as $row):
-                            if ($current_group !== $row['group_name']):
-                                // Print group total if exists
-                                if ($current_group !== null && isset($group_totals[$current_group])):
-                                    $gt = $group_totals[$current_group]; ?>
-                                    <tr class="table-secondary fw-bold">
-                                        <td colspan="2">Total for <?= htmlspecialchars($current_group) ?></td>
-                                        <td class="text-end"><?= number_format($gt['debit'], 2) ?></td>
-                                        <td class="text-end"><?= number_format($gt['credit'], 2) ?></td>
-                                    </tr>
-                                <?php endif; ?>
-                                <tr class="table-primary"><td colspan="4"><strong><?= htmlspecialchars($row['group_name']) ?></strong></td></tr>
-                                <?php $current_group = $row['group_name'];
-                            endif; ?>
-                            <tr>
-                                <td></td>
-                                <td><?= htmlspecialchars($row['account_name']) ?></td>
-                                <td class="text-end"><?= number_format($row['debit'], 2) ?></td>
-                                <td class="text-end"><?= number_format($row['credit'], 2) ?></td>
+                    <?php 
+                    if (!empty($trial_data)): 
+                        $grouped = [];
+                        foreach ($trial_data as $row) {
+                            $group_name = !empty($row['group_name']) ? $row['group_name'] : 'General Accounts';
+                            $grouped[$group_name][] = $row;
+                        }
+
+                        $grand_op_dr = 0; $grand_op_cr = 0;
+                        $grand_tr_dr = 0; $grand_tr_cr = 0;
+                        $grand_cl_dr = 0; $grand_cl_cr = 0;
+
+                        foreach ($grouped as $group_name => $rows):
+                            $grp_op_dr = 0; $grp_op_cr = 0;
+                            $grp_tr_dr = 0; $grp_tr_cr = 0;
+                            $grp_cl_dr = 0; $grp_cl_cr = 0;
+                            ?>
+
+                            <!-- Group Header -->
+                            <tr class="table-secondary font-weight-bold">
+                                <td colspan="7"><strong><?= htmlspecialchars($group_name) ?></strong></td>
                             </tr>
-                        <?php endforeach;
-                        // Last group total
-                        if ($current_group !== null && isset($group_totals[$current_group])):
-                            $gt = $group_totals[$current_group]; ?>
-                            <tr class="table-secondary fw-bold">
-                                <td colspan="2">Total for <?= htmlspecialchars($current_group) ?></td>
-                                <td class="text-end"><?= number_format($gt['debit'], 2) ?></td>
-                                <td class="text-end"><?= number_format($gt['credit'], 2) ?></td>
+
+                            <?php foreach ($rows as $row): 
+                                $op = (float)($row['opening_balance'] ?? 0);
+                                $op_dr = ($op > 0) ? $op : 0;
+                                $op_cr = ($op < 0) ? abs($op) : 0;
+
+                                $tr_dr = (float)($row['period_debit'] ?? 0);
+                                $tr_cr = (float)($row['period_credit'] ?? 0);
+
+                                $net_closing = $op + $tr_dr - $tr_cr;
+                                $cl_dr = ($net_closing > 0) ? $net_closing : 0;
+                                $cl_cr = ($net_closing < 0) ? abs($net_closing) : 0;
+
+                                $grp_op_dr += $op_dr; $grp_op_cr += $op_cr;
+                                $grp_tr_dr += $tr_dr; $grp_tr_cr += $tr_cr;
+                                $grp_cl_dr += $cl_dr; $grp_cl_cr += $cl_cr;
+                                ?>
+                                <tr>
+                                    <td style="padding-left: 25px;">
+                                        <!-- Clickable Drilldown Link -->
+                                        <a href="javascript:void(0);" 
+                                           class="view-drilldown text-primary font-weight-bold" 
+                                           data-account-id="<?= $row['account_id'] ?? ''; ?>" 
+                                           data-account-name="<?= htmlspecialchars($row['account_name'] ?? '', ENT_QUOTES); ?>">
+                                            <?= htmlspecialchars($row['account_name'] ?? '') ?>
+                                        </a>
+                                    </td>
+                                    <td class="text-right"><?= $op_dr ? number_format($op_dr, 2) : '-' ?></td>
+                                    <td class="text-right"><?= $op_cr ? number_format($op_cr, 2) : '-' ?></td>
+                                    <td class="text-right"><?= $tr_dr ? number_format($tr_dr, 2) : '-' ?></td>
+                                    <td class="text-right"><?= $tr_cr ? number_format($tr_cr, 2) : '-' ?></td>
+                                    <td class="text-right"><?= $cl_dr ? number_format($cl_dr, 2) : '-' ?></td>
+                                    <td class="text-right"><?= $cl_cr ? number_format($cl_cr, 2) : '-' ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+
+                            <!-- Group Total -->
+                            <tr class="font-weight-bold bg-light">
+                                <td><em>Total for <?= htmlspecialchars($group_name) ?></em></td>
+                                <td class="text-right"><?= number_format($grp_op_dr, 2) ?></td>
+                                <td class="text-right"><?= number_format($grp_op_cr, 2) ?></td>
+                                <td class="text-right"><?= number_format($grp_tr_dr, 2) ?></td>
+                                <td class="text-right"><?= number_format($grp_tr_cr, 2) ?></td>
+                                <td class="text-right"><?= number_format($grp_cl_dr, 2) ?></td>
+                                <td class="text-right"><?= number_format($grp_cl_cr, 2) ?></td>
                             </tr>
-                        <?php endif;
-                    else: ?>
-                        <tr><td colspan="4" class="text-center">No data available.</td></tr>
+
+                            <?php 
+                            $grand_op_dr += $grp_op_dr; $grand_op_cr += $grp_op_cr;
+                            $grand_tr_dr += $grp_tr_dr; $grand_tr_cr += $grp_tr_cr;
+                            $grand_cl_dr += $grp_cl_dr; $grand_cl_cr += $grp_cl_cr;
+                        endforeach; 
+                        ?>
+
+                        <!-- Grand Total -->
+                        <tr class="table-dark font-weight-bold text-white">
+                            <td>Grand Total</td>
+                            <td class="text-right"><?= number_format($grand_op_dr, 2) ?></td>
+                            <td class="text-right"><?= number_format($grand_op_cr, 2) ?></td>
+                            <td class="text-right"><?= number_format($grand_tr_dr, 2) ?></td>
+                            <td class="text-right"><?= number_format($grand_tr_cr, 2) ?></td>
+                            <td class="text-right"><?= number_format($grand_cl_dr, 2) ?></td>
+                            <td class="text-right"><?= number_format($grand_cl_cr, 2) ?></td>
+                        </tr>
+                    <?php else: ?>
+                        <tr><td colspan="7" class="text-center">No transaction data available for the selected period.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -112,37 +161,69 @@
     </div>
 </div>
 
-<!-- jQuery & jQuery UI -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
-<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+<!-- Drilldown Modal Container -->
+<div class="modal fade" id="drilldownModal" tabindex="-1" role="dialog" aria-labelledby="drilldownModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="drilldownModalLabel">
+                    Account Drilldown: <span id="modalAccountName" class="font-weight-bold"></span>
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="drilldownLoading" class="text-center my-4" style="display:none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                </div>
+                <div id="drilldownContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
+<!-- JavaScript AJAX Drilldown Handler -->
 <script>
+$(document).ready(function() {
+    $('.view-drilldown').on('click', function(e) {
+        e.preventDefault();
 
+        var accountId   = $(this).data('account-id');
+        var accountName = $(this).data('account-name');
+        var fromDate    = $('#from_date').val();
+        var toDate      = $('#to_date').val();
+        var branchId    = $('#branch_id').val();
 
-function goToUrlWithDates() {
-    const fromDate = $("#from_date").datepicker("getDate");
-    const toDate = $("#to_date").datepicker("getDate");
+        $('#modalAccountName').text(accountName);
+        $('#drilldownContent').html('');
+        $('#drilldownLoading').show();
+        $('#drilldownModal').modal('show');
 
-    if (!fromDate || !toDate) {
-        alert('Please select both From and To dates.');
-        return false;
-    }
-
-    if (fromDate > toDate) {
-        alert('From date cannot be greater than To date.');
-        return false;
-    }
-
-    function formatDate(d) {
-        const dd = String(d.getDate()).padStart(2, '0');
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const yyyy = d.getFullYear();
-        return dd + '-' + mm + '-' + yyyy;
-    }
-
-    const baseUrl = '<?= base_url("index.php/accounts/trial_balance") ?>';
-    window.location.href = `${baseUrl}/${formatDate(fromDate)}/${formatDate(toDate)}`;
-    return false;
-}
+        $.ajax({
+            url: '<?= base_url("index.php/accounts/ajax_drilldown"); ?>',
+            type: 'POST',
+            data: {
+                account_id: accountId,
+                from: fromDate,
+                to: toDate,
+                branch_id: branchId,
+                '<?= $this->security->get_csrf_token_name(); ?>': '<?= $this->security->get_csrf_hash(); ?>'
+            },
+            success: function(response) {
+                $('#drilldownLoading').hide();
+                $('#drilldownContent').html(response);
+            },
+            error: function() {
+                $('#drilldownLoading').hide();
+                $('#drilldownContent').html('<div class="alert alert-danger">Failed to fetch drilldown transactions.</div>');
+            }
+        });
+    });
+});
 </script>

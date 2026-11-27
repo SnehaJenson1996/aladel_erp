@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Sales Order</title>
+    <title>Proforma Invoice</title>
     <style>
         body {
             font-family: "Franklin Gothic Book", Arial, sans-serif;
@@ -116,10 +116,9 @@
         }
 
         .footer {
-            text-align: center;
-            font-size: 12px;
+           
             position: fixed;
-            bottom: -10px;
+            bottom: -50px;
             left: 0;
             right: 0;
             width: 100%;
@@ -142,16 +141,16 @@
 
 <!-- Header -->
 <!-- Header + Sales Order aligned in one row -->
-<table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+<table style="width:100%; border-collapse:collapse; margin-bottom:5px;">
     <tr>
         <!-- Left: Logo -->
-        <td style="width:60%; padding:30px 20px 20px 20px;">
+    <td style="width:60%; padding:5px 5px 5px 0;">
             <img src="<?= $headerPath ?>" class="header-img" style="max-height:120px;">
         </td>
 
         <!-- Right: Sales Order Info -->
-        <td style="width:40%; text-align:right; vertical-align:top; padding:30px 20px 20px 20px;">
-            <div style="font-size:24px; font-weight:bold; color:#2C2C2C;">Sales Order</div>
+        <td style="width:40%; text-align:right; padding:5px 5px 5px 5px;">
+            <div style="font-size:24px; font-weight:bold; color:#2C2C2C;">Proforma Invoice</div>
             <div style="font-size:14px;"><?= $so_master['so_code'] ?> (Rev <?= $so_master['so_revision'] ?>)</div>
             <div style="font-size:14px;"><?= date('d-m-Y', strtotime($so_master['so_date'])) ?></div>
         </td>
@@ -200,7 +199,7 @@
             <th>Qty</th>
             <th>Unit Price</th>
             <th>Amount</th>
-            <th>Discount</th>
+            <!-- <th>Discount</th> -->
             <th>Taxable</th>
         </tr>
     </thead>
@@ -213,7 +212,7 @@
             <td><?= number_format($prd['quantity'], 2) ?></td>
             <td><?= number_format($prd['unit_price'], 2) ?></td>
             <td><?= number_format($prd['amount'], 2) ?></td>
-            <td><?= number_format($prd['discount_amount'], 2) ?></td>
+            <!-- <td><?= number_format($prd['discount_amount'], 2) ?></td> -->
             <td><?= number_format($prd['taxable_amount'], 2) ?></td>
         </tr>
         <?php $i++; } ?>

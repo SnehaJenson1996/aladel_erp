@@ -4,8 +4,8 @@
     <!-- Material Request Selection -->
     <div class="mb-3">
         <label>Select Material Request</label>
-        <select name="mr_id" id="mr_id" class="form-control" required>
-            <option value="">-- Select MR --</option>
+<select name="mr_id" id="mr_id" class="form-control select2" required>
+                <option value="">-- Select MR --</option>
             <?php foreach($material_requests as $mr): ?>
                 <option value="<?= $mr['mr_id'] ?>">
                     <?= $mr['mr_code'] ?> (<?= $mr['project_name'] ?>)
@@ -13,6 +13,19 @@
             <?php endforeach; ?>
         </select>
     </div>
+
+    <div class="mb-3">
+    <label>Select Warehouse</label>
+<select name="warehouse_id" id="warehouse_id" class="form-control select2" required>
+            <option value="">-- Select Warehouse --</option>
+        <?php foreach($store_records as $w): ?>
+            <option value="<?= $w->warehouse_id ?>">
+                <?= $w->warehouse_name ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+</div>
+
 
     <!-- MR Details -->
     <table class="table table-bordered">
@@ -48,6 +61,8 @@
 <input type="hidden" name="project_code" id="project_code">
 <input type="hidden" name="customer_name" id="customer_name_input">
 <input type="hidden" name="branch_name" id="branch_name_input">
+<input type="hidden" name="branch_id" id="branch_id">
+
 
     
 
@@ -60,13 +75,23 @@ $(document).ready(function(){
 
     const units = <?= json_encode($units); ?>; // array of units from PHP
 
-    // On MR selection
-    $('#mr_id').change(function(){
-        let mr_id = $(this).val();
-        if(!mr_id) return;
+ $('#mr_id, #warehouse_id').change(function(){
 
-        $.post('<?= base_url("index.php/Inventory/get_mr_details_ajax") ?>',
-        {mr_id: mr_id}, function(res){
+    let mr_id = $('#mr_id').val();
+    let warehouse_id = $('#warehouse_id').val();
+
+    if(!mr_id)
+        return;
+
+
+
+       $.post('<?= base_url("index.php/Inventory/get_mr_details_ajax") ?>',
+{
+    mr_id: mr_id,
+       warehouse_id: warehouse_id || ''
+
+}, function(res){
+    console.log(res.mr);
 
                // Update visible table
         $('#project_name').text(res.mr.project_name);
@@ -78,6 +103,8 @@ $(document).ready(function(){
         $('#project_code').val(res.mr.project_code);
         $('#customer_name_input').val(res.mr.customer_name);
         $('#branch_name_input').val(res.mr.branch_name);
+        $('#branch_id').val(res.mr.branch_id);
+
             // Build table rows
             let rows = '';
             res.items.forEach((item, i) => {
@@ -200,13 +227,16 @@ document.getElementById("mi_form").addEventListener("submit", function (e) {
     btn.innerHTML = "Processing...";
 
 });
+$(document).ready(function(){
+
+    $('.select2').select2({
+        width: '100%',
+        placeholder: 'Select',
+        allowClear: true
+    });
+
+});
 
 </script>
 
 
-
-<!-- Reserved -->
-                    <!-- <td>
-                        <input type="number" class="form-control reserved_qty"
-                               value="${item.reserved_qty}" readonly>
-                    </td> -->

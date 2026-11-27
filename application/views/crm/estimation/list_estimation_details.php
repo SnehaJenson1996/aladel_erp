@@ -1,15 +1,21 @@
 <div class="x_panel">
     <div class="x_title">
-        <h2>Estimation Details</h2>
-        <div class="clearfix">
-            <div class="text-end mb-3">
-            <button type="button" 
+        <!-- <h2>Estimation Details</h2> -->
+        <!-- <div class="clearfix"> -->
+            <div class="text-end">
+            <!-- <button type="button" 
                     class="btn btn-primary" 
                     onclick="window.open('<?= base_url('index.php/Sales/print_estimation/'.$estimations['estimation_id'].'/'.$estimations['enquiry_id']) ?>', '_blank');">
                 🖨 Print
+            </button> -->
+            <button type="button"
+                    class="btn btn-default"
+                    style="color: black !important; background: transparent !important; border: none !important; box-shadow: none !important;"
+                    onclick="window.open('<?= base_url('index.php/Sales/print_estimation/'.$estimations['estimation_id'].'/'.$estimations['enquiry_id']) ?>', '_blank');">
+                <i class="fa fa-print"></i> Print
             </button>
         </div>
-        </div>
+        <!-- </div> -->
     </div>
     <div class="x_content">
 

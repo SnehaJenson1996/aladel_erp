@@ -39,9 +39,8 @@
                             <th style="width:100px;">Qty</th>
                             <th style="width:120px;">Unit Price</th>
                             <th style="width:120px;">Amount</th>
-                            <th style="width:60px;">Discount</th>
                             <!-- <th style="width:120px;">Warranty</th> -->
-                            <th style="width:60px;">Taxable Amount</th>
+                            <th style="width:80px;">Taxable Amount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -105,26 +104,6 @@
                                         readonly>
                                 </td>
 
-                                <td style="min-width:130px;">
-                                    <input type="number" step="0.01"
-                                        name="products[<?= $i ?>][<?= $j ?>][<?= $k ?>][discount_percentage]"
-                                        value="<?= isset($prod['discount_percentage']) ? $prod['discount_percentage'] : '' ?>"
-                                        class="form-control form-control-sm quotation_edit qtn_discount_percentage"
-                                        placeholder="%">
-
-                                    <input type="number" step="0.01"
-                                        name="products[<?= $i ?>][<?= $j ?>][<?= $k ?>][discount_amount]"
-                                        value="<?= isset($prod['discount_amount']) ? $prod['discount_amount'] : '' ?>"
-                                        class="form-control form-control-sm mt-1 quotation_edit qtn_discount_amount"
-                                        placeholder="Amount">
-                                </td>
-<!-- <td>
-    <input type="text"
-        name="products[<?= $i ?>][<?= $j ?>][<?= $k ?>][warranty]"
-        value="<?= isset($prod['warranty']) ? $prod['warranty'] : '' ?>"
-        class="form-control quotation_edit">
-</td> -->
-
                                 <td>
                                     <input type="number" step="0.01"
                                         name="products[<?= $i ?>][<?= $j ?>][<?= $k ?>][taxable_amount]"
@@ -132,6 +111,12 @@
                                         class="form-control quotation_edit qtn_taxable_amount"
                                         readonly>
                                 </td>
+<!-- <td>
+    <input type="text"
+        name="products[<?= $i ?>][<?= $j ?>][<?= $k ?>][warranty]"
+        value="<?= isset($prod['warranty']) ? $prod['warranty'] : '' ?>"
+        class="form-control quotation_edit">
+</td> -->
                             </tr>
                         <?php $k++;
                         endforeach; ?>
@@ -160,6 +145,16 @@ document.addEventListener("DOMContentLoaded", function () {
             height: 120
         });
 
+    });
+
+});
+
+$(document).ready(function(){
+
+    $('.select2').select2({
+        width: '100%',
+        placeholder: 'Select',
+        allowClear: true
     });
 
 });

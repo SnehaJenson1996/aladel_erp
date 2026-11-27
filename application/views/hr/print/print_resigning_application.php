@@ -84,11 +84,13 @@ $row = $resignation; // single object
                                                 <td><?php echo $row->employee_name; ?></td>
                                                 <th>Joining Date:</th>
 <td>
-    <?php
-    echo !empty($row->jdate)
-        ? date('d-M-Y', strtotime($row->jdate))
-        : '';
-    ?>
+   <?php
+if (!empty($row->jdate) && $row->jdate != '0000-00-00' && strtotime($row->jdate) !== false) {
+    echo date('d-M-Y', strtotime($row->jdate));
+} else {
+    echo '';
+}
+?>
 </td>
 
                                             </tr>
@@ -99,16 +101,9 @@ $row = $resignation; // single object
                                                 <td> <?php echo date('d-M-Y', strtotime($row->last_working_date)); ?></td>
                                             </tr>
                                             <tr>
-                                                <th>Designation::</th>
-                                                <td></td>
-                                                <th>Department/Project:</th>
-
-                                                <?php foreach ($dept_list as $s) { ?>
-                                                    <?php if ($s->dept_id == $row->dept_id) { ?>
-                                                        <td><?php echo $s->dept_name; ?></td>
-                                                    <?php } ?>
-                                                <?php } ?>
-
+                                                <th>Designation:</th>
+                                                <td><?php echo $row->designation_name; ?></td>
+                                                
                                             </tr>
                                             <tr>
                                                 <th>Mobile No:</th>

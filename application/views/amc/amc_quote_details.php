@@ -6,10 +6,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 <?php if (!empty($records1)) { foreach ($records1 as $row) { ?>
 
 <div class="row">
-    <div class="col-md-12">
+    <div class="col-md-6">
         <table class="table table-bordered bg-soft-green">
             <tr>
-                <th width="25%">Customer</th>
+                <th width="30%">Customer</th>
                 <td><?php echo $row->customer_name; ?></td>
             </tr>
             <tr>
@@ -24,6 +24,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
         <input type="hidden" name="quote_id" value="<?php echo $row->quote_id; ?>">
         <input type="hidden" name="revision" value="<?php echo $row->revision; ?>">
         <input type="hidden" id="branch_id_ajax" value="<?php echo $row->branch_id; ?>">
+    <input type="hidden" id="quotation_amc_start_date" value="<?php echo $row->amc_start_date; ?>">
+<input type="hidden" id="quotation_amc_end_date" value="<?php echo $row->amc_end_date; ?>">
+<input type="hidden" 
+       id="quotation_annexure" 
+       value='<?php echo json_encode($annexure_records); ?>'>
+       
     </div>
 </div>
 
@@ -60,6 +66,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
     ?>
 
     <th>Final Total Rates</th>
+    <th></th>
 </tr>
 </thead>
 
@@ -79,12 +86,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
                         <input type="text" class="form-control" value="<?php echo $r->product_name ?? $r->product_id; ?>" readonly>
                     </td>
 
-                    <td>
-                        <input type="text" class="form-control qty" name="qty[]" value="<?php echo $r->quantity; ?>">
+<td>
+                        <input type="text" class="form-control" name="price[]" value="<?php echo $r->price; ?>">
                     </td>
 
-                    <td>
-                        <input type="text" class="form-control" name="price[]" value="<?php echo $r->price; ?>">
+                                        <td>
+                        <input type="text" class="form-control qty" name="qty[]" value="<?php echo $r->quantity; ?>">
                     </td>
 
                    <?php

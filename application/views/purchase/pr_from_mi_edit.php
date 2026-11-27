@@ -121,7 +121,7 @@
         <td><?= $item->brand_name ?? '' ?></td>
 <td><?= $item->item_description ?? '' ?></td>
         <td>
-            <select name="unit[]" class="form-control" required>
+            <select name="unit[]" class="form-control select2" required>
                 <?php foreach($active_units as $u) { ?>
                     <option value="<?= $u->unit_id ?>" <?= ($u->unit_id == $item->unit_id) ? 'selected' : '' ?>><?= $u->unit_name ?></option>
                 <?php } ?>
@@ -163,6 +163,12 @@
 
 <script>
 $(document).ready(function() {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+
     // Delete row
     $(document).on('click', '.deleteRow', function(e) {
         e.preventDefault();

@@ -42,7 +42,7 @@
                 Parent Group
               </label>
               <div class="col-md-6 col-sm-6 col-xs-12">
-                <select name="p_group" id="p_group" class="form-control select2">
+                <select name="p_group" id="p_group" class="form-control form-control-sm select2">
                   <option value="0">Self</option>
                   <?php foreach($parent_records as $row) { ?>
                     <option value="<?php echo $row->group_no; ?>"><?php echo $row->group_name; ?></option>
@@ -57,7 +57,7 @@
                 Section In Accounts
               </label>
               <div class="col-md-6 col-sm-6 col-xs-12">
-                <select name="sec_in_account" id="sec_in_account" class="form-control">
+                <select name="sec_in_account" id="sec_in_account" class="form-control form-control-sm select2">
                   <option value="">Select</option>
                   <?php foreach($section_records as $row) { ?>
                     <option value="<?php echo $row->group_no; ?>"><?php echo $row->group_name; ?></option>
@@ -89,6 +89,15 @@
 
 
 <script>
+
+    $(document).ready(function () {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+});
+
 $("#p_group").change(function()
 {  	
   	var p_group =document.getElementById('p_group').value; 

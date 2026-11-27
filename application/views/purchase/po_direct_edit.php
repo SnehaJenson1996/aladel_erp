@@ -2,393 +2,438 @@
 	$page_name2='Purchase/purchase_order_list';
 	$user = $this->session->userdata('user_id');
 ?>
-   <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Purchase/update_purchase_order" autocomplete="off" enctype="multipart/form-data">
-	
-          <!-- page content -->
-          <div class="form-group" role="main">
-          <div class="">
-            <div class="page-title">
-             </div>
-            <div class="clearfix"></div>
-                <div class="x_content">
-                  <div class="well" style="overflow: auto">
+<form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Purchase/update_purchase_order" autocomplete="off" enctype="multipart/form-data">
+  <!-- page content -->
+  <div class="form-group" role="main">
+      <div class="clearfix"></div>
+      <div class="x_content">
+        <div class="well" style="overflow: auto">
+          <!-- Row 1: Branch, Supplier, PO Code -->
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="control-label">Branch</label>
+              <select class="form-control select2" name="Branch_id" id="branch_id" required>
+                <option value="">Select</option>
+                <?php foreach ($branch_records as $b) { ?>
+                  <option value="<?php echo $b->branch_id; ?>" 
+                    <?php if ($records1[0]->branch_id == $b->branch_id) echo 'selected'; ?>>
+                    <?php echo $b->branch_name; ?>
+                  </option>
+                <?php } ?>
+              </select>
+            </div>
 
-                    <!-- Row 1: Branch, Supplier, PO Code -->
-                    <div class="row mb-3">
-                      <div class="col-md-4">
-                        <label class="control-label">Branch</label>
-                        <select class="form-control" name="Branch_id" id="branch_id" required>
-                          <option value="">Select</option>
-                          <?php foreach ($branch_records as $b) { ?>
-                            <option value="<?php echo $b->branch_id; ?>" 
-                              <?php if ($records1[0]->branch_id == $b->branch_id) echo 'selected'; ?>>
-                              <?php echo $b->branch_name; ?>
-                            </option>
-                          <?php } ?>
-                        </select>
-                      </div>
+            <div class="col-md-4">
+              <label class="control-label">Supplier</label>
+              <select class="form-control select2" name="supplier_id" id="supplier_id" required onchange="get_supplier_info()">
+                <option value="">Select</option>
+                <?php foreach ($supplier_records as $s) { ?>
+                  <option value="<?php echo $s->supplier_id; ?>" 
+                    <?php if ($records1[0]->supplier_id == $s->supplier_id) echo 'selected'; ?>>
+                    <?php echo $s->supplier_name; ?>
+                  </option>
+                <?php } ?>
+              </select>  
+            </div>
 
-                      <div class="col-md-4">
-                        <label class="control-label">Supplier</label>
-                        <select class="form-control" name="supplier_id" id="supplier_id" required onchange="get_supplier_info()">
-                          <option value="">Select</option>
-                          <?php foreach ($supplier_records as $s) { ?>
-                            <option value="<?php echo $s->supplier_id; ?>" 
-                              <?php if ($records1[0]->supplier_id == $s->supplier_id) echo 'selected'; ?>>
-                              <?php echo $s->supplier_name; ?>
-                            </option>
-                          <?php } ?>
-                        </select>  
-                      </div>
+            <div class="col-md-4">
+              <label class="control-label">PO Code</label>
+              <input type="text" class="form-control" name="po_code" id="po_code" 
+                readonly value="<?php echo $records1[0]->po_code; ?>">  
+              <input type="hidden" name="po_id" id="po_id" 
+                value="<?php echo $records1[0]->po_id; ?>">  
+            </div>
+          </div>
+          <!-- Row 2: PO Date, Subject, Reference -->
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="control-label">PO Date</label>
+              <input type="date" class="form-control" name="po_date" id="po_date" 
+                value="<?php echo $records1[0]->po_date; ?>">
+            </div>
 
-                      <div class="col-md-4">
-                        <label class="control-label">PO Code</label>
-                        <input type="text" class="form-control" name="po_code" id="po_code" 
-                          readonly value="<?php echo $records1[0]->po_code; ?>">  
-                        <input type="hidden" name="po_id" id="po_id" 
-                          value="<?php echo $records1[0]->po_id; ?>">  
-                      </div>
-                    </div>
+            <div class="col-md-4">
+              <label class="control-label">Freight Name</label>
+              <input type="text" class="form-control" name="subject" id="subject" 
+                value="<?php echo $records1[0]->subject; ?>">  
+            </div>
 
-                    <!-- Row 2: PO Date, Subject, Reference -->
-                    <div class="row mb-3">
-                      <div class="col-md-4">
-                        <label class="control-label">PO Date</label>
-                        <input type="date" class="form-control" name="po_date" id="po_date" 
-                          value="<?php echo $records1[0]->po_date; ?>">
-                      </div>
+            <div class="col-md-4">
+              <label class="control-label">Reference</label>
+              <input type="text" class="form-control" name="ref_no" id="ref_no" 
+                value="<?php echo $records1[0]->supplier_ref; ?>">  
+            </div>
+          </div>
+          <!-- Row 3: Freight Mode, Upload Document -->
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="control-label">Freight Mode</label>
+              <select class="form-control" name="freight_mode" id="freight_mode"> 
+                <option value="">Select</option>
+                <option <?php if ($records1[0]->freight_mode == "Sea") echo "selected"; ?> value="Sea">Sea</option>
+                <option <?php if ($records1[0]->freight_mode == "Air") echo "selected"; ?> value="Air">Air</option>
+                <option <?php if ($records1[0]->freight_mode == "Road") echo "selected"; ?> value="Road">Road</option>
+                <option <?php if ($records1[0]->freight_mode == "Courier") echo "selected"; ?> value="Courier">Courier</option>
+              </select>
+            </div>
 
-                      <div class="col-md-4">
-                        <label class="control-label">Freight Name</label>
-                        <input type="text" class="form-control" name="subject" id="subject" 
-                          value="<?php echo $records1[0]->subject; ?>">  
-                      </div>
+            <div class="col-md-4">
+              <label class="control-label">Upload Document</label>
+              <input type="file" class="form-control" name="po_doc" id="po_doc">  
+            </div>
 
-                      <div class="col-md-4">
-                        <label class="control-label">Reference</label>
-                        <input type="text" class="form-control" name="ref_no" id="ref_no" 
-                          value="<?php echo $records1[0]->supplier_ref; ?>">  
-                      </div>
-                    </div>
+            <div class="col-md-4" style="margin-top: 30px;">
+              <?php if (!empty($po_doc[0]->doc_path)) { ?>
+                <a href="<?php echo base_url('public/uploaded_documents/' . $po_doc[0]->doc_path); ?>" 
+                  target="_blank">
+                  <?php echo $po_doc[0]->doc_path; ?>
+                </a>
+              <?php } ?>
+            </div>
+          </div>
+        </div> <!-- well -->
+      </div> <!-- x_content -->
 
-                    <!-- Row 3: Freight Mode, Upload Document -->
-                    <div class="row mb-3">
-                      <div class="col-md-4">
-                        <label class="control-label">Freight Mode</label>
-                        <select class="form-control" name="freight_mode" id="freight_mode"> 
-                          <option value="">Select</option>
-                          <option <?php if ($records1[0]->freight_mode == "Sea") echo "selected"; ?> value="Sea">Sea</option>
-                          <option <?php if ($records1[0]->freight_mode == "Air") echo "selected"; ?> value="Air">Air</option>
-                          <option <?php if ($records1[0]->freight_mode == "Road") echo "selected"; ?> value="Road">Road</option>
-                          <option <?php if ($records1[0]->freight_mode == "Courier") echo "selected"; ?> value="Courier">Courier</option>
-                        </select>
-                      </div>
+      <div class="row col-md-12 col-sm-12" style="overflow: scroll;">
+        <div class="x_content" id="rfq_items_list">
+          <table id="datatable-responsive" class="table-striped table-bordered dt-responsive nowrap" cellspacing="0" width="100%">
+            <thead>
+                <tr>
+                <th width="24%">Product Code</th>
+                <th>Brand</th>
+                <th>Unit</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Total</th>
+                <th>Actions</th>                      
+                </tr>
+            </thead>
+            <tbody>
+              <?php 
+              $i=5000;$up=0;$itot=0;$subtot=0;$ivat=0; foreach($records2 as $r) { ?>
+                <tr>
+                  <td>
+                    <select class="form-control select2 item-id-select" name="item_id[]" id="item<?php echo $i; ?>" data-row="<?php echo $i; ?>">
+                      <option value="">Select</option>
+                      <option value="new">+ Add New Product</option>
+                      <?php foreach ($active_items as $item) { ?>
+                        <option value="<?php echo $item->item_id; ?>" <?php if ($r->item_id == $item->item_id) echo 'selected'; ?>><?php echo $item->item_name; ?></option>
+                      <?php } ?>
+                    </select>
+                    <textarea class="form-control item-description-editor mt-2" name="item_description[]" id="description<?php echo $i; ?>" rows="3"><?php echo htmlspecialchars(isset($r->desc) ? $r->desc : '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+                  </td>
+                  <td><input type="text" class="form-control" name="item_brand[]" id="brand<?php echo $i; ?>" value="<?php echo $r->brand_name; ?>" readonly/></td>
+                  <td>
+                    <select class="form-control" name="item_unit[]" id="unit<?php echo $i; ?>">
+                      <option value="">Select</option>
+                      <option value="Nos">Nos</option>
+                      <?php foreach ($active_units as $unit) { ?>
+                        <option value="<?php echo $unit->unit_id; ?>" <?php if (isset($r->unit_id) && $r->unit_id == $unit->unit_id) echo 'selected'; ?>><?php echo $unit->unit_name; ?></option>
+                      <?php } ?>
+                    </select>
+                  </td>
+                  <td><input type="number" class="form-control qty" name="item_quantity[]" id="item_quantity<?php echo $i; ?>" value="<?php echo $r->quantity; ?>"/></td>
+                  <td><input type="number" class="form-control unit_price" name="unit_price[]" step='any' id="unit_price<?php echo $i; ?>" value="<?php echo $r->price; ?>"/></td>
+                  <td><input type="number" class="form-control total_price" id="total_price<?php echo $i; ?>" step='any' name="total_price[]" value="<?php echo $r->total; ?>" readonly/></td>
+                  <td>
+                    <a href="#" class="addRow" title="Add"><i class="fa fa-plus-circle text-success"></i></a>
+                    <a href="#" class="deleteRow" title="Delete"><i class="fa fa-trash text-danger"></i></a>
+                  </td>                      
+                </tr>
+              <?php  $i++; } ?> 
+            </tbody>
+          </table>
+        </div>
+      </div>   
+      <br><br><br><br>
+            
+      <div class="x_content">
+        <div class="well" style="overflow: auto">
+          <!-- Totals Row -->
+          <div class="row mb-3 align-items-center">
+            <div class="col-md-1">
+              <label class="control-label">Sub Total</label>
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="sub_total" id="sub_total"
+                value="<?php echo $records1[0]->sub_total; ?>" readonly>
+            </div>
 
-                      <div class="col-md-4">
-                        <label class="control-label">Upload Document</label>
-                        <input type="file" class="form-control" name="po_doc" id="po_doc">  
-                      </div>
+            <div class="col-md-1">
+              <label class="control-label">Discount (%)</label>
+            </div>
+            <div class="col-md-1">
+              <input type="text" class="form-control" name="discount_per" id="discount_per"
+                value="<?php echo $records1[0]->discount_percent; ?>">
+            </div>
 
-                      <div class="col-md-4" style="margin-top: 30px;">
-                        <?php if (!empty($po_doc[0]->doc_path)) { ?>
-                          <a href="<?php echo base_url('public/uploaded_documents/' . $po_doc[0]->doc_path); ?>" 
-                            target="_blank">
-                            <?php echo $po_doc[0]->doc_path; ?>
-                          </a>
-                        <?php } ?>
-                      </div>
-                    </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="discount_amt" id="discount_amt"
+                value="<?php echo $records1[0]->discount; ?>">
+            </div>
 
-                    <!-- Row 4: Prepared / Approved By -->
-                    <div class="row mb-4">
-                      <!-- <div class="col-md-4">
-                        <label class="control-label">Prepared By</label>
-                        <input type="text" class="form-control" name="prepared_by" id="prepared_by" readonly
-                          value="<?php echo $records1[0]->prepared_by ?? ''; ?>">  
-                      </div> -->
+            <div class="col-md-2">
+              <label class="control-label">Transportation Charge</label>
+            </div>
+            <div class="col-md-2">
+              <input type="number" class="form-control" name="transportation_charge" id="transportation_charge"
+                value="<?php echo $records1[0]->trans_charge; ?>" step="any">
+            </div>
+          </div>
+            <!-- Charges Row -->
+          <div class="row mb-3 align-items-center">
+            <div class="col-md-2">
+              <label class="control-label">Freight Charge</label>
+            </div>
+            <div class="col-md-2">
+              <input type="number" class="form-control" name="customs_charge" id="customs_charge"
+                value="<?php echo $records1[0]->cust_charge; ?>" step="any">
+            </div>
+            <div class="col-md-2">
+              <label class="control-label">Other Charges</label>
+            </div>
+            <div class="col-md-2">
+              <input type="number" class="form-control" name="other_charge" id="other_charge"
+                value="<?php echo $records1[0]->add_charge; ?>" step="any">
+            </div>
+            <div class="col-md-2">
+              <label class="control-label">Total Before VAT</label>
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="total_beforvat" id="total_beforvat"
+                value="<?php echo $records1[0]->total_beforevat; ?>" readonly>
+            </div>
+          </div>
+          <!-- VAT & Grand Total Row -->
+          <div class="row mb-3 align-items-center">
+            <div class="col-md-1">
+              <label class="control-label">VAT (%)</label>
+            </div>
+            <div class="col-md-1">
+              <input type="text" class="form-control" name="vat_per" id="vat_per"
+                value="<?php echo $records1[0]->vat_percent; ?>">
+            </div>
 
-                      <!-- <div class="col-md-4">
-                        <label class="control-label">Approved By</label>
-                        <input type="text" class="form-control" name="approved_by" id="approved_by" 
-                          value="<?php echo $records1[0]->approved_by ?? ''; ?>">  
-                      </div> -->
-                    </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="vat_amount" id="vat_amount"
+                value="<?php echo $records1[0]->vat_amt; ?>" readonly>
+            </div>
 
-                  </div> <!-- well -->
-                </div> <!-- x_content -->
+            <div class="col-md-2">
+              <label class="control-label">Grand Total</label>
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="grand_total" id="grand_total"
+                value="<?php echo $records1[0]->grand_total; ?>" readonly>
+            </div>
+          </div>
+          <!-- Currency & Conversion Rate Row -->
+          <div class="row mb-3 align-items-center">
+            <div class="col-md-2">
+              <label class="control-label">Currency</label>
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="currency" id="currency"
+                value="<?php echo isset($records1[0]->currency_abbr) ? $records1[0]->currency_abbr : ''; ?>" readonly>
+            </div>
+            <div class="col-md-2">
+              <label class="control-label">Conversion Rate</label>
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="conversion_rate" id="conversion_rate"
+                value="<?php echo isset($records1[0]->conversion_rate) ? $records1[0]->conversion_rate : ''; ?>">
+            </div>
+            <div class="col-md-2">
+              <label class="control-label">Grand Total (Base Currency)</label>
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control" name="base_currency_grand_total" id="base_currency_grand_total"
+                value="<?php echo isset($records1[0]->base_currency_grand_total) ? $records1[0]->base_currency_grand_total : ''; ?>" readonly>
+            </div>
+          </div>
+          <!-- Terms Row -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="control-label">Validity</label>
+              <input type="text" class="form-control" name="validity" id="validity"
+                value="<?php echo $records1[0]->validity ?? ''; ?>">
+            </div>
 
+            <div class="col-md-6">
+              <label class="control-label">Payment Terms</label>
+              <input type="text" class="form-control" name="payment_terms" id="payment_terms"
+                value="<?php echo $records1[0]->payment_term; ?>">
+            </div>
+          </div>
+          <!-- Delivery & General Terms -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="control-label">Delivery Terms</label>
+              <textarea class="form-control" name="delivery_terms" id="delivery_terms" rows="4"><?php echo $records1[0]->delivery_term; ?></textarea>
+            </div>
 
-            <div class="row col-md-12 col-sm-12" style="overflow: scroll;">
-                <div class="x_content" id="rfq_items_list">
-                <table id="datatable-responsive" class="table-striped table-bordered dt-responsive nowrap" cellspacing="0" width="100%">
-                  <thead>
-                      <tr>
-                      <th>Product Code</th>
-                      <th>Brand</th>
-                      <th>Description</th>
-                      <th>Quantity</th>
-                      <th>Unit</th>
-                      <!-- <th>Packing</th> -->
-                      <th>Price</th>
-                      <!-- <th>Dis 1(%)</th>
-                      <th>Dis</th>                       -->
-                      <!-- <th>Unit Price</th> -->
-                      <th>Total</th>
-                      <th>Actions</th>                      
-                      </tr>
-                  </thead>
-                  <tbody>
-                  <?php 
-                  $i=5000;$up=0;$itot=0;$subtot=0;$ivat=0; foreach($records2 as $r) { ?>
-                      <tr>
-                      <td>
-                          <input type="text" class="form-control" name="item_model[]" value="<?php echo $r->item_name; ?>" readonly/>
-                          <input type="hidden" class="form-control" name="item_id[]" value="<?php echo $r->item_id; ?>"/>
-                      </td>
-                      <td><input type="text" class="form-control" name="item_brand[]" value="<?php echo $r->brand_name; ?>" readonly/></td>
-                      <td><input type="text" class="form-control" name="item_description[]" value="<?php echo $r->item_description; ?>"/></td>
-                      <td><input type="number" class="form-control qty" name="item_quantity[]" id="item_quantity<?php echo $i; ?>" value="<?php echo $r->quantity; ?>"/></td>
-                      <!-- <td><select class="form-control" name="item_unit[]"><option>KG</option></select></td> -->
-                      <!-- <td><select class="form-control" name="item_packing[]"><option>CTN</option></select></td> -->
-                      <td><input type="text" class="form-control qty" name="item_unit[]" id="item_unit<?php echo $i; ?>" value="<?php echo $r->unit_name; ?>"/></td>
-                      <td><input type="number" class="form-control unit_price" name="unit_price[]" step='any' id="unit_price<?php echo $i; ?>" value="<?php echo $r->price; ?>"/></td>
-                      <!-- <td><input type="number" class="form-control dis_per" id="discount_per<?php echo $i; ?>" step='any' name="dis_per[]" value="<?php echo $r->dis_per; ?>"/></td>
-                      <td><input type="number" class="form-control dis_amt" id="discount_amt<?php echo $i; ?>" step='any' name="dis_amt[]" value="<?php echo $r->dis_amt; ?>"/></td> -->
-                      <!-- <td><input type="number" class="form-control final_unit_price" name="final_unit_price[]" step='any' id="final_unit_price<?php echo $i; ?>" value="<?php echo $r->unit_price; ?>"/></td> -->
-                      <td><input type="number" class="form-control total_price" id="total_price<?php echo $i; ?>" step='any' name="total_price[]" value="<?php echo $r->total; ?>"/></td>
-                      <td>
-                        <a href="#" class="addRow" title="Add"><i class="fa fa-plus-circle text-success"></i></a>
-                        <a href="#" class="deleteRow" title="Delete"><i class="fa fa-trash text-danger"></i></a>
-                      </td>                      
-                      </tr>
-                  <?php  $i++; } ?> 
-                  </tbody>
-              </table>
-                        
-                
+            <div class="col-md-6">
+              <label class="control-label">General Terms</label>
+              <textarea class="form-control" name="general_terms" id="general_terms" rows="4"><?php echo $records1[0]->general_term; ?></textarea>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label class="control-label">Shipping Terms</label>
+              <textarea class="form-control" name="shipping_terms" id="shipping_terms" rows="4"><?php echo $records1[0]->shipping_term; ?></textarea>
+            </div>
+          </div>          
+          <div class="row mt-3">
+            <div class="col-md-4">
+              <!-- Employee Name -->
+              <div class="item form-group">
+                  <label class="col-form-label col-md-4 col-sm-4 label-align">Prepared By:</label>
+                  <div class="col-md-6 col-sm-6 ">
+                    <select class="form-control select2" 
+                      id="employee_prepared" name="employee_prepared">
+                      <option value="">Select</option>
+                      <?php foreach ($employees as $s) { ?>
+                      <option value="<?php echo $s->employee_id  ?>" <?= (isset($records1[0]->prepared_by) && $records1[0]->prepared_by == $s->employee_id) ? 'selected' : '' ?>><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
+                      <?php } ?>
+                    </select>
+                  </div>
               </div>
             </div>
-                 
-                 
-                 
-            <br><br><br><br>
-            
-         <div class="x_content">
-  <div class="well" style="overflow: auto">
+            <div class="col-md-4">
+              <!-- Employee Name -->
+              <div class="item form-group">
+                <label class="col-form-label col-md-4 col-sm-4 label-align">Checked By:</label>
+                <div class="col-md-6 col-sm-6 ">
+                  <select class="form-control select2" 
+                    id="employee_checked" name="employee_checked">
+                    <option value="">Select</option>
+                    <?php foreach ($employees as $s) { ?>
+                    <option value="<?php echo $s->employee_id  ?>" <?= (isset($records1[0]->checked_by) && $records1[0]->checked_by == $s->employee_id) ? 'selected' : '' ?>><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
+                    <?php } ?>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <!-- Employee Name -->
+              <div class="item form-group">
+                  <label class="col-form-label col-md-4 col-sm-4 label-align">Approved By:</label>
+                  <div class="col-md-6 col-sm-6 ">
+                    <select class="form-control select2" 
+                      id="employee_approved" name="employee_approved">
+                      <option value="">Select</option>
+                      <?php foreach ($employees as $s) { ?>
+                      <option value="<?php echo $s->employee_id  ?>" <?= (isset($records1[0]->approved_by) && $records1[0]->approved_by == $s->employee_id) ? 'selected' : '' ?>><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
+                      <?php } ?>
+                    </select>
+                  </div>
+              </div>
+            </div>      
+          </div>
+          <div class="row col-md-12 col-sm-12 mt-3">
+            <!-- Buttons Row -->
+            <div class="row mt-4">
+              <div class="col-md-12 text-center">
+                <button type="button" class="btn btn-secondary" onclick="window.history.back();">Cancel</button>
+                <button type="submit" class="btn btn-success">Submit</button>
+                <button type="submit" name="action" value="approve" class="btn btn-warning">
+                  Approve PO
+                </button>
+              </div>
+            </div>
+          </div>
+        </div> <!-- /.well -->
+      </div> <!-- /.x_content -->
+  </div> <!-- /page content -->
+</form>
 
-    <!-- Totals Row -->
-    <div class="row mb-3 align-items-center">
-      <div class="col-md-1">
-        <label class="control-label">Sub Total</label>
+<div class="modal fade" id="addItemModal" tabindex="-1" role="dialog" aria-labelledby="addItemModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addItemModalLabel">Add New Product</h5>
+        <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
       </div>
-      <div class="col-md-2">
-        <input type="text" class="form-control" name="sub_total" id="sub_total"
-          value="<?php echo $records1[0]->sub_total; ?>" readonly>
-      </div>
-
-      <div class="col-md-1">
-        <label class="control-label">Discount (%)</label>
-      </div>
-      <div class="col-md-1">
-        <input type="text" class="form-control" name="discount_per" id="discount_per"
-          value="<?php echo $records1[0]->discount_percent; ?>">
-      </div>
-
-      <div class="col-md-2">
-        <input type="text" class="form-control" name="discount_amt" id="discount_amt"
-          value="<?php echo $records1[0]->discount; ?>">
-      </div>
-
-      <div class="col-md-2">
-        <label class="control-label">Transportation Charge</label>
-      </div>
-      <div class="col-md-2">
-        <input type="number" class="form-control" name="transportation_charge" id="transportation_charge"
-          value="<?php echo $records1[0]->trans_charge; ?>" step="any">
+      <div class="modal-body" id="addItemModalContent">
+        <!-- Item form will be loaded here via AJAX -->
       </div>
     </div>
-
-    <!-- Charges Row -->
-<div class="row mb-3 align-items-center">
-  <div class="col-md-2">
-    <label class="control-label">Freight Charge</label>
-  </div>
-  <div class="col-md-2">
-    <input type="number" class="form-control" name="customs_charge" id="customs_charge"
-      value="<?php echo $records1[0]->cust_charge; ?>" step="any">
-  </div>
-
-  <div class="col-md-2">
-    <label class="control-label">Other Charges</label>
-  </div>
-  <div class="col-md-2">
-    <input type="number" class="form-control" name="other_charge" id="other_charge"
-      value="<?php echo $records1[0]->add_charge; ?>" step="any">
-  </div>
-
-  <div class="col-md-2">
-    <label class="control-label">Total Before VAT</label>
-  </div>
-  <div class="col-md-2">
-    <input type="text" class="form-control" name="total_beforvat" id="total_beforvat"
-      value="<?php echo $records1[0]->total_beforevat; ?>" readonly>
   </div>
 </div>
 
-    <!-- VAT & Grand Total Row -->
-    <div class="row mb-3 align-items-center">
-      <div class="col-md-1">
-        <label class="control-label">VAT (%)</label>
-      </div>
-      <div class="col-md-1">
-        <input type="text" class="form-control" name="vat_per" id="vat_per"
-          value="<?php echo $records1[0]->vat_percent; ?>">
-      </div>
-
-      <div class="col-md-2">
-        <input type="text" class="form-control" name="vat_amount" id="vat_amount"
-          value="<?php echo $records1[0]->vat_amt; ?>" readonly>
-      </div>
-
-      <div class="col-md-2">
-        <label class="control-label">Grand Total</label>
-      </div>
-      <div class="col-md-2">
-        <input type="text" class="form-control" name="grand_total" id="grand_total"
-          value="<?php echo $records1[0]->grand_total; ?>" readonly>
-      </div>
-    </div>
-
-    <!-- Currency & Conversion Rate Row -->
-    <div class="row mb-3 align-items-center">
-      <div class="col-md-2">
-        <label class="control-label">Currency</label>
-      </div>
-      <div class="col-md-2">
-        <input type="text" class="form-control" name="currency" id="currency"
-          value="<?php echo isset($records1[0]->currency_abbr) ? $records1[0]->currency_abbr : ''; ?>" readonly>
-      </div>
-
-      <div class="col-md-2">
-        <label class="control-label">Conversion Rate</label>
-      </div>
-      <div class="col-md-2">
-        <input type="text" class="form-control" name="conversion_rate" id="conversion_rate"
-          value="<?php echo isset($records1[0]->conversion_rate) ? $records1[0]->conversion_rate : ''; ?>">
-      </div>
-
-      <div class="col-md-2">
-        <label class="control-label">Grand Total (Base Currency)</label>
-      </div>
-      <div class="col-md-2">
-        <input type="text" class="form-control" name="base_currency_grand_total" id="base_currency_grand_total"
-          value="<?php echo isset($records1[0]->base_currency_grand_total) ? $records1[0]->base_currency_grand_total : ''; ?>" readonly>
-      </div>
-    </div>
-
-    <!-- Terms Row -->
-    <div class="row mb-3">
-      <div class="col-md-6">
-        <label class="control-label">Validity</label>
-        <input type="text" class="form-control" name="validity" id="validity"
-          value="<?php echo $records1[0]->validity ?? ''; ?>">
-      </div>
-
-      <div class="col-md-6">
-        <label class="control-label">Payment Terms</label>
-        <input type="text" class="form-control" name="payment_terms" id="payment_terms"
-          value="<?php echo $records1[0]->payment_term; ?>">
-      </div>
-    </div>
-
-    <!-- Delivery & General Terms -->
-      <div class="row mb-3">
-      <div class="col-md-6">
-        <label class="control-label">Delivery Terms</label>
-        <textarea class="form-control" name="delivery_terms" id="delivery_terms" rows="4"><?php echo $records1[0]->delivery_term; ?></textarea>
-      </div>
-
-      <div class="col-md-6">
-        <label class="control-label">General Terms</label>
-        <textarea class="form-control" name="general_terms" id="general_terms" rows="4"><?php echo $records1[0]->general_term; ?></textarea>
-      </div>
-    </div>
-    <div class="row mt-3">
-      <div class="col-md-4">
-        <!-- Employee Name -->
-        <div class="item form-group">
-            <label class="col-form-label col-md-4 col-sm-4 label-align">Prepared By:</label>
-            <div class="col-md-6 col-sm-6 ">
-              <select class="form-control select2" 
-                id="employee_prepared" name="employee_prepared" required>
-                <option value="">Select</option>
-                <?php foreach ($employees as $s) { ?>
-                <option value="<?php echo $s->employee_id  ?>" <?= (isset($records1[0]->prepared_by) && $records1[0]->prepared_by == $s->employee_id) ? 'selected' : '' ?>><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
-                <?php } ?>
-              </select>
-            </div>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <!-- Employee Name -->
-        <div class="item form-group">
-            <label class="col-form-label col-md-4 col-sm-4 label-align">Checked By:</label>
-            <div class="col-md-6 col-sm-6 ">
-              <select class="form-control select2" 
-                id="employee_checked" name="employee_checked" required>
-                <option value="">Select</option>
-                <?php foreach ($employees as $s) { ?>
-                <option value="<?php echo $s->employee_id  ?>" <?= (isset($records1[0]->checked_by) && $records1[0]->checked_by == $s->employee_id) ? 'selected' : '' ?>><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
-                <?php } ?>
-              </select>
-            </div>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <!-- Employee Name -->
-        <div class="item form-group">
-            <label class="col-form-label col-md-4 col-sm-4 label-align">Approved By:</label>
-            <div class="col-md-6 col-sm-6 ">
-              <select class="form-control select2" 
-                id="employee_approved" name="employee_approved" required>
-                <option value="">Select</option>
-                <?php foreach ($employees as $s) { ?>
-                <option value="<?php echo $s->employee_id  ?>" <?= (isset($records1[0]->approved_by) && $records1[0]->approved_by == $s->employee_id) ? 'selected' : '' ?>><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
-                <?php } ?>
-              </select>
-            </div>
-        </div>
-      </div>      
-    </div>    
- <div class="row col-md-12 col-sm-12 mt-3">
-    <!-- Buttons Row -->
-    <div class="row mt-4">
-      <div class="col-md-12 text-center">
-            <button type="button" class="btn btn-secondary" onclick="window.history.back();">Cancel</button>
-        <button type="submit" class="btn btn-success">Submit</button>
-        <button type="submit" name="action" value="approve" class="btn btn-warning">
-      Approve PO
-    </button>
-      </div>
-    </div>
-    </div>
-
-  </div> <!-- /.well -->
-</div> <!-- /.x_content -->
-
-      
-
-        <!-- /page content -->
-</form>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
 <script>
-  CKEDITOR.replace('delivery_terms');
-  CKEDITOR.replace('general_terms');
+  function initTermEditors() {
+    if (CKEDITOR.instances['delivery_terms']) {
+      CKEDITOR.instances['delivery_terms'].destroy(true);
+    }
+    if (CKEDITOR.instances['general_terms']) {
+      CKEDITOR.instances['general_terms'].destroy(true);
+    }
+    if (CKEDITOR.instances['shipping_terms']) {
+      CKEDITOR.instances['shipping_terms'].destroy(true);
+    }
+    CKEDITOR.replace('delivery_terms', {
+      height: 120,
+      removePlugins: 'elementspath',
+      resize_enabled: false
+    });
+    CKEDITOR.replace('general_terms', {
+      height: 120,
+      removePlugins: 'elementspath',
+      resize_enabled: false
+    });
+    CKEDITOR.replace('shipping_terms', {
+      height: 120,
+      removePlugins: 'elementspath',
+      resize_enabled: false
+    });
+  }
+
+  function initItemDescriptionEditors() {
+    document.querySelectorAll('textarea.item-description-editor').forEach(function (el) {
+      if (!el.id) {
+        return;
+      }
+      if (CKEDITOR.instances[el.id]) {
+        return;
+      }
+      CKEDITOR.replace(el.id, {
+        toolbar: [
+          { name: 'basicstyles', items: ['Bold', 'Italic', 'Underline'] },
+          { name: 'paragraph', items: ['NumberedList', 'BulletedList'] },
+          { name: 'clipboard', items: ['Undo', 'Redo'] }
+        ],
+        height: 110
+      });
+    });
+  }
+
+  function setItemDescriptionValue(rowNo, value) {
+    var $textarea = $('#description' + rowNo);
+    if (!$textarea.length) {
+      return;
+    }
+    $textarea.val(value || '');
+    if (CKEDITOR.instances[$textarea.attr('id')]) {
+      CKEDITOR.instances[$textarea.attr('id')].setData(value || '');
+    }
+  }
 </script>
 
 <script>
-    $(document).ready(function () {
+  $(document).ready(function () {
+    $('.select2').select2({
+        width: '100%',
+        placeholder: "Select",
+        allowClear: true
+    });
+        
+    initTermEditors();
+    initItemDescriptionEditors();
     var rowIndex = 1; // start from 1 (row 0 exists in HTML)
     // Add new row
     $(document).on('click', '.addRow', function(e) {
@@ -397,25 +442,26 @@
       var newRow = '';
       newRow += '<tr>';
       newRow += '            <td>';
-      newRow += '                <select class="form-control" name="item_id[]" id="item' + rowIndex + '" onchange="get_item_by_id(' + rowIndex + ')">';
+      newRow += '                <select class="form-control item-id-select" name="item_id[]" id="item' + rowIndex + '" data-row="' + rowIndex + '">';
       newRow += '                  <option value="">Select</option>';
       newRow += '                  <option value="new">+ Add New Product</option>';
       <?php foreach ($active_items as $item) { ?>
       newRow += '                    <option value="<?php echo $item->item_id ?>"><?php echo $item->item_name; ?></option>';
       <?php } ?>
       newRow += '                </select>';
+      newRow += '                <textarea class="form-control item-description-editor mt-2" name="item_description[]" id="description' + rowIndex + '" rows="3"></textarea>';
       newRow += '            </td>';
       newRow += '            <td><input class="form-control" type="text" name="item_brand[]" id="brand' + rowIndex + '"></td>';
-      newRow += '            <td><input class="form-control" type="text" name="item_description[]" id="description' + rowIndex + '"></td>';
-      newRow += '            <td><input class="form-control quantity" type="number" name="item_quantity[]" id="quantity' + rowIndex + '"></td>';      
       newRow += '            <td>';
       newRow += '                <select class="form-control" name="item_unit[]" id="unit' + rowIndex + '">';
       newRow += '                    <option value="">Select</option>';
+      newRow += '                    <option value="Nos">Nos</option>';
       <?php foreach ($active_units as $unit) { ?>
       newRow += '                        <option value="<?php echo $unit->unit_id ?>"><?php echo $unit->unit_name; ?></option>';
       <?php } ?>
       newRow += '                </select>';
       newRow += '            </td>';
+      newRow += '            <td><input class="form-control qty" type="number" name="item_quantity[]" id="quantity' + rowIndex + '"></td>';      
       newRow += '            <td><input type="number" class="form-control unit_price" name="unit_price[]" step="any" id="unit_price' + rowIndex + '" /></td>';
       newRow += '            <td><input type="number" class="form-control total_price" name="total_price[]" step="any" id="total_price' + rowIndex + '" /></td>';
       newRow += '            <td>';
@@ -425,6 +471,7 @@
       newRow += '        </tr>';
 
       $('#datatable-responsive tbody').append(newRow);
+      initItemDescriptionEditors();
 
       // reinitialize select2 for the added select (if you're using Select2)
       if (typeof $('#item' + rowIndex).select2 === 'function') {
@@ -446,7 +493,7 @@
     });
 
     // Event listener for input changes
-    $(document).on('input change', '.qty, .unit_price, .dis_per, .dis_amt, .dis_per2, .dis_amt2', function () {
+    $(document).on('input change', '.qty, .quantity, .unit_price, .dis_per, .dis_amt, .dis_per2, .dis_amt2', function () {
         var row_id = $(this).closest('tr');
       
         calculateRow(row_id);
@@ -457,7 +504,7 @@
 
 
     function calculateRow($row) {
-        var qty = parseFloat($row.find('.qty').val()) || 0;
+        var qty = parseFloat($row.find('.qty, .quantity').first().val()) || 0;
         var price = parseFloat($row.find('.unit_price').val()) || 0;
 
         var disPer1 = parseFloat($row.find('.dis_per').val()) || 0;
@@ -470,11 +517,14 @@
 
         // First Discount
         if ($row.find('.dis_per').is(':focus')) {
+            $row.data('disSrc', 'per');
             disAmt1 = (rowTotal * disPer1) / 100;
             $row.find('.dis_amt').val(disAmt1.toFixed(2));
-        } else if ($row.find('.dis_amt').is(':focus')) {
+        } else if ($row.find('.dis_amt').is(':focus') || $row.data('disSrc') === 'amt' || ($row.data('disSrc') === undefined && disAmt1 > 0)) {
+            // Saved/typed amount is kept exactly; only derive percent
+            if ($row.find('.dis_amt').is(':focus')) $row.data('disSrc', 'amt');
             disPer1 = (rowTotal === 0) ? 0 : (disAmt1 / rowTotal) * 100;
-            $row.find('.dis_per').val(disPer1.toFixed(2));
+            $row.find('.dis_per').val(disPer1.toFixed(4));
         } else {
             disAmt1 = (rowTotal * disPer1) / 100;
             $row.find('.dis_amt').val(disAmt1.toFixed(2));
@@ -515,11 +565,14 @@
 
         // Recalculate depending on focus
         if ($('#discount_per').is(':focus')) {
+            window._gDisSrc = 'per';
             discountAmt = (subtotal * discountPer) / 100;
             $('#discount_amt').val(discountAmt.toFixed(2));
-        } else if ($('#discount_amt').is(':focus')) {
+        } else if ($('#discount_amt').is(':focus') || window._gDisSrc === 'amt' || (window._gDisSrc === undefined && discountAmt > 0)) {
+            // Saved/typed amount is kept exactly; only derive percent
+            if ($('#discount_amt').is(':focus')) window._gDisSrc = 'amt';
             discountPer = (subtotal === 0) ? 0 : (discountAmt / subtotal) * 100;
-            $('#discount_per').val(discountPer.toFixed(2));
+            $('#discount_per').val(discountPer.toFixed(4));
         } else {
             discountAmt = (subtotal * discountPer) / 100;
             $('#discount_amt').val(discountAmt.toFixed(2));
@@ -550,6 +603,93 @@
           var baseCurrencyGrandTotal = grandTotal * conversionRate;
           $('#base_currency_grand_total').val(baseCurrencyGrandTotal.toFixed(2));
     }
+
+    $(document).on('change', 'select[name="item_id[]"]', function() {
+      const currentSelect = $(this);
+      const selectedValue = currentSelect.val();
+      const id = currentSelect.attr('id');
+      const rowNo = id ? id.replace('item', '') : undefined;
+
+      if (selectedValue === 'new') {
+        $('#addItemModal').data('currentSelect', currentSelect);
+
+        $.ajax({
+          url: '<?= base_url("index.php/Item/add_item_form") ?>',
+          type: 'GET',
+          success: function(html) {
+            $('#addItemModalContent').html(html);
+            $('#addItemModal').modal('show');
+            $('#addItemModalContent').find('#addItemForm').off('submit').on('submit', function(e) {
+              e.preventDefault();
+              const currentSelect = $('#addItemModal').data('currentSelect');
+              const formData = new FormData(this);
+              const submitButton = $(this).find('button[type="submit"]');
+              submitButton.prop('disabled', true).text('Saving...');
+
+              $.ajax({
+                url: $(this).attr('action'),
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                success: function(response) {
+                  if (response.status === 'success') {
+                    $('#addItemModal').modal('hide');
+                    if (currentSelect && currentSelect.length) {
+                      const $row = currentSelect.closest('tr');
+                      currentSelect.append(
+                        $('<option>', {
+                          value: response.item_id,
+                          text: response.item_name
+                        })
+                      );
+                      currentSelect.val(response.item_id).trigger('change');
+
+                      $row.find('input[name="item_brand[]"]').val(response.brand_name || '');
+                      var $description = $row.find('textarea[name="item_description[]"]');
+                      if ($description.length) {
+                        $description.val(response.item_description || '');
+                        var descriptionId = $description.attr('id');
+                        if (descriptionId && CKEDITOR.instances[descriptionId]) {
+                          CKEDITOR.instances[descriptionId].setData(response.item_description || '');
+                        }
+                      }
+                      $row.find('input[name="unit_price[]"]').val(response.unit_price || '');
+
+                      if (response.item_unit) {
+                        const unitSelect = $row.find('select[name="item_unit[]"]');
+                        unitSelect.val(response.item_unit);
+                      }
+
+                      calculateRow($row);
+                      calculateAll();
+                    }
+                  } else {
+                    alert(response.message || 'Unable to save item.');
+                  }
+                },
+                error: function(xhr, status, error) {
+                  console.error('Item save failed', xhr, status, error);
+                  alert('Item save failed: ' + error);
+                },
+                complete: function() {
+                  submitButton.prop('disabled', false).text('Submit');
+                }
+              });
+            });
+          },
+          error: function(xhr, status, error) {
+            console.error('Failed to load add item form', status, error, xhr.responseText);
+            alert('Failed to load item form. Error: ' + error);
+          }
+        });
+
+        currentSelect.val('');
+      } else if (selectedValue !== '' && rowNo !== undefined) {
+        get_item_by_id(rowNo);
+      }
+    });    
   });
 
   // get_item_by_id stays outside ready (your original function)
@@ -564,18 +704,25 @@
         },
         dataType: "json",
         success: function(response) {
-          // $('#brand' + row_no).val(response.brand_name);
-          $('#description' + row_no).val(response.item_description);
+          $('#brand' + row_no).val(response.brand_name);
+          setItemDescriptionValue(row_no, response.item_description || '');
           $('#unit' + row_no).val(response.item_unit).change();
-          $('#actual_price' + row_no).val(response.mrp_aed);
+          var priceValue = response.unit_price || response.mrp_aed || '';
+          $('#unit_price' + row_no).val(priceValue);
           $('#unit' + row_no).prop('required', true);
           $('#quantity' + row_no).prop('required', true);
-          $('#actual_price' + row_no).prop('required', true);
+          $('#unit_price' + row_no).prop('required', true);
+
+          var $row = $('#item' + row_no).closest('tr');
+          if ($row.length) {
+            calculateRow($row);
+            calculateAll();
+          }
         }
       });
     } else {
-      $('#brand' + row_no).text('');
-      $('#description' + row_no).text('');
+      $('#brand' + row_no).val('');
+      setItemDescriptionValue(row_no, '');
       $('#unit' + row_no).val('').change();
       $('#actual_price' + row_no).val('');
       $('#unit' + row_no).prop('required', false);
@@ -608,6 +755,7 @@
            document.getElementById("payment_terms").value = msg.payment_term;
            document.getElementById("delivery_terms").value = msg.delivery_term;
            document.getElementById("general_terms").value = msg.general_term;
+           document.getElementById("shipping_terms").value = msg.shipping_term;
 				}
 			});
 		}

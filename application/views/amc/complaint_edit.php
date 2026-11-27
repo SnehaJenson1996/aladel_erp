@@ -1,4 +1,6 @@
-<div class="card-body">
+<div class="x_panel">
+  <div class="x_content">
+
 	<form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>AMC/update_complaint_data" autocomplete="off" enctype="multipart/form-data">
 	<?php  foreach($records as $row) :?>
 		<div class="form-group row">
@@ -236,7 +238,7 @@
 </div>
 </div>
 </div>
-
+</div>
 
 
    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>

@@ -1,3 +1,6 @@
+<?php if ($this->session->flashdata('error')): ?>
+<div class="alert alert-danger"><?= html_escape(strip_tags($this->session->flashdata('error'))) ?></div>
+<?php endif; ?>
 <div class="clearfix"></div>
 <div class="row">
 	<div class="col-md-12 col-sm-12 ">
@@ -10,25 +13,23 @@
 						<div class="item form-group">
 							<label class="col-form-label col-md-3 col-sm-3 label-align" for="item_name">Item Name<span class="required">*</span></label>
 							<div class="col-md-6 col-sm-6">
-								<input type="text" id="item_name" name="item_name" required class="form-control"
+								<input type="text" id="item_name" name="item_name" class="form-control" required
 									value="<?= isset($item) ? htmlspecialchars($item['item_name']) : '' ?>">
 							</div>
 						</div>
 
 						<div class="item form-group">
-							<label class="col-form-label col-md-3 col-sm-3 label-align" for="item_code">Item Code<span class="required">*</span></label>
+							<label class="col-form-label col-md-3 col-sm-3 label-align" for="item_code">Item Code</label>
 							<div class="col-md-6 col-sm-6">
-								<input type="text" id="item_code" name="item_code" required class="form-control"
+								<input type="text" id="item_code" name="item_code" class="form-control"
 									value="<?= isset($item) ? htmlspecialchars($item['item_code']) : '' ?>">
 							</div>
 						</div>
 
 						<div class="item form-group">
-    <label class="col-form-label col-md-3 col-sm-3 label-align">
-        Brand <span class="required">*</span>
-    </label>
+    <label class="col-form-label col-md-3 col-sm-3 label-align">Brand</label>
     <div class="col-md-6 col-sm-6">
-        <select name="item_brand" class="form-control" required>
+        <select name="item_brand" class="form-control">
             <option value="">-- Select Brand --</option>
             <?php foreach ($active_brands as $brand): ?>
                 <option value="<?= $brand->brand_id ?>"
@@ -42,9 +43,9 @@
 
 
 						<div class="item form-group">
-							<label class="col-form-label col-md-3 col-sm-3 label-align" for="unit">Unit<span class="required">*</span></label>
+							<label class="col-form-label col-md-3 col-sm-3 label-align" for="unit">Unit</label>
 							<div class="col-md-6 col-sm-6">
-								<select id="unit" name="unit" required class="form-control">
+								<select id="unit" name="unit" class="form-control">
 									<option value="">-- Select Unit --</option>
 									<?php foreach ($active_units as $unit): ?>
 										<option value="<?= htmlspecialchars($unit->unit_id) ?>"
@@ -59,7 +60,7 @@
 						<div class="item form-group">
 							<label for="unit_price" class="col-form-label col-md-3 col-sm-3 label-align">Unit Price</label>
 							<div class="col-md-6 col-sm-6">
-								<input type="number" step="any" id="unit_price" name="unit_price" required class="form-control"
+								<input type="number" step="any" id="unit_price" name="unit_price" class="form-control"
 									value="<?= isset($item) ? htmlspecialchars($item['unit_price']) : '' ?>">
 							</div>
 						</div>
@@ -96,40 +97,63 @@
 </div>
 
 <script>
-    $(document).ready(function() {
-    $('#item_code').on('blur', function() {
-        var item_code = $(this).val();
+// Check the item code before saving, so typed values are kept when it is taken
+function checkItemCode() {
+    return $.post('<?= base_url("index.php/Item/check_item_code_duplicate") ?>', {
+        item_code: $('#item_code').val(),
+        item_id: <?= isset($item) ? (int) $item['item_id'] : 0 ?>
+    });
+}
+var savedCode = $.trim($('#item_code').val()).toLowerCase();
+function codeChanged() {
+    var code = $.trim($('#item_code').val()).toLowerCase();
+    return code !== '' && code !== savedCode;
+}
 
-        if (item_code !== '') {
-            $.ajax({
-                url: '<?= base_url("index.php/Item/check_item_code_duplicate") ?>', // update with your controller path
-                type: 'POST',
-                data: { item_code: item_code },
-                success: function(response) {
-                    
-                    if (response==1) {
-                        alert('This Item Code already exists.');
-                        $('#item_code').val('');
-                    } 
-                }
-            });
+$('#item_code').on('change', function () {
+    if (!codeChanged()) { return; }
+    checkItemCode().done(function (response) {
+        if (response == 1) {
+            alert('This Item Code already exists.');
+            $('#item_code').val('').focus();
         }
     });
 });
 
 document.getElementById("item").addEventListener("submit", function (e) {
-
+    var form = this;
     var btn = document.getElementById("saveBtn");
+    var label = btn.innerHTML;
+    e.preventDefault();
 
     // Prevent multiple submissions
     if (btn.disabled) {
-        e.preventDefault();
-        return false;
+        return;
     }
-
-    // Disable immediately
     btn.disabled = true;
     btn.innerHTML = "Processing...";
 
+    function release() {
+        btn.disabled = false;
+        btn.innerHTML = label;
+    }
+    if (!codeChanged()) {
+        form.submit();
+        return;
+    }
+    checkItemCode()
+        .done(function (response) {
+            if (response == 1) {
+                release();
+                alert('This Item Code already exists. The item was not saved.');
+                $('#item_code').focus();
+            } else {
+                form.submit();
+            }
+        })
+        .fail(function () {
+            release();
+            alert('Could not check the Item Code. Please try again.');
+        });
 });
 </script>

@@ -1,3 +1,6 @@
+<?php if ($this->session->flashdata('error')): ?>
+<div class="alert alert-danger"><?= html_escape(strip_tags($this->session->flashdata('error'))) ?></div>
+<?php endif; ?>
 <div class="clearfix"></div>
 <div class="row">
     <div class="col-md-12 col-sm-12 ">
@@ -33,7 +36,7 @@
                 <div class="form-group row">
                         <label class="col-md-3 col-form-label">Supplier/Company Name <span class="required">*</span></label>
                         <div class="col-md-3">
-                            <input type="text" name="supplier_name" class="form-control" required value="<?= $supplier->supplier_name?>">
+                            <input type="text" name="supplier_name" class="form-control" required pattern=".*\S.*" title="This field is required" value="<?= $supplier->supplier_name?>">
                         </div>
 
                         <label class="col-md-2 col-form-label">Supplier Type</label>
@@ -58,9 +61,9 @@
                     </div>
 
                     <div class="form-group row">
-                        <label class="col-md-3 col-form-label">Contact Number</label>
+                        <label class="col-md-3 col-form-label">Contact Number <span class="text-danger">*</span></label>
                         <div class="col-md-3">
-                            <input type="text" name="supplier_contact" class="form-control" value="<?= $supplier->contact_number?>">
+                            <input type="text" name="supplier_contact" class="form-control" required pattern=".*\S.*" title="This field is required" value="<?= $supplier->contact_number?>">
                         </div>
 
                         <label class="col-md-2 col-form-label">TRN No</label>

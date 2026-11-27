@@ -1,4 +1,6 @@
-<div class="card-body">
+<div class="x_panel">
+  <div class="x_content">
+
 	<form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>AMC/add_complaint_data" autocomplete="off" enctype="multipart/form-data">
 		<div class="form-group row">
 	  		<label class="col-xs-12 col-sm-2 col-md-3 col-lg-2 col-form-label">Select AMC Project<span style="color: red;"> * </span></label>
@@ -192,6 +194,7 @@
 	    </form>
         </div>
     </div>
+</div>
 </div>
 </div>
 </div>

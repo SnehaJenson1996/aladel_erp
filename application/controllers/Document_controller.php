@@ -13,7 +13,7 @@ class Document_controller extends CI_Controller
         parent::__construct();
 
         if (!$this->session->userdata('is_logged_in')) {
-            redirect('Login/login');
+            redirect('Login');
         }
 
         // Prevent browser caching
@@ -313,6 +313,7 @@ class Document_controller extends CI_Controller
        1. DELIVERY MASTER
        =============================== */
         $del_master = $this->Sales_order_model->get_delivery_master($del_id);
+        $item_master = $this->Sales_order_model->get_item_master();
 
         /* ===============================
        2. GET REFERENCE DATA
@@ -327,6 +328,11 @@ class Document_controller extends CI_Controller
             show_error('Reference data not found');
         }
 
+        $item_master_map = [];
+
+foreach ($item_master as $item) {
+    $item_master_map[$item['item_id']] = $item;
+}
         /* ===============================
        3. ASSIGN DATA FOR VIEW
        =============================== */
@@ -359,6 +365,7 @@ class Document_controller extends CI_Controller
 
         // Sales person
         $data['sales_person']       = $ref_data['user_name'];
+        $data['item_master'] = $item_master_map;
 
         /* ===============================
        4. DOMPDF CONFIG
@@ -680,6 +687,7 @@ $data['invoice_bank_data'] = $bank_data;
     {
         // Get enquiry data (branch + customer details)
         $enquiry_data = $this->Sales_model->get_enquiry_by_id($enquiry_id);
+        
 
         $data['enquiry_code']       = $enquiry_data['enquiry_code'];
         $data['enquiry_category']   = $enquiry_data['enquiry_category'];
@@ -719,7 +727,7 @@ $data['invoice_bank_data'] = $bank_data;
         // Get survey details
         $survey_data = $this->Sales_model->list_survey_reports($survey_id);
         $data['survey'] = $survey_data;
-        
+        $data['survey_files'] = $this->Sales_model->get_survey_files($survey_id);
 
         $html = $this->load->view('crm/print/print_survey.php', $data, true);
 
@@ -727,5 +735,218 @@ $data['invoice_bank_data'] = $bank_data;
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
         $dompdf->stream("survey_$survey_id.pdf", array("Attachment" => 0));
+    }
+
+//    public function print_qtn_proforma_invoice($pi_id)
+//     {
+//         $pi = $this->Sales_model->get_proforma_invoice($pi_id);
+//         // echo "<pre>";print_r($pi);exit();
+
+//         if(empty($pi))
+//             show_404();
+
+//         $quotation = $this->Sales_model->get_quotation_master_by_id($pi['quotation_id']);
+//         $quotation = $quotation[0];
+//         // echo "<pre>";print_r($quotation);exit();
+
+//         $products           = $this->Sales_model ->get_quotation_products_by_id($pi['quotation_id']);
+//         $data['quotation']  = $quotation;
+//         $data['products']   = $products;
+//         $data['pi']         = $pi;
+//         $data['headerPath'] = base_url($quotation['branch_header']);
+//         $data['footerPath'] = base_url($quotation['branch_footer']);
+//         // =========================
+//         // DEFAULT FROM SO / QUOTATION
+//         // =========================
+//         $data['project_name']     = $quotation['project_name'] ?? '';
+//         $data['project_location'] = $quotation['project_location'] ?? '';
+//         $data['branch_name']      = $quotation['branch_name'] ?? '';
+//         $data['branch_header']    = $quotation['branch_header'] ?? '';
+//         $data['branch_footer']    = $quotation['branch_footer'] ?? '';
+//         $data['branch_contact']   = $quotation['branch_contact'] ?? '';
+//         $data['branch_email']     = $quotation['branch_email'] ?? '';
+//         $data['branch_location']  = $quotation['branch_location'] ?? '';
+//         $data['branch_address']   = $quotation['branch_address'] ?? '';
+//         $data['branch_trn']       = $quotation['branch_trn'] ?? '';
+//         $data['branch_website']   = $quotation['branch_website'] ?? '';
+//         $data['customer_name']    = $quotation['customer_name'] ?? '';
+//         $data['customer_address'] = $quotation['customer_address'] ?? '';
+//         $data['customer_email']   = $quotation['customer_email'] ?? '';
+//         $data['customer_TR_no']   = $quotation['customer_TR_no'] ?? '';
+//         $data['contact_number']   = $quotation['contact_number'] ?? '';
+//         $data['emirate']          = $quotation['emirate'] ?? '';
+//         $data['sales_person']     = $quotation['prepared_by'] ?? '';
+//         $data['enquiry_code']     = '';
+//         $data['enquiry_category'] = '';
+//         $data['enquiry_date']     = '';    
+//         $data['payment_terms']    = $this->Sales_model->get_pi_payment_terms($pi_id);
+//        $bank = [];
+
+// if (!empty($pi['pi_bank_id'])) {
+//     $bank = $this->Company_model->get_branch_bank_by_bank_id(
+//         $pi['pi_bank_id']
+//     );
+// }
+
+// $data['pi_bank_data'] = !empty($bank) ? $bank[0] : [];
+
+//        $prepared_by_id      = $pi['pi_prepared_by'] ?? '';
+// $prepared_by_name    = '';
+// $prepared_signature  = '';
+// $prepared_by_contact = '';
+
+// if (!empty($prepared_by_id)) {
+
+//     $prepared_emp = $this->Company_model->get_employee_by_id($prepared_by_id);
+
+//     if (!empty($prepared_emp)) {
+//         $prepared_by_name    = $prepared_emp->employee_name ?? '';
+//         $prepared_signature  = $prepared_emp->signature_file ?? '';
+//         $prepared_by_contact = $prepared_emp->mobile ?? '';
+//     }
+// }
+
+//         // -----------------------------
+//         // Header & Footer Paths
+//         // -----------------------------
+//         // $headerFile = $quotation['branch_header'] ?? '';
+//         // $footerFile = $quotation['branch_footer'] ?? '';
+
+//         // // // Absolute server paths for Dompdf
+//         // $fullHeaderPath = !empty($headerFile) ? FCPATH . ltrim($headerFile, './') : '';
+//         // $fullFooterPath = !empty($footerFile) ? FCPATH . ltrim($footerFile, './') : '';
+
+//         // //Check if header/footer exist, log if missing
+//         // if (!empty($fullHeaderPath) && !file_exists($fullHeaderPath)) {
+//         //     log_message('error', "Header file not found: $fullHeaderPath");
+//         //     $fullHeaderPath = '';
+//         // }
+//         // if (!empty($fullFooterPath) && !file_exists($fullFooterPath)) {
+//         //     log_message('error', "Footer file not found: $fullFooterPath");
+//         //     $fullFooterPath = '';
+//         // }
+
+//         // For view: use full server path (Dompdf needs absolute path)
+//         // $data['headerPath'] = $fullHeaderPath;
+//         // $data['footerPath'] = $fullFooterPath;
+
+//         $data['prepared_by_name'] = $prepared_by_name;
+//         $data['prepared_signature'] = $prepared_signature ?? '';
+//         $data['prepared_by_contact'] = $prepared_by_contact ?? '';
+//         // echo "<pre>";print_r($data);exit();
+//         $options=new Options();
+//         $options->set('isHtml5ParserEnabled',true);
+//         $options->set('isRemoteEnabled',true);
+//         $dompdf=new Dompdf($options);
+//         $html=$this->load->view('sales/invoices/print_qtn_proforma_invoice',$data,true);
+//         $dompdf->loadHtml($html);
+//         $dompdf->setPaper('A4','portrait');
+//         $dompdf->render();
+//         $dompdf->stream('ProformaInvoice_'.$pi['pi_code'].'.pdf',array('Attachment'=>0));
+//     }
+
+ public function print_qtn_proforma_invoice($pi_id)
+    {
+        $pi = $this->Sales_model->get_proforma_invoice($pi_id);
+        // echo "<pre>";print_r($pi);exit();
+
+        if(empty($pi))
+            show_404();
+
+        $quotation = $this->Sales_model->get_quotation_master_by_id($pi['quotation_id']);
+        $quotation = $quotation[0];
+        // echo "<pre>";print_r($quotation);exit();
+
+        $products           = $this->Sales_model ->get_quotation_products_by_id($pi['quotation_id']);
+        $data['quotation']  = $quotation;
+        $data['products']   = $products;
+        $data['pi']         = $pi;
+        $data['headerPath'] = base_url($quotation['branch_header']);
+        $data['footerPath'] = base_url($quotation['branch_footer']);
+        // =========================
+        // DEFAULT FROM SO / QUOTATION
+        // =========================
+        $data['project_name']     = $quotation['project_name'] ?? '';
+$data['project_location'] = $pi['pi_project_location'] ?? '';
+        $data['branch_name']      = $quotation['branch_name'] ?? '';
+        $data['branch_header']    = $quotation['branch_header'] ?? '';
+        $data['branch_footer']    = $quotation['branch_footer'] ?? '';
+        $data['branch_contact']   = $quotation['branch_contact'] ?? '';
+        $data['branch_email']     = $quotation['branch_email'] ?? '';
+        $data['branch_location']  = $quotation['branch_location'] ?? '';
+        $data['branch_address']   = $quotation['branch_address'] ?? '';
+        $data['branch_trn']       = $quotation['branch_trn'] ?? '';
+         $data['branch_stamp']       = $quotation['branch_stamp'] ?? '';
+
+        $data['branch_website']   = $quotation['branch_website'] ?? '';
+        $data['customer_name']    = $quotation['customer_name'] ?? '';
+        $data['customer_address'] = $quotation['customer_address'] ?? '';
+        $data['customer_email']   = $quotation['customer_email'] ?? '';
+        $data['customer_TR_no']   = $quotation['customer_TR_no'] ?? '';
+        $data['contact_number']   = $quotation['contact_number'] ?? '';
+        $data['emirate']          = $quotation['emirate'] ?? '';
+        $data['sales_person']     = $quotation['prepared_by'] ?? '';
+        $data['enquiry_code']     = '';
+        $data['enquiry_category'] = '';
+        $data['enquiry_date']     = '';    
+        $data['payment_terms']    = $this->Sales_model->get_pi_payment_terms($pi_id);
+       $bank                     = $this->Company_model->get_branch_bank_by_bank_id($pi['pi_bank_id']);
+        // echo "<pre>";print_r($bank);exit();
+        $data['pi_bank_data']     = $bank[0] ?? [];        
+
+
+       $prepared_by_id      = $pi['pi_prepared_by'] ?? '';
+$prepared_by_name    = '';
+$prepared_signature  = '';
+$prepared_by_contact = '';
+
+if (!empty($prepared_by_id)) {
+
+    $prepared_emp = $this->Company_model->get_employee_by_id($prepared_by_id);
+
+    if (!empty($prepared_emp)) {
+        $prepared_by_name    = $prepared_emp->employee_name ?? '';
+        $prepared_signature  = $prepared_emp->signature_file ?? '';
+        $prepared_by_contact = $prepared_emp->mobile ?? '';
+    }
+}
+
+        // -----------------------------
+        // Header & Footer Paths
+        // -----------------------------
+        // $headerFile = $quotation['branch_header'] ?? '';
+        // $footerFile = $quotation['branch_footer'] ?? '';
+
+        // // // Absolute server paths for Dompdf
+        // $fullHeaderPath = !empty($headerFile) ? FCPATH . ltrim($headerFile, './') : '';
+        // $fullFooterPath = !empty($footerFile) ? FCPATH . ltrim($footerFile, './') : '';
+
+        // //Check if header/footer exist, log if missing
+        // if (!empty($fullHeaderPath) && !file_exists($fullHeaderPath)) {
+        //     log_message('error', "Header file not found: $fullHeaderPath");
+        //     $fullHeaderPath = '';
+        // }
+        // if (!empty($fullFooterPath) && !file_exists($fullFooterPath)) {
+        //     log_message('error', "Footer file not found: $fullFooterPath");
+        //     $fullFooterPath = '';
+        // }
+
+        // For view: use full server path (Dompdf needs absolute path)
+        // $data['headerPath'] = $fullHeaderPath;
+        // $data['footerPath'] = $fullFooterPath;
+
+        $data['prepared_by_name'] = $prepared_by_name;
+        $data['prepared_signature'] = $prepared_signature ?? '';
+        $data['prepared_by_contact'] = $prepared_by_contact ?? '';
+        // echo "<pre>";print_r($data);exit();
+        $options=new Options();
+        $options->set('isHtml5ParserEnabled',true);
+        $options->set('isRemoteEnabled',true);
+        $dompdf=new Dompdf($options);
+        $html=$this->load->view('sales/invoices/print_qtn_proforma_invoice',$data,true);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4','portrait');
+        $dompdf->render();
+        $dompdf->stream('ProformaInvoice_'.$pi['pi_code'].'.pdf',array('Attachment'=>0));
     }
 }

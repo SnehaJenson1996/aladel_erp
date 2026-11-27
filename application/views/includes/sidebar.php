@@ -4,7 +4,7 @@
   $user_id=$this->session->userdata('user_id');
   $access_menu = get_menu($user_id);	
 ?>
-<div id="sidebar-menu" class="main_menu_side hidden-print main_menu">
+<div id="sidebar-menu" class="main_menu_side hidden-print main_menu" style="margin-top:50px;">
               <div class="menu_section">
                 
                 <ul class="nav side-menu">

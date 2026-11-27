@@ -41,13 +41,23 @@
                         </div>
                     </div> 
                     
-                    
+                     <input type="hidden" 
+       id="available_budget" 
+       value="<?= $customer_budget->balance_amount ?? 0 ?>">
+
+<input type="hidden" 
+       id="quotation_amount" 
+       value="<?= $quotation[0]['grand_total'] ?>">
                     
                     <div class="ln_solid"></div>
                     <div class="item form-group">
                         <div class="col-md-6 col-sm-6 offset-md-3">
                             
-                            <button type="submit" class="btn btn-success">Submit</button>
+                           <button type="submit" 
+        id="approveQuotation"
+        class="btn btn-success">
+    Approve
+</button>  
                         </div>
                     </div>  
                 </form>
@@ -55,4 +65,29 @@
         </div>
     </div>
 </div>
+
+<script>
+$('#approveQuotation').click(function(e){
+
+    let budget = parseFloat($('#available_budget').val()) || 0;
+    let quotation_amount = parseFloat($('#quotation_amount').val()) || 0;
+
+    if(budget > 0 && quotation_amount > budget)
+    {
+        let result = confirm(
+            "Client budget is insufficient.\n\n" +
+            "Available Budget : " + budget.toFixed(2) +
+            "\nQuotation Amount : " + quotation_amount.toFixed(2) +
+            "\n\nDo you want to continue approval?"
+        );
+
+        if(!result)
+        {
+            e.preventDefault();
+            return false;
+        }
+    }
+
+});
+</script>
 

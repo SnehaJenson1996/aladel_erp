@@ -82,6 +82,10 @@ label,h4 {
                                   <label>Branch Footer<span class="text-danger">*</label></label>
                                   <input type="file" name="branch_footer" class="form-control">
                               </div>
+                                <div class="form-group">
+                                 <label>Cover Page</label>
+                                      <input type="file" name="cover_page" class="form-control">
+                                </div>
                           </div>
                       </div>
 
@@ -97,6 +101,7 @@ label,h4 {
                           <thead>
                               <tr>
                                   <th>Bank Name</th>
+                                  <th>Account Name</th>
                                   <th>Account No</th>
                                   <th>Branch</th>
                                   <th>IBAN</th>
@@ -107,6 +112,7 @@ label,h4 {
                           <tbody id="mytbbody">
                               <tr id="addr0">
                                   <td><input type="text" name="bname[]" class="form-control"></td>
+                                  <td><input type="text" name="baccname[]" class="form-control"></td>
                                   <td><input type="text" name="bacc[]" class="form-control"></td>
                                   <td><input type="text" name="bbranch[]" class="form-control"></td>
                                   <td><input type="text" name="biban[]" class="form-control"></td>
@@ -128,6 +134,23 @@ label,h4 {
   <div class="col-md-12 col-sm-12 ">
     
 <script>
+
+    // Prevent Enter key from submitting form accidentally
+$("#branch").on("keypress", function(e) {
+
+    if (e.which === 13) {
+
+        // Allow Enter inside textarea
+        if ($(e.target).is("textarea")) {
+            return true;
+        }
+
+        e.preventDefault();
+        return false;
+    }
+
+});
+
     let i = 1;
     $('#add_row').click(function () {
         $('#addr' + i).html(`
@@ -200,10 +223,21 @@ label,h4 {
             missingFields.push("At least one Bank Account row");
         }
 
+        const trn = $('[name="branch_trn"]').val().trim();
+        if (trn && !/^\d{15}$/.test(trn)) {
+            formValid = false;
+            missingFields.push("TRN must be 15 digits");
+        }
+
         if (!formValid) {
-            alert("Please fill the following required fields:\n- " + missingFields.join("\n- "));
+            alert("Please correct the following:\n- " + missingFields.join("\n- "));
             return;
         }
+
+        // Prevent multiple submissions
+        const btn = $('#saveBtn');
+        if (btn.prop('disabled')) { return; }
+        btn.prop('disabled', true).text('Processing...');
 
         // Submit via AJAX
         const formData = new FormData(this);
@@ -217,27 +251,12 @@ label,h4 {
                 alert('Branch saved successfully!');
                 window.location.href = "<?= base_url('index.php/Company/list_branch') ?>";
             },
-            error: function () {
-                alert('Something went wrong while saving.');
+            error: function (xhr) {
+                btn.prop('disabled', false).text('Submit');
+                alert(xhr.status === 422 ? xhr.responseText : 'Something went wrong while saving.');
             }
         });
     });
-
-    document.getElementById("branch").addEventListener("submit", function (e) {
-
-    var btn = document.getElementById("saveBtn");
-
-    // Prevent multiple submissions
-    if (btn.disabled) {
-        e.preventDefault();
-        return false;
-    }
-
-    // Disable immediately
-    btn.disabled = true;
-    btn.innerHTML = "Processing...";
-
-});
 </script>
 
 

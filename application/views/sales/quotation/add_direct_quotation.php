@@ -90,10 +90,30 @@
                         </div> <!-- Quotation Date -->
                         <div class="col-md-6">
                             <div class="form-group row align-items-center"> <label class="col-sm-4 col-form-label">Quotation Date:</label>
-                                <div class="col-sm-8"> <input type="date" id="quotation_date" name="quotation_date" value="" class="form-control" required> </div>
+                                <div class="col-sm-8"> <input type="date"
+                   id="quotation_date"
+                   name="quotation_date"
+                   value="<?= date('Y-m-d') ?>"
+                   class="form-control"
+                   required> </div>
                             </div>
                         </div>
                     </div> 
+                    
+                     <div class="row">
+                    <div class="col-md-6">
+    <div class="form-group row align-items-center">
+        <label class="col-sm-4 col-form-label">Available Budget:</label>
+        <div class="col-sm-8">
+            <input type="text" 
+                   id="available_budget" 
+                   class="form-control" 
+                   readonly 
+                   value="0.00">
+        </div>
+    </div>
+</div>
+</div>
                     
                    
 <!-- Main Heading Button -->
@@ -112,10 +132,10 @@
                                     <div class="form-group row">
                                         <label class="col-sm-4 col-form-label">Margin (%)</label>
                                         <div class="col-sm-4">
-                                            <input type="text" id="marginPercent" name="margin_percent" class="form-control">
+                                            <input type="number" step="any" min="0" id="marginPercent" name="margin_percent" class="form-control">
                                         </div>
                                         <div class="col-sm-4">
-                                            <input type="text" id="marginAmount" name="margin_amount" class="form-control">
+                                            <input type="number" step="any" min="0" id="marginAmount" name="margin_amount" class="form-control">
                                         </div>
                                     </div>
                                 </div>
@@ -124,10 +144,10 @@
                                     <div class="form-group row">
                                         <label class="col-sm-4 col-form-label">Freight (%)</label>
                                         <div class="col-sm-4">
-                                            <input type="text" step="0.01" id="freightPercent" name="freight_percent" class="form-control">
+                                            <input type="number" step="any" min="0" id="freightPercent" name="freight_percent" class="form-control">
                                         </div>
                                         <div class="col-sm-4">
-                                            <input type="text" id="freightAmount" name="freight_amount" class="form-control">
+                                            <input type="number" step="any" min="0" id="freightAmount" name="freight_amount" class="form-control">
                                         </div>
                                     </div>
                                 </div>
@@ -159,13 +179,9 @@
                                 <!-- Additional Discount -->
                                 <div class="col-md-6">
                                     <div class="form-group row">
-                                        <label class="col-sm-4 col-form-label">Additional Discount (%)</label>
-                                        <div class="col-sm-4">
-                                            <input type="text" id="qtn_add_discount_percentage" name="qtn_add_discount_percentage" class="form-control">
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <input type="text" id="qtn_add_discount_amount" name="qtn_add_discount_amount" class="form-control " placeholder="Amt">
-                                            <!-- <input type="text"  id="qtn_add_discount_amount" name="qtn_add_discount_amount" class="form-control"> -->
+                                        <label class="col-sm-4 col-form-label">Additional Discount Amount</label>
+                                        <div class="col-sm-8">
+                                            <input type="text" id="qtn_add_discount_amount" name="qtn_add_discount_amount" class="form-control" placeholder="Amt">
                                         </div>
                                     </div>
                                 </div>
@@ -189,7 +205,10 @@
                                 </div>
                             </div> <!-- /.row --> <!-- Payment and Terms -->
                             <div class="form-group row">
-                                <div class="col-sm-6"> <label class="col-form-label">Payment Term</label> <input type="text" name="payment_term" id="payment_term" class="form-control estimation_edit" value="<?= isset($master['payment_term']) ? $master['payment_term'] : "" ?>"> </div>
+                                <div class="col-sm-6"> <label class="col-form-label">Payment Term</label> 
+<textarea name="payment_term" id="payment_term"
+    class="form-control estimation_edit"><?= isset($master['payment_term']) ? $master['payment_term'] : "" ?></textarea>
+                            </div>
                                 <div class="col-sm-6"> <label class="col-form-label">Validity</label> <input type="text" name="validity" id="validity" class="form-control estimation_edit" value="<?= isset($master['validity']) ? $master['validity'] : "" ?>"> </div>
                             </div>
 
@@ -245,8 +264,7 @@ We assure you of our best services and continuous support at all times.
         </div>
       </div>
 
-       <div class="col-md-4">
-        <!-- Employee Name -->
+       <!-- <div class="col-md-4">
         <div class="item form-group">
             <label class="col-form-label col-md-4 col-sm-4 label-align">Approved By:</label>
             <div class="col-md-6 col-sm-6 ">
@@ -260,9 +278,16 @@ We assure you of our best services and continuous support at all times.
             </div>
         </div>
       </div>      
-    </div> 
+    </div>  -->
 
-                            <div class="row justify-content-center mt-3"> <button type="submit" class="btn btn-success" name="action" value="quotation">Create Quotation</button> 
+                           <div class="row justify-content-center mt-3"> <button type="submit" 
+        class="btn btn-success" 
+        id="createQuotation"
+        name="action" 
+        value="quotation">
+    Create Quotation
+</button>
+
                             <!-- <button type="submit" class="btn btn-primary ml-2" name="action" value="sales_order">Save & Create Sales Order</button> </div> -->
                         </div>
                     </div>
@@ -274,7 +299,11 @@ We assure you of our best services and continuous support at all times.
 <script src="https://cdn.ckeditor.com/ckeditor5/41.3.1/classic/ckeditor.js"></script>
 <script>
     $(document).ready(function() {
-
+        $('.select2').select2({
+            width: '100%',
+            placeholder: "Select",
+            allowClear: true
+        });
         /* ==========================================================
            1. INITIALIZATION
         ========================================================== */
@@ -282,6 +311,9 @@ We assure you of our best services and continuous support at all times.
         // CKEditor Initialization
         ClassicEditor.create(document.querySelector('#delivery_term')).then(e => window.deliveryEditor = e).catch(console.error);
         ClassicEditor.create(document.querySelector('#terms_condition')).then(e => window.termsEditor = e).catch(console.error);
+        ClassicEditor.create(document.querySelector('#payment_term')).then(e => window.termsEditor = e).catch(console.error);
+        ClassicEditor.create(document.querySelector('#notes')).then(e => window.termsEditor = e).catch(console.error);
+
 
         // Select2 for Customer Dropdown
         $('#customer_id').select2({
@@ -378,6 +410,61 @@ We assure you of our best services and continuous support at all times.
             calculateSubtotal();
         });
 
+ $('#customer_id').on('change', function(){
+
+    var customer_id = $(this).val();
+
+    $('#available_budget').val('0.00');
+
+    if(customer_id)
+    {
+        $.ajax({
+            url: "<?= base_url('index.php/Quotation/get_customer_budget'); ?>",
+            type: "POST",
+            data: {
+                customer_id: customer_id
+            },
+            dataType: "json",
+            success:function(response){
+
+                if(response)
+                {
+                    $('#available_budget').val(
+                        parseFloat(response.balance_amount).toFixed(2)
+                    );
+                }
+            }
+        });
+    }
+
+});
+
+// Client Budget Validation
+$('#createQuotation').click(function(e){
+
+    let budget = parseFloat($('#available_budget').val()) || 0;
+    let quotation_total = parseFloat($('#qtn_grand_total').val()) || 0;
+
+    if(budget > 0 && quotation_total > budget)
+    {
+        let confirmSave = confirm(
+            "Client budget is insufficient.\n\n" +
+            "Available Budget : " + budget.toFixed(2) +
+            "\nQuotation Amount : " + quotation_total.toFixed(2) +
+            "\n\nDo you want to continue?"
+        );
+
+        if(!confirmSave)
+        {
+            e.preventDefault();
+            return false;
+        }
+    }
+
+});
+
+
+
         /* ==========================================================
            5. PRODUCT ROWS ADD / REMOVE
         ========================================================== */
@@ -405,34 +492,14 @@ We assure you of our best services and continuous support at all times.
              row.find('.amount').val(amount.toFixed(2));
              calculateSubtotal();
          });*/
-        $(document).on('input', '.discountPercent, .discountAmount, .qty, .unitPrice', function() {
-            const $row = $(this).closest('tr');
-            const qty = parseFloat($row.find('.qty').val()) || 0;
-            const price = parseFloat($row.find('.unitPrice').val()) || 0;
-            const percent = parseFloat($row.find('.discountPercent').val()) || 0;
-            const discountAmountInput = $row.find('.discountAmount');
 
-            const total = qty * price;
-
-            // If user types percentage, calculate amount
-            if ($(this).hasClass('discountPercent')) {
-                const amount = total * (percent / 100);
-                discountAmountInput.val(amount.toFixed(2));
-            }
-
-            // If user types amount, calculate percentage
-            if ($(this).hasClass('discountAmount')) {
-                const amount = parseFloat(discountAmountInput.val()) || 0;
-                const percentCalc = total > 0 ? (amount / total) * 100 : 0;
-                $row.find('.discountPercent').val(percentCalc.toFixed(2));
-            }
-
-            // Update final line amount
-            const discountAmount = parseFloat(discountAmountInput.val()) || 0;
-            const lineTotal = Math.max(total - discountAmount, 0);
-            $row.find('.amount').val(lineTotal.toFixed(2));
-
-            calculateSubtotal(); // re-run subtotal update
+        $(document).on('input', '.qty, .unitPrice', function () {
+            const row = $(this).closest('tr');
+            const qty = parseFloat(row.find('.qty').val()) || 0;
+            const price = parseFloat(row.find('.unitPrice').val()) || 0;
+            const amount = qty * price;
+            row.find('.amount').val(amount.toFixed(2));
+            calculateSubtotal();
         });
 
         /* ==========================================================
@@ -492,7 +559,6 @@ We assure you of our best services and continuous support at all times.
                     <th>Unit</th>
                     <th>Qty</th>
                     <th>Unit Price</th>
-                    <th>Discount</th>
                     <th>Amount</th>                    
                     <th>Action</th>
                 </tr>
@@ -536,14 +602,7 @@ We assure you of our best services and continuous support at all times.
         </td>
         <td><select name="products[${mainId}][${subId}][${rowId}][unit]" class="form-control form-control-sm">${unitOptions}</select></td>
         <td><input type="number" step="0.01" name="products[${mainId}][${subId}][${rowId}][quantity]" class="form-control form-control-sm qty"></td>
-        <td><input type="number" step="0.01" name="products[${mainId}][${subId}][${rowId}][unit_price]" class="form-control form-control-sm unitPrice"></td>
-        <td>
-            <div class="input-group input-group-sm">
-                <input type="number" step="0.01" name="products[${mainId}][${subId}][${rowId}][discount_percent]" class="form-control discountPercent" placeholder="%">
-                <input type="number" step="0.01" name="products[${mainId}][${subId}][${rowId}][discount_amount]" class="form-control discountAmount" placeholder="Amt">
-            </div>
-        </td>
-       
+        <td><input type="number" step="0.01" name="products[${mainId}][${subId}][${rowId}][unit_price]" class="form-control form-control-sm unitPrice"></td>      
         <td><input type="number" step="0.01" name="products[${mainId}][${subId}][${rowId}][amount]" class="form-control form-control-sm amount" readonly></td>
         <td><button type="button" class="btn btn-success btn-sm addProductRow" data-main="${mainId}" data-sub="${subId}">+</button></td>
     </tr>`;
@@ -575,146 +634,213 @@ We assure you of our best services and continuous support at all times.
 
         function calculateSubtotal() {
             let subtotal = 0;
-            $(".amount").each(function() {
+            $('.amount').each(function () {
                 subtotal += parseFloat($(this).val()) || 0;
             });
-            $("#subtotal").val(subtotal.toFixed(2));
-            calculateTotalCost();
+            $('#subtotal').val(subtotal.toFixed(2));
+            calculateTotals();
         }
 
-        function getBaseTotal() {
-            const subtotal = parseFloat($('#subtotal').val()) || 0;
-            const bankCharge = parseFloat($('#bankCharge').val()) || 0;
-            const travelExpense = parseFloat($('#travelExpense').val()) || 0;
-            const otherExpense = parseFloat($('#otherExpense').val()) || 0;
-            const inspectionCost = parseFloat($('#inspectionCost').val()) || 0;
-            return subtotal + bankCharge + travelExpense + otherExpense + inspectionCost;
-        }
+        function calculateTotals() {
 
-        function calculateTotalCost() {
             const subtotal = parseFloat($('#subtotal').val()) || 0;
 
-            // --- Margin: honour either user-entered amount or percent
-            let marginPercent = parseFloat($('#marginPercent').val());
-            marginPercent = isNaN(marginPercent) ? 0 : marginPercent;
-            let marginAmount = parseFloat($('#marginAmount').val());
-            marginAmount = isNaN(marginAmount) ? (subtotal * marginPercent / 100) : marginAmount;
-            // keep fields in sync but don't force formatting here
-            $('#marginPercent').val((marginPercent || (subtotal ? (marginAmount / subtotal) * 100 : 0)).toString());
+            //-----------------------------------
+            // Margin
+            //-----------------------------------
 
-            // --- Freight: base includes marginAmount
-            let freightPercent = parseFloat($('#freightPercent').val());
-            freightPercent = isNaN(freightPercent) ? 0 : freightPercent;
-            let freightAmount = parseFloat($('#freightAmount').val());
+            let marginPercent = parseFloat($('#marginPercent').val()) || 0;
+            let marginAmount  = parseFloat($('#marginAmount').val()) || 0;
+
+            // If user is typing Margin Amount, calculate %
+            if (document.activeElement.id === 'marginAmount') {
+
+                marginPercent = subtotal > 0
+                    ? (marginAmount / subtotal) * 100
+                    : 0;
+
+                $('#marginPercent').val(
+                    marginPercent ? marginPercent.toFixed(2) : ''
+                );
+
+            }
+            // Otherwise always calculate Amount from %
+            else {
+
+                marginAmount = subtotal * marginPercent / 100;
+
+                $('#marginAmount').val(
+                    marginAmount ? marginAmount.toFixed(2) : ''
+                );
+
+            }
+
+            //-----------------------------------
+            // Freight
+            //-----------------------------------
+
             const freightBase = subtotal + marginAmount;
-            freightAmount = isNaN(freightAmount) ? (freightBase * freightPercent / 100) : freightAmount;
-            $('#freightPercent').val((freightPercent || (freightBase ? (freightAmount / freightBase) * 100 : 0)).toString());
 
-            // --- Other expenses
-            const bankCharge = parseFloat($('#bankCharge').val()) || 0;
-            const travelExpense = parseFloat($('#travelExpense').val()) || 0;
+            let freightPercent = parseFloat($('#freightPercent').val()) || 0;
+            let freightAmount  = parseFloat($('#freightAmount').val()) || 0;
+
+            // If user is typing Freight Amount, calculate %
+            if (document.activeElement.id === 'freightAmount') {
+
+                freightPercent = freightBase > 0
+                    ? (freightAmount / freightBase) * 100
+                    : 0;
+
+                $('#freightPercent').val(
+                    freightPercent ? freightPercent.toFixed(2) : ''
+                );
+
+            }
+            // Otherwise always calculate Amount from %
+            else {
+
+                freightAmount = freightBase * freightPercent / 100;
+
+                $('#freightAmount').val(
+                    freightAmount ? freightAmount.toFixed(2) : ''
+                );
+
+            }
+
+            //-----------------------------------
+            // Other Charges
+            //-----------------------------------
+
+            const bankCharge =
+                parseFloat($('#bankCharge').val()) || 0;
+
+            const travelExpense =
+                parseFloat($('#travelExpense').val()) || 0;
+
+            const inspectionCost =
+                parseFloat($('#inspectionCost').val()) || 0;
             const otherExpense = parseFloat($('#otherExpense').val()) || 0;
-            const inspectionCost = parseFloat($('#inspectionCost').val()) || 0;
 
-            // --- Total before additional discount
-            const totalBeforeAddDiscount = subtotal + marginAmount + freightAmount + bankCharge + travelExpense + otherExpense + inspectionCost;
+            //-----------------------------------
+            // Discount
+            //-----------------------------------
+            const addDiscount = parseFloat($('#qtn_add_discount_amount').val()) || 0;
 
-            // --- Additional discount: two-way handling
-            let addDiscPercent = parseFloat($('#qtn_add_discount_percentage').val());
-            addDiscPercent = isNaN(addDiscPercent) ? 0 : addDiscPercent;
-            let addDiscAmount = parseFloat($('#qtn_add_discount_amount').val());
-            addDiscAmount = isNaN(addDiscAmount) ? (totalBeforeAddDiscount * addDiscPercent / 100) : addDiscAmount;
-            $('#qtn_add_discount_percentage').val((addDiscPercent || (totalBeforeAddDiscount ? (addDiscAmount / totalBeforeAddDiscount) * 100 : 0)).toString());
-            $('#qtn_add_discount_amount').val(addDiscAmount.toString());
+            //-----------------------------------
+            // Total Before VAT
+            //-----------------------------------
+            const totalBeforeVat =
+                subtotal
+                + marginAmount
+                + freightAmount
+                + bankCharge
+                + travelExpense
+                + inspectionCost
+                + otherExpense
+                - addDiscount;
 
-            // --- Final totals
-            const totalAfterDiscount = totalBeforeAddDiscount - addDiscAmount;
-            $('#totalCost, #total_before_vat').val(totalAfterDiscount.toFixed(2));
+            $('#totalCost').val(totalBeforeVat.toFixed(2));
+            $('#total_before_vat').val(totalBeforeVat.toFixed(2));
 
-            updateVatAndGrandTotal();
-        }
-
-
-        function updateVatAndGrandTotal() {
+            //-----------------------------------
+            // VAT
+            //-----------------------------------
             const applyVat = $('#qtn_apply_vat').is(':checked');
             const vatPercent = parseFloat($('#qtn_vat_percentage').val()) || 0;
-            const totalBeforeVat = parseFloat($('#total_before_vat').val()) || 0;
-            let vatAmount = 0,
-                grandTotal = totalBeforeVat;
-            if (applyVat) {
-                vatAmount = totalBeforeVat * vatPercent / 100;
-                grandTotal += vatAmount;
+            let vatAmount = 0;
+            if(applyVat){
+                vatAmount = totalBeforeVat * vatPercent /100;
             }
+            vatAmount = Math.round((vatAmount + Number.EPSILON)*100)/100;
             $('#qtn_vat_amount').val(vatAmount.toFixed(2));
+
+            //-----------------------------------
+            // Grand Total
+            //-----------------------------------
+
+            let grandTotal =  totalBeforeVat + vatAmount;
+            grandTotal = Math.round((grandTotal + Number.EPSILON)*100)/100;
             $('#qtn_grand_total').val(grandTotal.toFixed(2));
         }
 
         // -------- Event Listeners for Calculations --------
-        $('#qtn_apply_vat').on('change', updateVatAndGrandTotal);
-        $('#qtn_vat_percentage').on('input', updateVatAndGrandTotal);
-        $('#qtn_add_discount_percentage').on('input', calculateTotalCost);
-        $(document).on('input', '.amount, #marginPercent, #freightPercent, #bankCharge, #travelExpense, #otherExpense, #inspectionCost', calculateSubtotal);
-
+        $('#qtn_apply_vat').on('change', calculateTotals);
+        $('#qtn_vat_percentage').on('input', calculateTotals);
+        $('#qtn_add_discount_amount').on('input', calculateTotals);
+        $(document).on(
+            'input',
+            '.amount, #marginPercent, #marginAmount, #freightPercent, #freightAmount, #bankCharge, #travelExpense, #otherExpense, #inspectionCost',
+            calculateSubtotal
+        );
         // ----------- NEW PART: Two-way conversions -----------
+        // ===============================
+        // Margin % <-> Margin Amount
+        // ===============================
 
         // Margin % → Amount
-        $('#marginPercent').on('input', function() {
+        $('#marginPercent').on('input', function () {
+
             const subtotal = parseFloat($('#subtotal').val()) || 0;
-            const percent = parseFloat($(this).val()) || 0;
+            const percent  = parseFloat($(this).val()) || 0;
+
             const amount = subtotal * percent / 100;
-            $('#marginAmount').val(amount); // raw value; format on blur
-            calculateTotalCost();
+
+            $('#marginAmount').val(amount.toFixed(2));
+
+            calculateSubtotal();
         });
 
         // Margin Amount → %
-        $('#marginAmount').on('input', function() {
+        $('#marginAmount').on('input', function () {
+
             const subtotal = parseFloat($('#subtotal').val()) || 0;
-            const amount = parseFloat($(this).val()) || 0;
-            const percent = subtotal ? (amount / subtotal) * 100 : 0;
-            $('#marginPercent').val(percent.toFixed(6).replace(/\.?0+$/, '')); // keep raw precision while typing
-            calculateTotalCost();
+            const amount   = parseFloat($(this).val()) || 0;
+
+            const percent = subtotal > 0 ? (amount / subtotal) * 100 : 0;
+
+            $('#marginPercent').val(percent.toFixed(2));
+
+            calculateSubtotal();
         });
 
-        // Freight % → Amount (note: base includes margin)
-        $('#freightPercent').on('input', function() {
-            const subtotal = parseFloat($('#subtotal').val()) || 0;
-            const marginAmount = parseFloat($('#marginAmount').val()) || (subtotal * (parseFloat($('#marginPercent').val()) || 0) / 100);
+
+        // ===============================
+        // Freight % <-> Freight Amount
+        // ===============================
+
+        // Freight % → Amount
+        $('#freightPercent').on('input', function () {
+
+            const subtotal     = parseFloat($('#subtotal').val()) || 0;
+            const marginAmount = parseFloat($('#marginAmount').val()) || 0;
+
             const base = subtotal + marginAmount;
+
             const percent = parseFloat($(this).val()) || 0;
+
             const amount = base * percent / 100;
-            $('#freightAmount').val(amount);
-            calculateTotalCost();
+
+            $('#freightAmount').val(amount.toFixed(2));
+
+            calculateSubtotal();
         });
 
         // Freight Amount → %
-        $('#freightAmount').on('input', function() {
-            const subtotal = parseFloat($('#subtotal').val()) || 0;
-            const marginAmount = parseFloat($('#marginAmount').val()) || (subtotal * (parseFloat($('#marginPercent').val()) || 0) / 100);
+        $('#freightAmount').on('input', function () {
+
+            const subtotal     = parseFloat($('#subtotal').val()) || 0;
+            const marginAmount = parseFloat($('#marginAmount').val()) || 0;
+
             const base = subtotal + marginAmount;
+
             const amount = parseFloat($(this).val()) || 0;
-            const percent = base ? (amount / base) * 100 : 0;
-            $('#freightPercent').val(percent.toFixed(6).replace(/\.?0+$/, ''));
-            calculateTotalCost();
-        });
 
-        // Additional Discount % → Amount
-        $('#qtn_add_discount_percentage').on('input', function() {
-            const totalBefore = getBaseTotal() + (parseFloat($('#marginAmount').val()) || 0) + (parseFloat($('#freightAmount').val()) || 0);
-            const percent = parseFloat($(this).val()) || 0;
-            const amount = totalBefore * percent / 100;
-            $('#qtn_add_discount_amount').val(amount);
-            calculateTotalCost();
-        });
+            const percent = base > 0 ? (amount / base) * 100 : 0;
 
-        // Additional Discount Amount → %
-        $('#qtn_add_discount_amount').on('input', function() {
-            const totalBefore = getBaseTotal() + (parseFloat($('#marginAmount').val()) || 0) + (parseFloat($('#freightAmount').val()) || 0);
-            const amount = parseFloat($(this).val()) || 0;
-            const percent = totalBefore ? (amount / totalBefore) * 100 : 0;
-            $('#qtn_add_discount_percentage').val(percent.toFixed(6).replace(/\.?0+$/, ''));
-            calculateTotalCost();
-        });
+            $('#freightPercent').val(percent.toFixed(2));
 
+            calculateSubtotal();
+        });
     });
 
 

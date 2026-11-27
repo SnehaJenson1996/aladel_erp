@@ -1,10 +1,14 @@
 <div class="page-body">
   <div class="row">
     <div class="col-sm-12">
-      <div class="card" style="font-size:12px;">
-        <div class="card-header table-card-header">
+      <!-- <div class="card" style="font-size:12px; padding-top:25px;"> -->
+        <!-- <div class="card-header table-card-header">
          
-        </div>
+        </div> -->
+        <div class="card" style="font-size:12px; padding-top:25px; padding-left:15px; padding-right:15px;">
+        
+        <!-- <div class="card-block" style="padding-left:0; padding-right:0;"> -->
+          
         <div class="card-block">
           <form class="form-horizontal" action="<?php echo base_url().'index.php/'; ?>AMC/get_complaint_report" id="question" method="post" name="question" >
             <div class="form-group row">
@@ -103,7 +107,7 @@
               </div>
             </div>
             <?php if ($rpt_type == 'Summary') { ?>
-            <div class="dt-responsive table-responsive">
+            <div class="dt-responsive table-responsive" style="padding:0 15px;">
               <table id="basic-btn" class="table table-striped table-bordered nowrap">
                 <thead>
                   <tr>

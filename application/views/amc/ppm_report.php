@@ -9,7 +9,7 @@ $ppm_code = $ppm_code ?? '';
     <div class="col-sm-12">
       <div class="card" style="font-size:12px;">
 
-        <div class="card-block">
+        <div class="card-block" style="padding: 25px;">
 
           <!-- FILTER FORM -->
           <form class="form-horizontal"
@@ -95,7 +95,7 @@ $ppm_code = $ppm_code ?? '';
 
           <!-- SUMMARY VIEW -->
           <div class="table-responsive">
-            <table class="table table-bordered table-striped">
+            <table id="datatable-responsive" class="table table-bordered table-striped">
               <thead>
                 <tr>
                   <th>Sr</th>

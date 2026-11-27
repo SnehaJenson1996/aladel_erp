@@ -9,10 +9,10 @@
 </style>
 
 <div class="x_panel">
-    <div class="x_title">
+    <!-- <div class="x_title">
         <h2>Add Corporate File</h2>
         <div class="clearfix"></div>
-    </div>
+    </div> -->
 
     <div class="x_content">
         <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Hr/add_corporate_file_data" autocomplete="off" enctype="multipart/form-data">

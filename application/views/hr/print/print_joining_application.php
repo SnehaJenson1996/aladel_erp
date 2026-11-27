@@ -70,15 +70,11 @@ $printed_by = $this->session->userdata('user_name') ?? $this->session->userdata(
     <div class="sub-header">General Information</div>
 
     <table>
-        <tr>
-            <th>Employee Name</th>
-            <td><?php echo $row->user_name; ?></td>
-
-            <th>Direct Manager</th>
-            <td></td>
-        </tr>
-
-        <tr>
+       <tr>
+    <th>Employee Name</th>
+    <td colspan="3"><?php echo $row->user_name; ?></td>
+</tr>
+        <!-- <tr>
             <th>Employee ID</th>
             <td><?php echo $row->employee_id; ?></td>
 
@@ -94,25 +90,20 @@ $printed_by = $this->session->userdata('user_name') ?? $this->session->userdata(
                 }
                 ?>
             </td>
-        </tr>
+        </tr> -->
 
         <tr>
             <th>Designation</th>
-            <td><?php echo $row->designation_id ?? ''; ?></td>
+            <td><?php echo $row->designation_name ?? ''; ?></td>
 
             <th>Passport No</th>
-            <td><?php echo $row->document_number ?? ''; ?></td>
+            <td><?php echo $row->passport_number ?? ''; ?></td>
         </tr>
 
         <tr>
             <th>Mobile No</th>
-            <td><?php echo $row->contact_no ?? ''; ?></td>
+            <td><?php echo $row->mobile ?? ''; ?></td>
 
-            <th>Accommodation</th>
-            <td><?php echo $row->accomodation_provided ?? ''; ?></td>
-        </tr>
-
-        <tr>
             <th>Application Date</th>
             <td>
                 <?php
@@ -121,9 +112,15 @@ $printed_by = $this->session->userdata('user_name') ?? $this->session->userdata(
                     : '';
                 ?>
             </td>
+        </tr>
+
+        <tr>
+            
 
             <th>Offer Letter</th>
             <td><?php echo ($row->offer_letter == '1') ? 'Yes' : 'No'; ?></td>
+            <th></th>
+            <td></td>
         </tr>
     </table>
 

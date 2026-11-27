@@ -1,5 +1,18 @@
+<style>
+	.delete-icon {
+		color: #000 !important;
+		font-size: 18px;
+		display: inline-block;
+		text-decoration: none !important;
+	}
 
-<div class="card-body">
+	.delete-icon:hover {
+		color: #000 !important;
+	}
+</style>
+<div class="x_panel">
+  <div class="x_content">
+
 		<div class="dt-responsive table-responsive">
 			<table id="datatable" class="table table-striped" data-toggle="data-table">
                     <thead>
@@ -35,12 +48,12 @@
 							<td><img src="<?php echo base_url('public/uploaded_documents/'.$row->cmp_file); ?>" width="50px" height="50px"/></td>
 							<td><?php echo $row->cmp_status;?></td>
 							<td>
-    <a href="javascript:confirmcancel(<?php echo $row->cmp_id;?>)"
-       title="Delete"
-       class="text-danger">
-        <i class="fa fa-trash"></i>
-    </a>
-</td>
+								<a href="javascript:confirmcancel(<?php echo $row->cmp_id;?>)"
+								title="Delete"
+								class="delete-icon">
+									<i class="fa fa-trash"></i>
+								</a>
+							</td>
 							
 						</tr>
 					<?php endforeach; ?>
@@ -54,7 +67,7 @@
                 </div>
             </div>
         </div>
-
+</div>
         <!-- Static Table End -->
 
 		        

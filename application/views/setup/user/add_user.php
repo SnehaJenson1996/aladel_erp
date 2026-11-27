@@ -1,3 +1,6 @@
+<?php if ($this->session->flashdata('error')): ?>
+<div class="alert alert-danger"><?= html_escape($this->session->flashdata('error')) ?></div>
+<?php endif; ?>
 <div class="clearfix"></div>
 <div class="row">
 	<div class="col-md-12 col-sm-12 ">
@@ -19,17 +22,17 @@
 						</div>
 					</div>
 					<div class="item form-group">
-						<label for="middle-name" class="col-form-label col-md-3 col-sm-3 label-align">Password</label>
+						<label for="middle-name" class="col-form-label col-md-3 col-sm-3 label-align">Password <span class="required">*</span></label>
 						<div class="col-md-6 col-sm-6 ">
 							<input id="user_password" class="form-control" type="password" name="user_password">
 						</div>
 					</div>
 					<div class="item form-group">
-						<label class="col-form-label col-md-3 col-sm-3 label-align">Gender</label>
+						<label class="col-form-label col-md-3 col-sm-3 label-align">Gender <span class="required">*</span></label>
 						<div class="col-md-6 col-sm-6 ">
-							<div id="gender" class="btn-group" data-toggle="buttons">
-								<label class="btn btn-secondary" data-toggle-class="btn-primary" data-toggle-passive-class="btn-default"><input type="radio" name="gender" value="M" class="join-btn"> &nbsp; Male &nbsp;</label>
-								<label class="btn btn-primary" data-toggle-class="btn-primary" data-toggle-passive-class="btn-default"><input type="radio" name="gender" value="F" class="join-btn"> Female</label>
+							<div id="gender">
+								<label class="radio-inline"><input type="radio" name="gender" value="M" required checked> Male</label>
+								<label class="radio-inline"><input type="radio" name="gender" value="F" required> Female</label>
 							</div>
 						</div>
 					</div>
@@ -37,12 +40,7 @@
 					<div class="item form-group">
 					<label class="col-form-label col-md-3 col-sm-3 label-align">Date Of Birth <span class="required">*</span></label>
 						<div class="col-md-6 col-sm-6 ">
-							<input id="dob" name='dob' class="date-picker form-control" placeholder="dd-mm-yyyy" type="text" required="required" type="text" onfocus="this.type='date'" onmouseover="this.type='date'" onclick="this.type='date'" onblur="this.type='text'" onmouseout="timeFunctionLong(this)">
-							<script>
-							function timeFunctionLong(input) {
-								setTimeout(function() {
-								input.type = 'text';}, 60000);}
-							</script>
+							<input id="dob" name="dob" type="text" class="form-control" placeholder="dd-mm-yyyy" autocomplete="off">
 						</div>
 					</div>
 					
@@ -81,3 +79,4 @@
 });
 
 </script>
+<?php $this->load->view('includes/user_form_js'); ?>

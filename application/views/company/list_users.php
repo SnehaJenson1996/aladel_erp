@@ -41,7 +41,7 @@
                     <th scope="row"><?php echo $i; ?></th>
                     <td><?php echo $user->user_name; ?></td>
                     <td><?php echo $user->user_login; ?></td>
-                    <td><?php echo $user->dob;  ?></td>
+                    <td data-order="<?= html_escape($user->dob) ?>"><?= ($user->dob && $user->dob !== '0000-00-00') ? date('d-m-Y', strtotime($user->dob)) : '' ?></td>
                     <td>
                       <?php if(has_access($logged_user,$page_name,'E')){ ?>
                         <a href='<?php echo base_url().'index.php/Company/edit_user/'.$user->user_id; ?>' title='Edit'><span class="glyphicon glyphicon-pencil" aria-hidden="true"></span></a>

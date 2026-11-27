@@ -14,36 +14,131 @@
 
 
               <div class="well" style="overflow: auto">
-                <div class="col-md-12">
-                  <label class="control-label col-md-1 col-sm-3 col-xs-3">Date From:</label>
-                  <div class="col-md-2">
-                    <input type="date" name ="from_date" class="form-control" value="<?php echo $from; ?>"/>
-                  </div>
-                  <label class="control-label col-md-1 col-sm-3 col-xs-3">Date To:</label>
-                  <div class="col-md-2">
-                    <input type="date" name ="to_date" class="form-control" value="<?php echo $to; ?>"/>
-                  </div>
-                  <label class="control-label col-md-1 col-sm-3 col-xs-3">Supplier:</label>
-                  <div class="col-md-2">
-                  <select name="supplier_id" id="supplier_id" class="form-control select2" tabindex="2">
-                  <option value="">-select-</option>
-                 
-                    <?php foreach($supplier_records as $g) { ?>
-                        <option <?php if($supplier_id==$g->supplier_id) echo 'selected'; ?> value="<?php echo $g->supplier_id;?>" ><?php echo $g->supplier_code.' '.$g->supplier_name; ?> </option>
-                        <?php } ?>
-                    </select>  
-                  </div>
-                  
-               
-              
-                <div class="col-md-2">
-                  
-                  <button type="submit" class="btn btn-success">Go</button>
-<a href="javascript:void(0);" class="btn btn-success" onclick="printRFQReport(event)">Print</a>                 
-                </div>
-                </div>
-              </div>
-            </div>
+
+    <!-- Row 1 -->
+    <div class="col-md-12">
+
+        <!-- Date From -->
+        <label class="control-label col-md-1 col-sm-3 col-xs-3">
+            Date From:
+        </label>
+        <div class="col-md-2">
+            <input type="date"
+                   name="from_date"
+                   class="form-control"
+                   value="<?php echo $from; ?>"/>
+        </div>
+
+        <!-- Date To -->
+        <label class="control-label col-md-1 col-sm-3 col-xs-3">
+            Date To:
+        </label>
+        <div class="col-md-2">
+            <input type="date"
+                   name="to_date"
+                   class="form-control"
+                   value="<?php echo $to; ?>"/>
+        </div>
+
+        <!-- Supplier -->
+        <label class="control-label col-md-1 col-sm-3 col-xs-3">
+            Supplier:
+        </label>
+        <div class="col-md-2">
+            <select name="supplier_id"
+                    id="supplier_id"
+                    class="form-control select2"
+                    tabindex="2">
+
+                <option value="">-select-</option>
+
+                <?php foreach($supplier_records as $g) { ?>
+                    <option
+                        value="<?php echo $g->supplier_id; ?>"
+                        <?php if($supplier_id == $g->supplier_id) echo 'selected'; ?>>
+                        <?php echo $g->supplier_code.' '.$g->supplier_name; ?>
+                    </option>
+                <?php } ?>
+
+            </select>
+        </div>
+
+    </div>
+
+
+    <!-- Row 2 -->
+    <div class="col-md-12" style="margin-top:10px;">
+
+        <!-- Brand -->
+        <label class="control-label col-md-1 col-sm-3 col-xs-3">
+            Brand:
+        </label>
+
+        <div class="col-md-2">
+            <select name="brand_id"
+                    id="brand_id"
+                    class="form-control select2">
+
+                <option value="">-select-</option>
+
+                <?php foreach($all_brands as $b) { ?>
+                    <option
+                        value="<?php echo $b->brand_id; ?>"
+                        <?php if(isset($brand_id) && $brand_id == $b->brand_id) echo 'selected'; ?>>
+                        <?php echo $b->brand_name; ?>
+                    </option>
+                <?php } ?>
+
+            </select>
+        </div>
+
+
+        <!-- Product -->
+        <label class="control-label col-md-1 col-sm-3 col-xs-3">
+            Product:
+        </label>
+
+        <div class="col-md-2">
+            <select name="product_id"
+                    id="product_id"
+                    class="form-control select2">
+
+                <option value="">-select-</option>
+
+                <?php foreach($item_details as $p) { ?>
+                    <option
+                        value="<?php echo $p->item_id; ?>"
+                        <?php if(isset($product_id) && $product_id == $p->item_id) echo 'selected'; ?>>
+                        <?php echo $p->item_code.' '.$p->item_name; ?>
+                    </option>
+                <?php } ?>
+
+            </select>
+        </div>
+
+
+        <!-- Go Button -->
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-success">
+                Go
+            </button>
+
+            <a href="javascript:void(0);"
+               class="btn btn-success"
+               onclick="printRFQReport(event)">
+                Print
+            </a>
+
+            <a href="javascript:void(0);"
+   class="btn btn-success"
+   onclick="exportRFQReport(event)">
+    Export
+</a>
+        </div>
+
+    </div>
+
+</div>
 
 
             <div class="dt-responsive table-responsive">
@@ -92,24 +187,96 @@
         <!-- /page content -->
 </form>
 <script>
- function printRFQReport(event) {
+function printRFQReport(event) {
 
-    if (event) event.preventDefault(); // 🔥 stop any default action
+    if (event) {
+        event.preventDefault();
+    }
 
-    const fromDate = document.querySelector('input[name="from_date"]').value;
-    const toDate = document.querySelector('input[name="to_date"]').value;
-    const supplierId = document.querySelector('select[name="supplier_id"]').value;
+    var form = document.createElement('form');
 
-    const baseUrl = "<?= base_url('index.php/Reports/print_rfq_report'); ?>";
+    form.method = 'POST';
+    form.action = "<?= base_url('index.php/Reports/print_rfq_report'); ?>";
+    form.target = '_blank';
 
-    const params = new URLSearchParams({
-        from_date: fromDate,
-        to_date: toDate,
-        supplier_id: supplierId
+    var fields = [
+        'from_date',
+        'to_date',
+        'supplier_id',
+        'created_by',
+        'brand_id',
+        'product_id'
+    ];
+
+    fields.forEach(function(fieldName) {
+
+        var input = document.createElement('input');
+
+        input.type = 'hidden';
+        input.name = fieldName;
+
+        var field = document.querySelector('[name="' + fieldName + '"]');
+
+        if (field) {
+            input.value = field.value;
+        }
+
+        form.appendChild(input);
     });
 
-    window.open(baseUrl + "?" + params.toString(), '_blank');
+    document.body.appendChild(form);
+
+    form.submit();
+
+    document.body.removeChild(form);
 
     return false;
 }
+
+
+function exportRFQReport(event)
+{
+    if (event) {
+        event.preventDefault();
+    }
+
+    var form = $('<form>', {
+        method: 'POST',
+        action: '<?= base_url("index.php/Reports/export_rfq_report"); ?>'
+    });
+
+    var fields = [
+        'from_date',
+        'to_date',
+        'supplier_id',
+        'created_by',
+        'brand_id',
+        'product_id'
+    ];
+
+    $.each(fields, function(index, fieldName) {
+
+        var field = $('[name="' + fieldName + '"]');
+
+        if (field.length) {
+            $('<input>', {
+                type: 'hidden',
+                name: fieldName,
+                value: field.val()
+            }).appendTo(form);
+        }
+
+    });
+
+    $('body').append(form);
+
+    form.submit();
+}
+$(document).ready(function () {
+    $('.select2').select2({
+        placeholder: '-select-',
+        allowClear: true,
+        width: '100%'
+    });
+});
 </script>

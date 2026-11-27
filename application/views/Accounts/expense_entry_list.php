@@ -42,6 +42,11 @@
 								<?php echo $row->narration;?>
 							</td>
 							<td>
+								 <a target="_blank"
+       href="<?php echo base_url('index.php/Accounts/print_voucher/'.str_replace('/','/',$row->voucher_code)); ?>"
+       title="Print">
+        <i class="fa fa-print" style="font-size:18px;color:#007bff;"></i>
+    </a> &nbsp;&nbsp;
 							<?php if($row->cancel==0){?>
 							<a href="javascript:confirmcancel('<?php echo $row->voucher_code;?>')" title="Delete" class='delete' id='delete'><i class="fa fa-trash" style="color:red; cursor:pointer;" title="Delete"></i></a>
 							<?php } else echo 'Cancelled'; ?>
@@ -80,7 +85,7 @@ function confirmcancel(voucher_code)
         			 window.location.href="<?php echo $_SERVER['PHP_SELF']?>";   		                    		  
 			}
 		        else {
-			      	alert("Can't Cancel record. Data already exist!!!");
+			      	alert(msg && msg != 0 ? msg : "Can't cancel this record.");
 		       }
 		    },
 		});

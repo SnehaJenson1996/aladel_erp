@@ -8,7 +8,7 @@ class Project extends CI_Controller
         parent::__construct();
 
         if (!$this->session->userdata('is_logged_in')) {
-            redirect('Login/login');
+            redirect('Login');
         }
 
         $this->output->set_header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
@@ -207,19 +207,19 @@ public function save_project()
         }
 
        
-        $available = $this->Project_model->is_technician_available(
-            $tid,
-            $start_dates[$i] ?? null,
-            $end_dates[$i] ?? null,
-            $project_id
-        );
+        // $available = $this->Project_model->is_technician_available(
+        //     $tid,
+        //     $start_dates[$i] ?? null,
+        //     $end_dates[$i] ?? null,
+        //     $project_id
+        // );
 
-        if (!$available) {
-            $this->db->trans_rollback(); 
-            $this->session->set_flashdata('error', 'Technician "' . $this->Project_model->get_technician_name($tid) . '" is not available for the selected dates.');
-            redirect('Project/add/' . $project_id); 
-            return;
-        }
+        // if (!$available) {
+        //     $this->db->trans_rollback(); 
+        //     $this->session->set_flashdata('error', 'Technician "' . $this->Project_model->get_technician_name($tid) . '" is not available for the selected dates.');
+        //     redirect('Project/add/' . $project_id); 
+        //     return;
+        // }
 
         $techs[] = [
             'project_id'       => $project_id,

@@ -394,12 +394,14 @@ function get_employee_leave_by_id($id)
 		}
 		return $id;
 	}
-	public function get_employee_joining_by_id($id)
+public function get_employee_joining_by_id($id)
 {
-    $this->db->select('j.*, COALESCE(u.user_name, j.employee_id) as user_name');
+    $this->db->select('j.*, e.*, d.designation_name, COALESCE(e.employee_name, j.employee_id) as user_name');
     $this->db->from('employee_joining j');
-    $this->db->join('users u', 'j.employee_id = u.user_id', 'left');
+    $this->db->join('employee_master e', 'j.employee_id = e.employee_id', 'left');
+    $this->db->join('designation_master d', 'e.designation_id = d.id', 'left');
     $this->db->where('j.jid', $id);
+
     return $this->db->get()->row();
 }
 
@@ -411,23 +413,23 @@ function get_employee_leave_by_id($id)
 
 	public function get_employee_joining_list()
 {
-    $this->db->select('j.*, u.user_name as name');
+    $this->db->select('j.*, e.employee_name as name');
     $this->db->from('employee_joining j');
-    $this->db->join('users u', 'j.employee_id = u.user_id', 'left');
+    $this->db->join('employee_master e', 'j.employee_id = e.employee_id', 'left');
     $this->db->order_by('j.joining_date', 'desc');
     return $this->db->get()->result();
 }
 	function get_joining_new_list()
 {
     $query = $this->db->query("
-        SELECT user_id, user_name
-        FROM users
-        WHERE user_id NOT IN (
+        SELECT employee_id, employee_name, user_code
+        FROM employee_master
+        WHERE employee_id NOT IN (
             SELECT employee_id
             FROM employee_joining
             WHERE employee_id IS NOT NULL
         )
-        ORDER BY user_name ASC
+        ORDER BY employee_name ASC
     ");
     return $query->result();
 }
@@ -604,13 +606,13 @@ function get_employee_leave_by_id($id)
 	function get_resignation_active_list()
 	{
 		$query = $this->db->query("
-        SELECT *, user_id
-        FROM users
-        WHERE user_id NOT IN (
+        SELECT *, employee_id
+        FROM employee_master
+        WHERE employee_id NOT IN (
             SELECT employee_id
             FROM employee_resignation
         )
-        ORDER BY user_name
+        ORDER BY employee_name
     ");
 		return $query->result();
 	}
@@ -627,17 +629,21 @@ function get_employee_leave_by_id($id)
 	// 	return $query->result();
 	// }
 
-	function get_employee_resigning_by_id($id)
+function get_employee_resigning_by_id($id)
 {
-    $this->db->select('r.*, u.*, u.joining_date as jdate');
+    $this->db->select('r.*, u.*, u.joining_date as jdate, d.designation_name');
     $this->db->from('employee_resignation r');
+
     $this->db->join('employee_master u', 'r.employee_id = u.employee_id', 'inner');
+
+    $this->db->join('designation_master d', 'u.designation_id = d.id', 'left');
+
     $this->db->where('r.resig_id', $id);
+
     $query = $this->db->get();
 
-    return $query->row(); // return a single row, not an array
+    return $query->row();
 }
-
 	function delete_resignation_application($id)
 	{
 		$this->db->where('resig_id', $id);
@@ -836,47 +842,64 @@ function get_employee_leave_by_id($id)
 	}
 	//////////////////////////////////////start attendance/////////////////////////////////////////////
 	function add_emp_attendance_data()
-	{
-		$attendance = $this->input->post('attendance');
+{
+    $attendance = $this->input->post('attendance');
 
-		$data = array(
-			'employee_id' => $this->input->post('employee_id'),
-			'Attendance_date' => date('Y-m-d', strtotime($this->input->post('Attendance_date'))),
-			'attendence' => $attendance,
-			'remark' => $this->input->post('remark')
-		);
+    // Default attendance will be Present
+    if (empty($attendance)) {
+       return false;
 
-		// Check if attendance is present, then add in_time and out_time
-		if ($attendance === 'present') {
-			$data['in_time'] = $this->input->post('in_time');
-			$data['out_time'] = $this->input->post('out_time');
-		}
+    }
 
-		// Check if a record with the same attendance date and employee ID already exists
-		$this->db->where('employee_id', $data['employee_id']);
-		$this->db->where('Attendance_date', $data['Attendance_date']);
-		$query = $this->db->get('employee_attendance');
+    $data = array(
+        'employee_id' => $this->input->post('employee_id'),
+        'Attendance_date' => date('Y-m-d', strtotime($this->input->post('Attendance_date'))),
+        'attendence' => $attendance,
+        'remark' => $this->input->post('remark')
+    );
 
-		if ($query->num_rows() > 0) {
-			// Record already exists, display flash message
-			$this->session->set_flashdata('error', 'Employee Attendance record already exists.');
-			return false;
-		} else {
-			// Record does not exist, insert into the database
-			$this->db->insert('employee_attendance', $data);
-			$insert_id = $this->db->insert_id();
+    // Add in/out time for Present and Half Day
+    if ($attendance == 'present' || $attendance == 'half_day') {
+        $data['in_time'] = $this->input->post('in_time');
+        $data['out_time'] = $this->input->post('out_time');
+    }
 
-			if ($insert_id) {
-				$user_se_id = $this->session->userdata('user_id');
-				$page_name = explode('index.php/', $_SERVER['PHP_SELF']);
-				$ci = get_instance();
-				$ci->load->helper('log');
-				$log_msg = add_log_entry($user_se_id, 1, $page_name[1], 'employee_attendance', 'emp_aId', $insert_id);
-			}
-			return $insert_id;
-		}
-	}
+    // Check duplicate attendance
+    $this->db->where('employee_id', $data['employee_id']);
+    $this->db->where('Attendance_date', $data['Attendance_date']);
+    $query = $this->db->get('employee_attendance');
 
+    if ($query->num_rows() > 0) {
+
+        $this->session->set_flashdata('error', 'Employee Attendance record already exists.');
+        return false;
+
+    } else {
+
+        $this->db->insert('employee_attendance', $data);
+        $insert_id = $this->db->insert_id();
+
+        if ($insert_id) {
+
+            $user_se_id = $this->session->userdata('user_id');
+            $page_name = explode('index.php/', $_SERVER['PHP_SELF']);
+
+            $ci = get_instance();
+            $ci->load->helper('log');
+
+            $log_msg = add_log_entry(
+                $user_se_id,
+                1,
+                $page_name[1],
+                'employee_attendance',
+                'emp_aId',
+                $insert_id
+            );
+        }
+
+        return $insert_id;
+    }
+}
 
 	function update_emp_attendance($id)
 	{
@@ -1336,129 +1359,94 @@ function get_employee_leave_by_id($id)
 		return false; // Return false if insertion fails 
 	}
 	/////update data
-	function update_salary_structure($id)
-	{
-		$old_date = date('Y-m-d', strtotime($this->input->post('old_date')));
-		$new_date = date('Y-m-d', strtotime($this->input->post('effctive_date')));
+	public function update_salary_structure($id)
+{
+    $data = array(
+        'emp_id' => $this->input->post('employee_id'),
+        'effective_date' => date('Y-m-d', strtotime($this->input->post('effctive_date'))),
+        'basic_salary' => $this->input->post('bsalary'),
+        'total_allowances' => $this->input->post('t_allowance'),
+        'total_deductions' => $this->input->post('t_deduction'),
+        'gross_salary' => $this->input->post('gross_salary'),
+        'remark' => $this->input->post('remark'),
+    );
 
-		if ($old_date == $new_date) {
-			$data = array(
-				'emp_id' => $this->input->post('employee_id'),
-				'effective_date' => date('Y-m-d', strtotime($this->input->post('old_date'))),
-				'basic_salary' => $this->input->post('bsalary'),
-				'total_allowances' => $this->input->post('t_allowance'),
-				'total_deductions' => $this->input->post('t_deduction'),
-				'gross_salary' => $this->input->post('gross_salary'),
-				'remark' => $this->input->post('remark'),
-			);
+    // Update salary structure master
+    $this->db->where('sid', $id);
+    $res = $this->db->update('salary_structure', $data);
 
-			$this->db->where('sid', $id);
-			$res = $this->db->update('salary_structure', $data);
+    if ($res) {
 
-			if ($res) {
+        // Remove old allowance/deduction details
+        $this->db->where('sid', $id);
+        $this->db->delete('salary_structure_details');
 
-			// Delete existing allowance/deduction details first
-    $this->db->where('sid', $id)->delete('salary_structure_details');
-				// Allowance details insertion
-				if (isset($_POST['allowance_type'])) {
-    foreach ($_POST['allowance_type'] as $index => $allowance_type) {
 
-        if (!empty($allowance_type) && !empty($_POST['a_amount'][$index])) {
+        // Insert allowance details
+        if ($this->input->post('allowance_type')) {
 
-            $allowance_data = array(
-                'sid' => $id,
-                'allowance_id' => $allowance_type,
-                'amount' => $_POST['a_amount'][$index],
-            );
+            foreach ($this->input->post('allowance_type') as $index => $allowance_type) {
 
-            $this->db->insert('salary_structure_details', $allowance_data);
+                if (!empty($allowance_type) && 
+                    isset($_POST['a_amount'][$index]) &&
+                    $_POST['a_amount'][$index] != '') {
+
+                    $allowance_data = array(
+                        'sid' => $id,
+                        'allowance_id' => $allowance_type,
+                        'amount' => $_POST['a_amount'][$index],
+                    );
+
+                    $this->db->insert('salary_structure_details', $allowance_data);
+                }
+            }
         }
+
+
+        // Insert deduction details
+        if ($this->input->post('deduction_type')) {
+
+            foreach ($this->input->post('deduction_type') as $index => $deduction_type) {
+
+                if (!empty($deduction_type) && 
+                    isset($_POST['d_amount'][$index]) &&
+                    $_POST['d_amount'][$index] != '') {
+
+                    $deduction_data = array(
+                        'sid' => $id,
+                        'allowance_id' => $deduction_type,
+                        'amount' => $_POST['d_amount'][$index],
+                    );
+
+                    $this->db->insert('salary_structure_details', $deduction_data);
+                }
+            }
+        }
+
+
+        // Log update
+        $user_se_id = $this->session->userdata('user_id');
+        $page_name = explode('index.php/', $_SERVER['PHP_SELF']);
+
+        $ci = get_instance();
+        $ci->load->helper('log');
+
+        add_log_entry(
+            $user_se_id,
+            2,
+            $page_name[1],
+            'salary_structure',
+            'sid',
+            $id
+        );
+
+        return true;
+
+    } else {
+
+        return false;
     }
 }
-
-				// Deduction details insertion
-				if (isset($_POST['deduction_type'])) {
-    foreach ($_POST['deduction_type'] as $index => $deduction_type) {
-
-        if (!empty($deduction_type) && !empty($_POST['d_amount'][$index])) {
-
-            $deduction_data = array(
-                'sid' => $id,
-                'allowance_id' => $deduction_type,
-                'amount' => $_POST['d_amount'][$index],
-            );
-
-            $this->db->insert('salary_structure_details', $deduction_data);
-        }
-    }
-}
-
-				// Logging
-				$user_se_id = $this->session->userdata('user_id');
-				$page_name = explode('index.php/', $_SERVER['PHP_SELF']);
-				$ci = get_instance();
-				$ci->load->helper('log');
-				$log_msg = add_log_entry($user_se_id, 2, $page_name[1], 'salary_structure', 'sid', $id);
-
-				return true;
-			} else {
-				return false; // Handle the case where the update operation fails
-			}
-		} else {
-			// Insert new record
-			$salary_structure_data = array(
-				'emp_id' => $this->input->post('employee_id'),
-				'effective_date' => date('Y-m-d', strtotime($this->input->post('effctive_date'))),
-				'basic_salary' => $this->input->post('bsalary'),
-				'total_allowances' => $this->input->post('t_allowance'),
-				'total_deductions' => $this->input->post('t_deduction'),
-				'gross_salary' => $this->input->post('gross_salary'),
-				'remark' => $this->input->post('remark'),
-			);
-
-			$this->db->insert('salary_structure', $salary_structure_data);
-			$insert_id = $this->db->insert_id();
-
-			if ($insert_id) {
-				// Allowance details insertion
-				if (isset($_POST['allowance_type'])) {
-					foreach ($_POST['allowance_type'] as $index => $allowance_type) {
-						$allowance_data = array(
-							'sid' => $insert_id,
-							'allowance_id' => $allowance_type,
-							'amount' => $_POST['a_amount'][$index],
-						);
-						$this->db->insert('salary_structure_details', $allowance_data);
-					}
-				}
-
-				// Deduction details insertion
-				if (isset($_POST['deduction_type'])) {
-					foreach ($_POST['deduction_type'] as $index => $deduction_type) {
-						$deduction_data = array(
-							'sid' => $insert_id,
-							'allowance_id' => $deduction_type,
-							'amount' => $_POST['d_amount'][$index],
-						);
-						$this->db->insert('salary_structure_details', $deduction_data);
-					}
-				}
-
-				// Logging
-				$user_se_id = $this->session->userdata('user_id');
-				$page_name = explode('index.php/', $_SERVER['PHP_SELF']);
-				$ci = get_instance();
-				$ci->load->helper('log');
-				$log_msg = add_log_entry($user_se_id, 1, $page_name[1], 'salary_structure', 'sid', $insert_id);
-
-				return $insert_id;
-			}
-
-			return false; // Return false if insertion fails  
-		}
-	}
-
-
 
 	function get_salary_structure_list()
 	{
@@ -1619,7 +1607,6 @@ public function get_salary_structure_data_new($emp_id)
 {
     $query = $this->db->query("
         SELECT 
-            COALESCE(SUM(CASE WHEN attendence = 'present' THEN 1 ELSE 0 END),0) AS present_count,
             COALESCE(SUM(CASE WHEN attendence = 'half_day' THEN 1 ELSE 0 END),0) AS half_count,
             COALESCE(SUM(CASE WHEN attendence = 'absent' THEN 1 ELSE 0 END),0) AS absent_count
         FROM employee_attendance
@@ -2047,6 +2034,20 @@ public function get_salary_structure_by_employee($employee_id)
     $this->db->from('salary_structure');
     $this->db->where('emp_id', $employee_id);
     return $this->db->get()->row();
+}
+
+public function get_employee_overtime($employee_id, $start_date, $end_date)
+{
+    $this->db->select('SUM(overtime) AS overtime_hours');
+    $this->db->from('employee_overtime');
+
+    $this->db->where('employee_id', $employee_id);
+    $this->db->where('date_ot >=', $start_date);
+    $this->db->where('date_ot <=', $end_date);
+
+    $query = $this->db->get();
+
+    return $query->row();
 }
 
 }

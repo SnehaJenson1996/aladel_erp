@@ -540,11 +540,23 @@ move_uploaded_file($file_tmp, FCPATH."public/uploaded_documents/".$other_file);
         'amc_end_date'      => $this->input->post('amc_end_date'),
         'project_name'      => $this->input->post('project_name'),
         'conditions'        => $this->input->post('conditions'),
-        'exclusions'        => $this->input->post('exclusions')
+        'exclusions'        => $this->input->post('exclusions'),
+        'prepared_by' 			=>$this->input->post('employee_prepared')
+        
     );
 
     $this->db->insert('amc_invoice_master', $data);
     $insert_id = $this->db->insert_id();
+
+    // Update quotation invoice reference
+$qid = $this->input->post('qid');
+
+if (!empty($qid)) {
+    $this->db->where('quote_id', $qid);
+    $this->db->update('amc_quotation_master', [
+        'invoice_id' => $insert_id
+    ]);
+}
 
     if (!$insert_id) {
         return false;
@@ -624,6 +636,13 @@ if (!empty($annexure_enabled) && $insert_id) {
     $location = $this->input->post('location');
     $qty      = $this->input->post('annex_qty');
 
+     // Heading values
+    $heading_slno     = $this->input->post('heading_slno');
+    $heading_type     = $this->input->post('heading_type');
+    $heading_location = $this->input->post('heading_location');
+    $heading_quantity = $this->input->post('heading_quantity');
+    $heading_total    = $this->input->post('heading_total');
+
     if (!empty($type) && is_array($type)) {
 
         foreach ($type as $i => $val) {
@@ -632,6 +651,14 @@ if (!empty($annexure_enabled) && $insert_id) {
 
                 $data = array(
                     'inv_master_id' => $insert_id,
+                      'heading_slno'     => $heading_slno,
+                    'heading_type'     => $heading_type,
+                    'heading_location' => $heading_location,
+                    'heading_quantity' => $heading_quantity,
+                    'heading_total'    => $heading_total,
+                       'annexure_title' => $this->input->post('annexure_title'),
+
+                        'section_title' => $this->input->post('section_title'),
                     'sl_no'         => $sl_no[$i] ?? ($i+1),
                     'type'          => $val,
                     'location'      => $location[$i] ?? '',
@@ -720,7 +747,8 @@ if (!empty($annexure_enabled) && $insert_id) {
             'amc_end_date'  	=> $this->input->post('amc_end_date'),
 			'project_name'      => $this->input->post('project_name'),
 			'conditions'		=> $this->input->post('conditions'),
-			'exclusions'		=> $this->input->post('exclusions')
+			'exclusions'		=> $this->input->post('exclusions'),
+            'prepared_by' 			=>$this->input->post('employee_prepared')
 		);
 		
 		
@@ -728,13 +756,15 @@ if (!empty($annexure_enabled) && $insert_id) {
 		$this->db->update('amc_invoice_master', $data);
 
 		$query=$this->db->query("delete from amc_invoice_transaction where inv_master_id='$inv_id' ");
-			for ($i = 0; $i < count($_POST['product_id']); $i++)
+			$product_ids = $_POST['product_id'] ?? [];
+
+for ($i = 0; $i < count($product_ids); $i++) 
 		        {	
 			      $data = array(
 					'inv_master_id' => $inv_id,
 					'product_id' 	=> $_POST['product_id'][$i],
 					//'item_desc'  	=> $_POST['desc'][$i],
-					'brand' 		=> $_POST['brand'][$i],
+					//'brand' 		=> $_POST['brand'][$i],
 					//'capacity' 		=> $_POST['capacity'][$i],
 					'quantity'  	=> $_POST['qty'][$i],							
 					'balance_qty'  	=> $_POST['qty'][$i],
@@ -749,29 +779,111 @@ if (!empty($annexure_enabled) && $insert_id) {
                 $trans_id=$_POST['trans_id'][$i];
                 $bal_qty=0;
                 $query=$this->db->query("update amc_quotation_transaction set balance_qty='$bal_qty' where trans_id='$trans_id'");
-			    $append_id=$_POST['append_id'][$i];
+			    //$append_id=$_POST['append_id'][$i];
 			      
 		        }
-				$query=$this->db->query("delete from amc_payment_terms where inv_master_id='$inv_id' ");
-				$ins_count = count($_POST['from']);
+				// $query=$this->db->query("delete from amc_payment_terms where inv_master_id='$inv_id' ");
+				// $ins_count = count($_POST['from']);
 				
-				if ($ins_count>0){
-                for ($i = 0; $i < $ins_count; $i++)
-		        {	
+				// if ($ins_count>0){
+                // for ($i = 0; $i < $ins_count; $i++)
+		        // {	
 					
-			      $data1 = array(
-                    'inv_master_id' 	 => $inv_id,
-					'ins_name'			 => $_POST['ins_name'][$i],
-                    'from_date'			 => $_POST['from'][$i],
-					'to_date' 			 => $_POST['to'][$i],
-					'pay_date' 			 => $_POST['payment_date'][$i],
-                    'installment_amount' => $_POST['installment_amount'][$i], 
-			      );
+			    //   $data1 = array(
+                //     'inv_master_id' 	 => $inv_id,
+				// 	'ins_name'			 => $_POST['ins_name'][$i],
+                //     'from_date'			 => $_POST['from'][$i],
+				// 	'to_date' 			 => $_POST['to'][$i],
+				// 	'pay_date' 			 => $_POST['payment_date'][$i],
+                //     'installment_amount' => $_POST['installment_amount'][$i], 
+			    //   );
 				 
-			      $this->db->insert('amc_payment_terms', $data1);	
+			    //   $this->db->insert('amc_payment_terms', $data1);	
 			     
-		        }}
+		        // }}
 		        	 
+                /* ================= SLA DETAILS ================= */
+
+// Delete old SLA records
+$this->db->where('inv_master_id', $inv_id);
+$this->db->delete('amc_invoice_sla');
+
+$sla_enabled = $this->input->post('sla_enabled');
+
+if (!empty($sla_enabled)) {
+
+    $service_item     = $this->input->post('service_item');
+    $availability     = $this->input->post('service_availability_period');
+    $response_time    = $this->input->post('response_time');
+    $restoration_time = $this->input->post('restoration_time');
+    $resolution_time  = $this->input->post('resolution_time');
+
+    if (!empty($service_item) && is_array($service_item)) {
+
+        foreach ($service_item as $i => $item) {
+
+            if (!empty($item)) {
+
+                $this->db->insert('amc_invoice_sla', array(
+                    'inv_master_id' => $inv_id,
+                    'service_item' => $item,
+                    'service_availability_period' => $availability[$i] ?? '',
+                    'response_time' => $response_time[$i] ?? '',
+                    'restoration_time' => $restoration_time[$i] ?? '',
+                    'resolution_time' => $resolution_time[$i] ?? ''
+                ));
+            }
+        }
+    }
+}
+
+/* ================= ANNEXURE DETAILS ================= */
+
+// Delete old annexure records
+$this->db->where('inv_master_id', $inv_id);
+$this->db->delete('amc_invoice_annexure');
+
+$annexure_enabled = $this->input->post('annexure_enabled');
+
+if (!empty($annexure_enabled)) {
+
+    $sl_no    = $this->input->post('sl_no');
+    $type     = $this->input->post('type');
+    $location = $this->input->post('location');
+    $qty      = $this->input->post('annex_qty');
+
+    // Heading values
+    $heading_slno     = $this->input->post('heading_slno');
+    $heading_type     = $this->input->post('heading_type');
+    $heading_location = $this->input->post('heading_location');
+    $heading_quantity = $this->input->post('heading_quantity');
+    $heading_total    = $this->input->post('heading_total');
+
+    if (!empty($type) && is_array($type)) {
+
+        foreach ($type as $i => $val) {
+
+            if (!empty($val)) {
+
+                $this->db->insert('amc_invoice_annexure', array(
+                    'inv_master_id' => $inv_id,
+                     'heading_slno'     => $heading_slno,
+                    'heading_type'     => $heading_type,
+                    'heading_location' => $heading_location,
+                    'heading_quantity' => $heading_quantity,
+                    'heading_total'    => $heading_total,
+                       'annexure_title' => $this->input->post('annexure_title'),
+
+                        'section_title' => $this->input->post('section_title'),
+                    'sl_no'      => $sl_no[$i] ?? ($i + 1),
+                    'type'       => $val,
+                    'location'   => $location[$i] ?? '',
+                    'quantity'   => $qty[$i] ?? 0
+                ));
+            }
+        }
+    }
+}
 			$enqid= $this->input->post('enq_id');
 			$revision= $this->input->post('revision');
 			$qid=$this->input->post('qid');
@@ -875,6 +987,7 @@ function get_invoice_master_by_id($id)
             c.customer_name, c.customer_TR_no, c.contact_number, c.customer_email,
             m.quotation_code, m.quotation_date, m.revision, m.comp_id,m.project_name,m.quot_print_type,m.project_location, m.subject,m.scope_work,m.ppm_details,m.payment_term,m.branch_id,
             bb.*, 
+            m.branch_id, -- after bb.*, which would otherwise overwrite it with NULL
             u.user_name, u.contact_no,
             cur.currency_abbr,
 			cd.contact_name
@@ -1151,11 +1264,13 @@ function get_amc_report()
 		$query=$this->db->query("select distinct scheme_name from service_schemes ;");
 		 return $query->result();
 	 }
-	 function get_work_scope_by_id($id){
-		$query=$this->db->query("select * from amc_work_scope_master where category ='$id' ;");
-		//echo $this->db->last_query();exit;
-	    return $query->result();
-	 }
+	function get_work_scope_by_id($id)
+{
+    $this->db->where('category', $id);
+    $query = $this->db->get('amc_work_scope_master');
+
+    return $query->result();
+}
 	 function get_ser_sch($id){
 		$query=$this->db->query("select * from service_schemes where scheme_name ='$id' ;");
 		//echo $this->db->last_query();exit;
@@ -1533,6 +1648,7 @@ if (!empty($_FILES["doc_file"]["name"])) {
             'ppm_amt'        => $_POST['ppm_amt'][$i] ?? 0,
             'ppm_remarks'    => $_POST['ppm_remarks'][$i] ?? '',
             'ppm_status'     => $_POST['ppm_status'][$i] ?? 'Scheduled',
+            'technician_id'  => !empty($_POST['ppm_technician_id'][$i]) ? (int)$_POST['ppm_technician_id'][$i] : null,
         ];
         $this->db->insert('amc_ppm_summary', $data);
     }
@@ -1632,6 +1748,19 @@ function get_ppm_with_id($id)
     $this->db->where('ppm_id', $id);
     $res = $this->db->update('amc_ppm_master', $data);
 
+    // Store old completed dates
+$old_completed_dates = [];
+
+$old_records = $this->db
+    ->where('ppm_master_id', $id)
+    ->get('amc_ppm_summary')
+    ->result();
+
+foreach($old_records as $old)
+{
+    $old_completed_dates[$old->ppm_num] = $old->completed_date;
+}
+
     // SAFE DELETE (CI style)
     $this->db->where('ppm_master_id', $id)->delete('amc_ppm_summary');
     $this->db->where('ppm_master_id', $id)->delete('amc_ppm_details');
@@ -1657,9 +1786,16 @@ function get_ppm_with_id($id)
                         'ppm_amt'        => $_POST['ppm_amt'][$i] ?? 0,
                         'ppm_remarks'    => $_POST['ppm_remarks'][$i] ?? '',
                         'ppm_status'     => $_POST['ppm_status'][$i] ?? 'Scheduled',
-						'completed_date' => (!empty($_POST['ppm_status'][$i]) && $_POST['ppm_status'][$i] == 'Finished')
+                        'technician_id'  => !empty($_POST['ppm_technician_id'][$i]) ? (int)$_POST['ppm_technician_id'][$i] : null,
+						'completed_date' => (
+    !empty($old_completed_dates[$ppm_num[$i]])
+)
+? $old_completed_dates[$ppm_num[$i]]
+: (
+    (!empty($_POST['ppm_status'][$i]) && $_POST['ppm_status'][$i] == 'Finished')
     ? date('Y-m-d')
-    : null,
+    : null
+),
                     );
 
                     $this->db->insert('amc_ppm_summary', $data);
@@ -1791,6 +1927,10 @@ function get_ppm_with_id($id)
             'contract_type'  => $this->input->post('contract_type'),
             'no_of_years'    => $this->input->post('no_of_years'),
             'no_of_quarters' => $this->input->post('no_of_quarters'),
+             'amc_start_date' => $this->input->post('amc_start_date'),
+              'amc_end_date' => $this->input->post('amc_end_date'),
+
+            'prepared_by'=> $this->input->post('employee_prepared'),
 
             'created_by'   => $this->session->userdata('user_id'),
             'created_date' => date('Y-m-d H:i:s')
@@ -1886,6 +2026,13 @@ if (!empty($annexure_enabled) && $insert_id) {
     $location = $this->input->post('location');
     $qty      = $this->input->post('annex_qty');
 
+     // Heading values
+    $heading_slno     = $this->input->post('heading_slno');
+    $heading_type     = $this->input->post('heading_type');
+    $heading_location = $this->input->post('heading_location');
+    $heading_quantity = $this->input->post('heading_quantity');
+    $heading_total    = $this->input->post('heading_total');
+
     if (!empty($type) && is_array($type)) {
 
         foreach ($type as $i => $val) {
@@ -1894,6 +2041,16 @@ if (!empty($annexure_enabled) && $insert_id) {
 
                 $data = array(
                     'quote_id' => $insert_id,
+                     // headings
+                    'heading_slno'     => $heading_slno,
+                    'heading_type'     => $heading_type,
+                    'heading_location' => $heading_location,
+                    'heading_quantity' => $heading_quantity,
+                    'heading_total'    => $heading_total,
+                    'annexure_title' => $this->input->post('annexure_title'),
+
+
+                    'section_title' => $this->input->post('section_title'),
                     'sl_no'         => $sl_no[$i] ?? ($i+1),
                     'type'          => $val,
                     'location'      => $location[$i] ?? '',
@@ -2064,6 +2221,13 @@ if (!empty($annexure_enabled) && $insert_id) {
 			$cp_select=$this->input->post('cp_select');
 			$qid = $this->input->post('qid');
 			//echo '<pre>';print_r($this->input->post());exit;
+
+			// Stop before anything is updated or deleted if no item rows were submitted
+			$prod_ids = $this->input->post('prod_id');
+			if (empty($qid) || !is_array($prod_ids) || count(array_filter($prod_ids)) === 0) {
+				return false;
+			}
+
 			$data = array(
 				'branch_id' => $this->input->post('branch'),
 			'quotation_code' => $code,
@@ -2071,6 +2235,11 @@ if (!empty($annexure_enabled) && $insert_id) {
 			'revision_date'=> date('Y-m-d',strtotime($this->input->post('qdate'))),
 			'enq_master_id' => $enq_id,
 			'customer_id' => $this->input->post('customer_id'),
+           'project_name' =>$this->input->post('project_name'),
+            'project_location' =>$this->input->post('project_location'),
+            'subject' =>$this->input->post('subject'),
+
+
 			'sub_total' => $this->input->post('sub_total'),
 			'vat_amt' => $this->input->post('vat_amt'),
 			'vat_percent' => $this->input->post('vat_percent'),
@@ -2086,6 +2255,8 @@ if (!empty($annexure_enabled) && $insert_id) {
 			'ppm_details' => $this->input->post('ppm_details'),
 			'comp_id'  => $this->input->post('cmp_id)'),
 			'quot_print_type' => $this->input->post('quot_print_type'),
+            'amc_start_date' => $this->input->post('amc_start_date'),
+              'amc_end_date' => $this->input->post('amc_end_date'),
 			// 'amc_start_date'=> date('Y-m-d',strtotime($this->input->post('amc_start_date'))),
 			// 'amc_end_date'  => date('Y-m-d',strtotime($this->input->post('amc_end_date')))  ,
 			'validity' => $this->input->post('validity'),
@@ -2102,6 +2273,7 @@ if (!empty($annexure_enabled) && $insert_id) {
 			'cp_mobile' => $this->input->post("cp_mobile$cp_select"),
 			'cp_email' => $this->input->post("cp_email$cp_select"),
 			'sales_person'=>$this->input->post('user_id'),	
+            'prepared_by'=>$this->input->post('employee_prepared'),	
 			'created_by' => $this->session->userdata('user_id'),
 			'created_date' => date('Y-m-d H:i:s')
 			);
@@ -2117,23 +2289,100 @@ if (!empty($annexure_enabled) && $insert_id) {
 			if($insert_id)
 			{	
 				
-					for ($i = 0; $i < count($_POST['product_id']); $i++)
-					{		
-					$data1 = array(
-						'quote_master_id' => $qid ,
-						'product_id' => $_POST['product_id'][$i],                   
-						// 'brand' => $_POST['brand'][$i],
-						// 'model' => $_POST['model'][$i],
-						'quantity'   => $_POST['qty'][$i],	
-						'price'      => $_POST['price'][$i],
-						'total'  	 => $_POST['total'][$i],
-					);
-					
-					$this->db->insert('amc_quotation_transaction', $data1);	
-					
-					}
+					for ($i = 0; $i < count($_POST['prod_id']); $i++)
+{
+    if (empty($_POST['prod_id'][$i])) continue;
 
-					
+    $data1 = array(
+        'quote_master_id' => $qid,
+        'product_id'      => $_POST['prod_id'][$i],
+        'quantity'       => $_POST['qty'][$i],
+        'price'          => $_POST['price'][$i],
+        'total'          => $_POST['final_total'][$i],
+    );
+    
+    $this->db->insert('amc_quotation_transaction', $data1);	
+}
+$this->db->query("DELETE FROM amc_invoice_sla WHERE quote_id = $qid");
+
+$sla_enabled = $this->input->post('sla_enabled');
+
+if (!empty($sla_enabled)) {
+
+    $service_item     = $this->input->post('service_item');
+    $availability     = $this->input->post('service_availability_period');
+    $response_time    = $this->input->post('response_time');
+    $restoration_time = $this->input->post('restoration_time');
+    $resolution_time  = $this->input->post('resolution_time');
+
+    if (!empty($service_item) && is_array($service_item)) {
+
+        foreach ($service_item as $i => $item) {
+
+            if (!empty($item)) {
+
+                $sla = [
+                    'quote_id' => $qid,
+                    'service_item' => $item,
+                    'service_availability_period' => $availability[$i] ?? '',
+                    'response_time' => $response_time[$i] ?? '',
+                    'restoration_time' => $restoration_time[$i] ?? '',
+                    'resolution_time' => $resolution_time[$i] ?? ''
+                ];
+
+                $this->db->insert('amc_invoice_sla', $sla);
+            }
+        }
+    }
+}
+				
+// DELETE OLD ANNEXURE
+$this->db->where('quote_id', $qid);
+$this->db->delete('amc_invoice_annexure');
+
+$annexure_enabled = $this->input->post('annexure_enabled');
+
+if (!empty($annexure_enabled)) {
+
+    $sl_no    = $this->input->post('sl_no');
+    $type     = $this->input->post('type');
+    $location = $this->input->post('location');
+    $qty      = $this->input->post('annex_qty');
+
+     // Heading values
+    $heading_slno     = $this->input->post('heading_slno');
+    $heading_type     = $this->input->post('heading_type');
+    $heading_location = $this->input->post('heading_location');
+    $heading_quantity = $this->input->post('heading_quantity');
+    $heading_total    = $this->input->post('heading_total');
+
+    if (!empty($type)) {
+
+        foreach ($type as $i => $val) {
+
+            if (!empty($val)) {
+
+                $this->db->insert('amc_invoice_annexure', [
+                    'quote_id' => $qid,
+                      // headings
+                    'heading_slno'     => $heading_slno,
+                    'heading_type'     => $heading_type,
+                    'heading_location' => $heading_location,
+                    'heading_quantity' => $heading_quantity,
+                    'heading_total'    => $heading_total,
+                       'annexure_title' => $this->input->post('annexure_title'),
+
+                        'section_title' => $this->input->post('section_title'),
+
+                    'sl_no'    => $sl_no[$i] ?? ($i + 1),
+                    'type'     => $val,
+                    'location' => $location[$i] ?? '',
+                    'quantity' => $qty[$i] ?? 0
+                ]);
+            }
+        }
+    }
+}
 					
 				
 			}
@@ -2323,10 +2572,12 @@ public function get_ppm_invoice_data($ppm_summary_id)
 public function get_ppm_invoice_by_id($invoice_id)
 {
     $query = $this->db->query("
-        SELECT *
-        FROM ppm_invoice_master
-        WHERE invoice_id = '$invoice_id'
-    ");
+        SELECT pi.*, c.customer_name, c.customer_code, c.customer_address, c.contact_number,
+               c.customer_email, c.customer_TR_no, q.quotation_code, q.project_location
+        FROM ppm_invoice_master pi
+        LEFT JOIN customer_master c ON c.customer_id = pi.customer_id
+        LEFT JOIN amc_quotation_master q ON q.quote_id = pi.quote_id
+        WHERE pi.invoice_id = " . (int)$invoice_id);
 
     return $query->row();
 }
@@ -2347,6 +2598,13 @@ public function get_ppm_summary_by_invoice($invoice_id)
     ");
 
     return $query->row();   // ✅ IMPORTANT
+}
+
+// sites covered by one PPM visit, listed on its invoice
+public function get_ppm_invoice_sites($ppm_master_id, $ppm_num)
+{
+    return $this->db->where('ppm_master_id', $ppm_master_id)->where('ppmnum', $ppm_num)
+        ->order_by('sr_no')->get('amc_ppm_details')->result();
 }
 
 public function get_invoice_sla_by_id($invoice_id)
@@ -2385,6 +2643,104 @@ public function get_quotation_annexure_by_id($quote_id)
         ->where('quote_id', $quote_id)
         ->get('amc_invoice_annexure')
         ->result();
+}
+
+/* ===== PPM Checklist Master ===== */
+public function get_ppm_equipment_list()
+{
+    return $this->db->query("
+        SELECT e.*,
+               (SELECT COUNT(*) FROM ppm_checklist_items i
+                 WHERE i.equipment_id = e.id AND i.status = 'Active') AS item_count
+        FROM ppm_equipment_master e
+        ORDER BY e.equipment_name ASC
+    ")->result();
+}
+
+public function get_ppm_equipment($id)
+{
+    return $this->db->where('id', $id)->get('ppm_equipment_master')->row();
+}
+
+public function get_ppm_checklist_items($equipment_id)
+{
+    return $this->db->where('equipment_id', $equipment_id)
+        ->order_by('sort_order', 'ASC')->order_by('id', 'ASC')
+        ->get('ppm_checklist_items')->result();
+}
+
+public function ppm_equipment_name_exists($name, $exclude_id = 0)
+{
+    $this->db->where('equipment_name', $name);
+    if ($exclude_id) $this->db->where('id !=', $exclude_id);
+    return $this->db->count_all_results('ppm_equipment_master') > 0;
+}
+
+public function save_ppm_equipment($id = 0)
+{
+    $head = array(
+        'equipment_name' => trim($this->input->post('equipment_name')),
+        'report_title'   => trim($this->input->post('report_title')),
+        'status'         => $this->input->post('status') ?: 'Active'
+    );
+
+    $this->db->trans_start();
+
+    if ($id) {
+        $this->db->where('id', $id)->update('ppm_equipment_master', $head);
+    } else {
+        $this->db->insert('ppm_equipment_master', $head);
+        $id = $this->db->insert_id();
+    }
+
+    $item_ids   = $this->input->post('item_id') ?: array();
+    $activities = $this->input->post('activity') ?: array();
+    $freqs      = $this->input->post('frequency') ?: array();
+    $statuses   = $this->input->post('item_status') ?: array();
+
+    $kept = array();
+    $order = 0;
+    foreach ($activities as $k => $act) {
+        $act = trim($act);
+        if ($act === '') continue;
+        $order++;
+        $row = array(
+            'equipment_id' => $id,
+            'sort_order'   => $order,
+            'activity'     => $act,
+            'frequency'    => $freqs[$k] ?? 'Every Visit',
+            'status'       => $statuses[$k] ?? 'Active'
+        );
+        $iid = (int)($item_ids[$k] ?? 0);
+        if ($iid) {
+            $this->db->where('id', $iid)->where('equipment_id', $id)->update('ppm_checklist_items', $row);
+            $kept[] = $iid;
+        } else {
+            $this->db->insert('ppm_checklist_items', $row);
+            $kept[] = $this->db->insert_id();
+        }
+    }
+
+    // Rows removed from the form: deactivate (not delete) so past reports stay intact
+    if ($kept) $this->db->where_not_in('id', $kept);
+    $this->db->where('equipment_id', $id)->update('ppm_checklist_items', array('status' => 'Inactive'));
+
+    $this->db->trans_complete();
+    return $this->db->trans_status() ? $id : false;
+}
+
+public function delete_ppm_equipment($id)
+{
+    // Block delete once a visit report uses this equipment type
+    foreach (array('ppm_reports') as $t) {
+        if ($this->db->table_exists($t) &&
+            $this->db->where('equipment_type_id', $id)->count_all_results($t) > 0) {
+            return false;
+        }
+    }
+    $this->db->where('equipment_id', $id)->delete('ppm_checklist_items');
+    $this->db->where('id', $id)->delete('ppm_equipment_master');
+    return true;
 }
 }
 

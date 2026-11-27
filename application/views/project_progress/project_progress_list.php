@@ -1,3 +1,5 @@
+<div class="x_panel">
+  <div class="x_content">
 <table id="datatable-responsive" class="table table-striped table-bordered dt-responsive nowrap" cellspacing="0" width="100%">
 <thead>
 <tr>
@@ -31,13 +33,20 @@
         </span>
     </td>
     <td>
+        <!-- <a href="<?= base_url('index.php/Project/project_progress/'.$p['project_id']) ?>"
+           class="btn btn-info btn-sm">Update</a> -->
         <a href="<?= base_url('index.php/Project/project_progress/'.$p['project_id']) ?>"
-           class="btn btn-info btn-sm">Update</a>
+           style="color:#000; font-size:18px; text-decoration:none;">
+           <i class="fa fa-edit"></i>
+        </a>
     </td>
 </tr>
 <?php endforeach; ?>
 </tbody>
 </table>
+</div>
+</div>
+
 <script>
 $(document).ready(function () {
     if (!$.fn.DataTable.isDataTable('#datatable-responsive')) {

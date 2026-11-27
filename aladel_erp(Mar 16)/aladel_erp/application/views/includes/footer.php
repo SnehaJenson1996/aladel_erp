@@ -1,4 +1,0 @@
-<!-- footer content -->
-
-        <!-- /footer content -->
-      

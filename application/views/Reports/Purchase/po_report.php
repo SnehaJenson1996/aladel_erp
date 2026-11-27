@@ -1,118 +1,288 @@
 <?php 
-	$user = $this->session->userdata('user_id');
+  $user = $this->session->userdata('user_id');
 ?>
-   <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Reports/get_po_report" autocomplete="off" enctype="multipart/form-data">
-	
-          <!-- page content -->
-          <div class="form-group" role="main">
-          <div class="">
-            <div class="page-title"></div>
-            <div class="clearfix"></div>
 
-            <div class="x_content">
+<!-- Main Content Panel -->
+<div class="x_panel">
+
+  
+  <div class="x_content">
+    <form id="main" method="post" action="<?php echo base_url().'index.php/'; ?>Reports/get_po_report" autocomplete="off" enctype="multipart/form-data">
+      
+      <!-- Filter Row 1 -->
+      <div class="row">
+        <div class="col-md-3 col-sm-6 col-xs-12 form-group">
+          <label for="from_date">Date From</label>
+          <input type="date" id="from_date" name="from_date" class="form-control" value="<?php echo $from; ?>"/>
+        </div>
+
+        <div class="col-md-3 col-sm-6 col-xs-12 form-group">
+          <label for="to_date">Date To</label>
+          <input type="date" id="to_date" name="to_date" class="form-control" value="<?php echo $to; ?>"/>
+        </div>
+
+        <div class="col-md-3 col-sm-6 col-xs-12 form-group">
+          <label for="supplier_id">Supplier</label>
+          <select name="supplier_id" id="supplier_id" class="form-control select2">
+            <option value="">- Select -</option>
+            <?php foreach($supplier_records as $g) { ?>
+              <option value="<?php echo $g->supplier_id; ?>"
+                <?php if(isset($supplier_id) && $supplier_id == $g->supplier_id) echo 'selected'; ?>>
+                <?php echo $g->supplier_code.' - '.$g->supplier_name; ?>
+              </option>
+            <?php } ?>
+          </select>
+        </div>
+
+        <div class="col-md-3 col-sm-6 col-xs-12 form-group">
+          <label for="brand_id">Brand</label>
+          <select name="brand_id" id="brand_id" class="form-control select2">
+            <option value="">- Select -</option>
+            <?php foreach($all_brands as $g) { ?>
+              <option value="<?php echo $g->brand_name; ?>" 
+                <?php if(isset($brand_id) && $brand_id == $g->brand_name) echo 'selected'; ?>>
+                <?php echo $g->brand_name; ?>
+              </option>
+            <?php } ?>
+          </select>
+        </div>
+      </div>
+
+      <!-- Filter Row 2 -->
+      <div class="row" style="margin-top: 5px;">
+        <div class="col-md-3 col-sm-6 col-xs-12 form-group">
+          <label for="item_id">Item</label>
+          <select name="item_id" id="item_id" class="form-control select2">
+            <option value="">- Select -</option>
+            <?php foreach ($items as $item) { ?>
+              <option value="<?php echo $item->item_id; ?>"
+                <?php if (!empty($item_id) && $item_id == $item->item_id) echo 'selected'; ?>>
+                <?php echo $item->item_code . ' - ' . $item->item_description; ?>
+              </option>
+            <?php } ?>
+          </select>
+        </div>
+
+        <div class="col-md-3 col-sm-6 col-xs-12 form-group">
+          <label for="po_status">PO Status</label>
+          <select name="po_status" id="po_status" class="form-control select2">
+            <option value="">- Select -</option>
+            <option value="pending" <?php if(isset($po_status) && $po_status == 'pending') echo 'selected'; ?>>Pending</option>
+            <option value="closed" <?php if(isset($po_status) && $po_status == 'closed') echo 'selected'; ?>>Closed</option>
+          </select>
+        </div>
+
+        <!-- Buttons Column aligned with inputs -->
+        <div class="col-md-6 col-sm-12 col-xs-12 form-group" style="margin-top: 24px;">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-search"></i> GO
+          </button>
+         <button type="button" class="btn btn-primary" onclick="printPOReport()">
+             Print
+          </button>
+          
+          <!-- Excel Export Button -->
+          <button type="button" class="btn btn-success" onclick="exportExcelPOReport()">
+             Excel
+          </button>
+          <a href="<?php echo base_url().'index.php/Reports/get_po_report'; ?>" class="btn btn-link" style="text-decoration: none;">Reset Filters</a>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- Data Table Panel -->
+<div class="x_panel">
+  <div class="x_content">
+    <div class="table-responsive">
+     <table id="basic-btn" class="table table-striped table-bordered nowrap" style="width:100%">
+  <thead>
+    <tr>
+      <th style="width:30px;"></th>
+      <th class="text-center" style="width: 50px;">Sr. No</th>
+      <th>PO Code</th>
+      <th>PO Date</th>
+      <th>Supplier</th>
+      <th class="text-right">Grand Total</th>
+      <th class="text-center">Status</th>
+      <th class="text-center">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <?php if(!empty($records)): ?>
+      <?php $i=1; foreach($records as $row) :?>
+        <!-- Main Row -->
+        <tr>
+          <td class="text-center">
+            <button type="button" class="btn btn-xs btn-default toggle-items" data-target="#items-row-<?php echo $row->po_id; ?>">
+              <i class="fa fa-plus"></i>
+            </button>
+          </td>
+          <td class="text-center"><?php echo $i++; ?></td>
+          <td>
+           
 
 
 
-              <div class="well" style="overflow: auto">
-                <div class="col-md-12">
-                  <label class="control-label col-md-1 col-sm-3 col-xs-3">Date From:</label>
-                  <div class="col-md-2">
-                    <input type="date" name ="from_date" class="form-control" value="<?php echo $from; ?>"/>
-                  </div>
-                  <label class="control-label col-md-1 col-sm-3 col-xs-3">Date To:</label>
-                  <div class="col-md-2">
-                    <input type="date" name ="to_date" class="form-control" value="<?php echo $to; ?>"/>
-                  </div>
-                  <label class="control-label col-md-1 col-sm-3 col-xs-3">Supplier:</label>
-                  <div class="col-md-2">
-                  <select name="supplier_id" id="supplier_id" class="form-control select2" tabindex="2">
-                  <option value="">-select-</option>
-                 
-                    <?php foreach($supplier_records as $g) { ?>
-                        <option <?php if($supplier_id==$g->supplier_id) echo 'selected'; ?> value="<?php echo $g->supplier_id;?>" ><?php echo $g->supplier_code.' '.$g->supplier_name; ?> </option>
-                        <?php } ?>
-                    </select>  
-                  </div>
-                  
-               
+                 <a target="_blank" href="<?php echo base_url().'index.php/Purchase/edit_po/'.$row->po_id.'/0/'.($row->po_type == 'direct' ? 2 : 1)?>">
+              <b><?php echo $row->po_code; ?></b>
+            </a>
+          </td>
+          <td><?php echo date('d-M-Y', strtotime($row->po_date)); ?></td>
+          <td><?php echo $row->supplier_name; ?></td>
+          <td class="text-right"><?php echo number_format((float)$row->grand_total, 2); ?></td>
+          <td class="text-center">
+            <span class="label <?php echo ($row->grn_status == 1) ? 'label-success' : 'label-warning'; ?>">
+              <?php echo ($row->grn_status == 1) ? 'Closed' : 'Pending'; ?>
+            </span>
+          </td>
+          <td class="text-center">
+            <button type="button" class="btn btn-xs btn-info toggle-items" data-target="#items-row-<?php echo $row->po_id; ?>">
+              <i class="fa fa-list"></i> 
+            </button>
+          </td>
+        </tr>
+
+        <!-- Expandable Detail Sub-Row -->
+        <tr id="items-row-<?php echo $row->po_id; ?>" class="item-detail-row" style="display: none; background-color: #f9f9f9;">
+          <td></td>
+          <td colspan="7">
+            <div style="padding: 10px;">
               
-                <div class="col-md-2">
-                  
-                  <button type="submit" class="btn btn-success">Go</button>
-                  <a href="javascript:void(0);" class="btn btn-success" onclick="printPOReport(event)">Print</a>                 
-
-                 
-                </div>
-                </div>
-              </div>
-            </div>
-
-
-            <div class="dt-responsive table-responsive">
-              <table id="basic-btn" class="table table-striped table-bordered nowrap">
+              <table class="table table-sm table-bordered" style="background: #fff; margin-bottom:0;">
                 <thead>
-                  <tr>
-										<th>Sr. No</th>
-										<th>PO Code</th>
-										<th>PO Date</th>
-										<th>Supplier</th>
-                    <th>Grand Total</th>
-										<th>Created By</th>
+                  <tr class="bg-primary" style="color:#fff;">
+                    <th>Item Code</th>
+                    <th>Description</th>
+                    <th class="text-center">Quantity</th>
+                    <th class="text-center">Price</th>
+                    <th class="text-center">Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <?php $i=1; foreach($records as $row) :?>
-                    <tr>
-											<td><?php echo  $i; $i++;?></td>
-                      
-											<td> <a target="_blank"
-     href="<?= base_url('index.php/Purchase/edit_po/'.$row->po_id.'/0/'.($row->po_type == 'direct' ? 2 : 1))?>">
-     <?= $row->po_code; ?>
-  </a></td>
-                      <td><?php echo date('d-M-Y',strtotime($row->po_date)); ?></td>
-											<td><?php echo $row->supplier_name; ?></td>
-                      <td><?php echo $row->grand_total; ?></td>
-											<td><?php echo $row->rfq_created_by; ?></td>
-                    </tr>
-                  <?php endforeach; ?>
+                  <?php 
+if (!empty($row->item_details)) {
+
+    $itemsList = explode(';;', $row->item_details);
+
+    foreach ($itemsList as $itemStr) {
+
+        $itemData = explode('||', $itemStr);
+
+        $code     = $itemData[0] ?? '';
+        $desc     = $itemData[1] ?? '';
+        $quantity = (float)($itemData[2] ?? 0);
+        $price    = (float)($itemData[3] ?? 0);
+        $total    = (float)($itemData[4] ?? 0);
+?>
+                   <tr>
+    <td>
+        <strong><?php echo htmlspecialchars($code); ?></strong>
+    </td>
+
+   <td>
+    <?php echo $desc; ?>
+</td>
+
+    <td class="text-center">
+        <?php echo $quantity; ?>
+    </td>
+
+    <td class="text-center">
+        <?php echo number_format($price, 2); ?>
+    </td>
+
+    <td class="text-center">
+        <?php echo number_format($total, 2); ?>
+    </td>
+</tr>
+                  <?php 
+                        }
+                    } else { 
+                  ?>
+                    <tr><td colspan="6" class="text-center">No item details available.</td></tr>
+                  <?php } ?>
                 </tbody>
-                <tfoot>
-                <th>Sr. No</th>
-										<th>PO Code</th>
-										<th>PO Date</th>
-										<th>Supplier</th>
-                    <th>Grand Total</th>
-										<th>Created By</th>
-                </tfoot>
               </table>
             </div>
-           
-            <!--  -->
-              </div>
-            </div>
-            
-          </div>
-        </div>
-       
-</form>
-<script>
-  function printPOReport() {
-        if (event) event.preventDefault(); // 🔥 stop any default action
+          </td>
+        </tr>
+      <?php endforeach; ?>
+    <?php endif; ?>
+  </tbody>
+</table>
+    </div>
+  </div>
+</div>
 
-    const fromDate = document.querySelector('input[name="from_date"]').value;
-    const toDate = document.querySelector('input[name="to_date"]').value;
-    const supplierId = document.querySelector('select[name="supplier_id"]').value;
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+function exportExcelPOReport() {
+    const fromDate   = document.getElementById('from_date').value;
+    const toDate     = document.getElementById('to_date').value;
+    const supplierId = document.getElementById('supplier_id').value;
+    const brandId    = document.getElementById('brand_id').value;
+    const itemId     = document.getElementById('item_id').value; 
+
+    const baseUrl = "<?php echo base_url().'index.php/Reports/export_po_report_excel'; ?>";
+    
+    const params = new URLSearchParams({
+      from_date:   fromDate,
+      to_date:     toDate,
+      supplier_id: supplierId,
+      brand_id:    brandId,
+      item_id:     itemId
+        });
+
+    // Trigger file download in browser
+    window.location.href = `${baseUrl}?${params.toString()}`;
+}
+
+  $(document).ready(function() {
+  $('.toggle-items').on('click', function() {
+    var targetId = $(this).data('target');
+    var $targetRow = $(targetId);
+    var $icon = $(this).find('i');
+
+    $targetRow.toggle();
+
+    // Toggle icon state (+ / -)
+    if ($icon.hasClass('fa-plus')) {
+      $icon.removeClass('fa-plus').addClass('fa-minus');
+    } else if ($icon.hasClass('fa-minus')) {
+      $icon.removeClass('fa-minus').addClass('fa-plus');
+    }
+  });
+});
+  function printPOReport() {
+    const fromDate = document.getElementById('from_date').value;
+    const toDate = document.getElementById('to_date').value;
+    const supplierId = document.getElementById('supplier_id').value;
+    const brandId = document.getElementById('brand_id').value;
+    const itemId = document.getElementById('item_id').value; 
 
     const baseUrl = "<?php echo base_url().'index.php/Reports/print_po_report'; ?>";
+    
     const params = new URLSearchParams({
       from_date: fromDate,
       to_date: toDate,
-      supplier_id: supplierId
-    });
+      supplier_id: supplierId,
+      brand_id: brandId,
+      item_id: itemId
+        });
 
-       window.open(baseUrl + "?" + params.toString(), '_blank');
-
-           return false;
-
+    window.open(`${baseUrl}?${params.toString()}`, '_blank');
   }
+
+  $(document).ready(function() {
+    $('.select2').select2({
+      placeholder: "- Select -",
+      allowClear: true,
+      width: '100%'
+    });
+  });
 </script>

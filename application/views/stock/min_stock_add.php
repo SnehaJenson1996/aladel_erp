@@ -13,7 +13,7 @@
 
                 <label class="control-label col-md-2 col-sm-3 col-xs-3">Select Item</label>
                 <div class="col-md-2 col-sm-9 col-xs-9">
-                  <select class="form-control " name="item" id='item'>
+                  <select class="form-control select2" name="item" id='item'>
                   <option value=''>Select</option>
                   <?php foreach($active_items as $item){ ?>
                       <option value='<?php echo $item->item_id ?>'><?php echo $item->item_name; ?></option>
@@ -50,7 +50,12 @@
 
 <script>
 $(document).ready(function () {
-
+  $('.select2').select2({
+      width: '100%',
+      placeholder: "Select",
+      allowClear: true
+  });
+  
   // Disable HTML5 default validation to use custom JS validation
   $("#main").attr("novalidate", true);
 

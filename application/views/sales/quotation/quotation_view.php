@@ -10,6 +10,13 @@
         onclick="window.location.href='<?= base_url('index.php/Sales/export_quotation_excel/' . $quotation['qtn_id']) ?>'">
     <i class="fa fa-file-excel-o"></i> Export Excel
 </button>
+  <a href="<?= base_url('index.php/Sales/duplicate_quotation/' . $quotation['qtn_id']); ?>"
+        class="btn btn-warning"
+        data-toggle="tooltip"
+        title="Duplicate Quotation"
+        onclick="return confirm('Are you sure you want to duplicate this quotation?');">
+        <i class="fa fa-copy"></i> Duplicate
+    </a>
 
     <a href="<?= base_url('index.php/Sales/edit_quotation/' . $quotation['qtn_id']); ?>"
         class="btn btn-primary btn-xs"
@@ -129,8 +136,7 @@
                 <tr style="background:#f9f9f9; font-weight:bold;">
                     <td colspan="8" style="text-align:right;">Discount</td>
                     <td>
-                        <?= $quotation['totals']['discount_percentage'] ?>%
-                        (<?= number_format($quotation['totals']['discount_amount'], 2) ?>)
+                        <?= number_format($quotation['totals']['discount_amount'], 2) ?>
                     </td>
                 </tr>
                 <tr style="background:#f9f9f9; font-weight:bold;">

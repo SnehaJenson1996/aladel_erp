@@ -78,13 +78,27 @@ class Company_model extends CI_Model {
      return $this->db->get_where('branch_bank_details', ['bid' => $id])->result();  
     }
     //Customer
-    public function get_all_customer_list() {
-        $this->db->select('customer_master.*, branch_master.branch_name');
-        $this->db->from('customer_master');
-        $this->db->join('branch_master', 'customer_master.branch_id = branch_master.branch_id');
-        $query = $this->db->get()->result();
-        return $query;
-    }
+    // public function get_all_customer_list() {
+    //     $this->db->select('customer_master.*, branch_master.branch_name');
+    //     $this->db->from('customer_master');
+    //     $this->db->join('branch_master', 'customer_master.branch_id = branch_master.branch_id');
+    //     $query = $this->db->get()->result();
+    //     return $query;
+    // }
+   public function get_all_customer_list()
+{
+    $this->db->select('cm.*, bm.branch_name');
+    $this->db->from('customer_master cm');
+    $this->db->join(
+        'branch_master bm',
+        'cm.branch_id = bm.branch_id',
+        'left'
+    );
+
+    $this->db->order_by('LOWER(TRIM(cm.customer_name))', 'ASC', false);
+
+    return $this->db->get()->result();
+}
     public function generate_customer_code() {
         $this->db->select_max('customer_id'); // assuming customer_id is auto-increment primary key
         $query = $this->db->get('customer_master')->row();
@@ -92,6 +106,83 @@ class Company_model extends CI_Model {
         $next_id = $query->customer_id + 1;
        return 'CUST' . str_pad($next_id, 3, '0', STR_PAD_LEFT);
     }
+    /**
+     * Rules shared by Add, Edit and the New Customer popup.
+     * $input is the posted form; returns a list of error messages (empty = valid).
+     */
+    public function customer_errors($input, $customer_id = null){
+        $text = function ($key) use ($input) {
+            return isset($input[$key]) && is_string($input[$key]) ? trim($input[$key]) : '';
+        };
+        $bad_email = function ($v) {
+            return !filter_var($v, FILTER_VALIDATE_EMAIL) || !preg_match('/\.[A-Za-z]{2,}$/', $v);
+        };
+        // digits with optional leading +, spaces, hyphens or brackets; 7 to 15 digits
+        $bad_phone = function ($v) {
+            $digits = strlen(preg_replace('/\D/', '', $v));
+            return !preg_match('/^\+?[0-9 ()\-]+$/', $v) || $digits < 7 || $digits > 15;
+        };
+
+        $errors = array();
+        $name   = $text('customer_name');
+        $email  = $text('customer_email');
+        $phone  = $text('customer_number');
+
+        if ($email !== '' && $bad_email($email)) {
+            $errors[] = 'Enter a valid email address, e.g. name@company.com.';
+        }
+        if ($phone !== '' && $bad_phone($phone)) {
+            $errors[] = 'Enter a valid contact number (7 to 15 digits).';
+        }
+
+        foreach (array('contact_phone' => array($bad_phone, 'phone number'), 'contact_email' => array($bad_email, 'email address')) as $key => $rule) {
+            $values = isset($input[$key]) && is_array($input[$key]) ? array_values($input[$key]) : array();
+            foreach ($values as $i => $value) {
+                if (trim($value) !== '' && $rule[0](trim($value))) {
+                    $errors[] = 'Contact person '.($i + 1).': invalid '.$rule[1].'.';
+                }
+            }
+        }
+
+        $issue  = $text('license_issue_date');
+        $expiry = $text('license_expiry_date');
+        if ($issue !== '' && $expiry !== '' && strtotime($expiry) < strtotime($issue)) {
+            $errors[] = 'License Expiry Date must be on or after the Issue Date.';
+        }
+
+        if ($name !== '' && $phone !== '' && $this->is_duplicate_customer($name, $phone, $customer_id)) {
+            $errors[] = 'A customer with the same name and contact number already exists.';
+        }
+
+        return $errors;
+    }
+
+    private function is_duplicate_customer($name, $phone, $customer_id = null){
+        $digits = preg_replace('/\D/', '', $phone);
+        $key = function ($n, $p) {
+            return strtolower(trim($n)).'|'.preg_replace('/\D/', '', $p);
+        };
+
+        // Saving a customer without changing name or number is always allowed
+        if ($customer_id) {
+            $current = $this->db->get_where('customer_master', array('customer_id' => (int) $customer_id))->row();
+            if ($current && $key($current->customer_name, $current->contact_number) === $key($name, $phone)) {
+                return false;
+            }
+        }
+
+        $this->db->select('customer_id, contact_number')->where('TRIM(customer_name) =', $name);
+        if ($customer_id) {
+            $this->db->where('customer_id !=', (int) $customer_id);
+        }
+        foreach ($this->db->get('customer_master')->result() as $row) {
+            if (preg_replace('/\D/', '', $row->contact_number) === $digits) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function insert_customer($data){
 		$this->db->insert('customer_master', $data);        
         return $this->db->insert_id();
@@ -126,14 +217,16 @@ class Company_model extends CI_Model {
         $this->db->where('customer_id', $customer_id);
         return $this->db->delete('customer_master');
     }
-    public function get_customers_by_branch($branch_id)
-    {
-        return $this->db->select('customer_id, customer_name, customer_code, contact_number,customer_TR_no')
-                    ->from('customer_master')
-                    ->where('branch_id', $branch_id)
-                    ->get()
-                    ->result();
-    }
+   public function get_customers_by_branch($branch_id)
+{
+    return $this->db
+        ->select('customer_id, customer_name, customer_code, contact_number, customer_TR_no')
+        ->from('customer_master')
+        ->where('branch_id', $branch_id)
+        ->order_by('LOWER(TRIM(customer_name))', 'ASC', false)
+        ->get()
+        ->result();
+}
     public function get_supplier_by_branch($branch_id)
     {
         return $this->db->select('supplier_id, supplier_name, supplier_code, contact_number,trn_no')
@@ -156,6 +249,91 @@ class Company_model extends CI_Model {
         $query = $this->db->get()->row_array();
         return $query;
 	}
+    /**
+     * Returns "Name" or "Login" if another user already has that value, else null.
+     * When editing, an unchanged value is not checked.
+     */
+    // Login ID must be an email address
+    public function is_login_email($login){
+        return filter_var($login, FILTER_VALIDATE_EMAIL) && preg_match('/\.[A-Za-z]{2,}$/', $login);
+    }
+
+    public function is_strong_password($password){
+        $password = (string) $password;
+        return strlen($password) >= 8 && preg_match('/[A-Za-z]/', $password) && preg_match('/[0-9]/', $password);
+    }
+
+    // Date typed as dd-mm-yyyy (or yyyy-mm-dd) => yyyy-mm-dd, null if not a real date
+    public function to_db_date($value){
+        $value = trim((string) $value);
+        foreach (array('d-m-Y', 'Y-m-d') as $format) {
+            $date = DateTime::createFromFormat('!'.$format, $value);
+            if ($date && $date->format($format) === $value) {
+                return $date->format('Y-m-d');
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Problems with an Add/Edit User submission; empty array when it can be saved.
+     * $password is the new password, or '' to keep the current one when editing.
+     */
+    public function user_errors($input, $password, $user_id = null){
+        $errors = array();
+        $name  = trim((string) ($input['user_name'] ?? ''));
+        $login = trim((string) ($input['user_login'] ?? ''));
+        $current = $user_id ? $this->get_user_by_id($user_id) : null;
+
+        if ($name === '') {
+            $errors[] = 'Name is required.';
+        }
+        if ($login === '') {
+            $errors[] = 'Login ID is required.';
+        } elseif (!($current && strcasecmp(trim($current['user_login']), $login) === 0) && !$this->is_login_email($login)) {
+            $errors[] = 'Enter a valid Email for Login ID.';
+        }
+        if ((string) $password === '') {
+            if (!$user_id) {
+                $errors[] = 'Password is required.';
+            }
+        } elseif (!$this->is_strong_password($password)) {
+            $errors[] = 'Password must be at least 8 characters, with a letter and a number.';
+        }
+        if (!in_array($input['gender'] ?? '', array('M', 'F'), true)) {
+            $errors[] = 'Gender is required.';
+        }
+        $dob = $this->to_db_date($input['dob'] ?? '');
+        if ($dob === null) {
+            $errors[] = 'Enter Date Of Birth as dd-mm-yyyy.';
+        } elseif ($dob >= date('Y-m-d')) {
+            $errors[] = 'Date Of Birth cannot be today or a future date.';
+        }
+        if ($field = $this->duplicate_user_field($name, $login, $user_id)) {
+            $errors[] = $field . ' already exists.';
+        }
+        return $errors;
+    }
+
+    public function duplicate_user_field($user_name, $user_login, $user_id = null){
+        $current = $user_id ? $this->get_user_by_id($user_id) : null;
+        $fields = array('user_name' => array('Name', $user_name), 'user_login' => array('Login', $user_login));
+        foreach ($fields as $column => $field) {
+            list($label, $value) = $field;
+            $value = trim((string) $value);
+            if ($value === '' || ($current && strcasecmp(trim($current[$column]), $value) === 0)) {
+                continue;
+            }
+            $this->db->where('TRIM('.$column.') =', $value);
+            if ($user_id) {
+                $this->db->where('user_id !=', $user_id);
+            }
+            if ($this->db->count_all_results('users') > 0) {
+                return $label;
+            }
+        }
+        return null;
+    }
     public function insert_user($data){        
         $res = $this->db->insert('users',$data);
         return $res;
@@ -168,6 +346,23 @@ class Company_model extends CI_Model {
     //     return $this->db->delete('users', ['id' => $id]);
     // }
 
+    // Whether any business record names this user (so deleting would blank "Created By")
+    public function user_has_transactions($user_id)
+    {
+        $columns = $this->db->query(
+            "SELECT TABLE_NAME AS t, COLUMN_NAME AS c FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE LIKE '%int%'
+               AND COLUMN_NAME IN ('created_by','updated_by','last_updated_by','approved_by',
+                                   'recordCreatedBy','issued_by','item_issued_by','sales_person')"
+        )->result();
+
+        foreach ($columns as $col) {
+            if ($this->db->where($col->c, (int) $user_id)->count_all_results($col->t) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
     public function delete_user($user_id)
 {
     return $this->db->delete('users', ['user_id' => $user_id]);
@@ -178,7 +373,7 @@ class Company_model extends CI_Model {
         $query = $this->db->get('supplier_master')->row();
 
         $next_id = $query->supplier_id + 1;
-       return 'CUST' . str_pad($next_id, 3, '0', STR_PAD_LEFT);
+       return 'SUPP' . str_pad($next_id, 3, '0', STR_PAD_LEFT);
     }
     public function insert_supplier($data){
         $this->db->insert('supplier_master', $data);
@@ -234,6 +429,31 @@ class Company_model extends CI_Model {
        if(!empty($filter_type)&&!empty($filter_value)){
         $this->db->like($filter_type, $filter_value);
        }
+        $this->db->order_by('e.employee_name', 'ASC');
+        return $this->db->get()->result();
+    }
+    // $field: 'name', 'code', 'designation', or '' to search all of them and the UID
+    public function search_employees($field, $term) {
+        $columns = array(
+            'name'        => array('e.employee_name'),
+            'code'        => array('e.user_code'),
+            'designation' => array('d.designation_name'),
+        );
+        $search = isset($columns[$field])
+            ? $columns[$field]
+            : array('e.employee_name', 'e.user_code', 'd.designation_name', 'e.uid_number', 'e.mobile', 'b.branch_name');
+
+        $this->db->select('e.*, b.branch_name');
+        $this->db->from('employee_master e');
+        $this->db->join('branch_master b', 'b.branch_id = e.branch_id', 'left');
+        $this->db->join('designation_master d', 'd.id = e.designation_id', 'left');
+        if ($term !== '') {
+            $this->db->group_start();
+            foreach ($search as $column) {
+                $this->db->or_like($column, $term);
+            }
+            $this->db->group_end();
+        }
         $this->db->order_by('e.employee_name', 'ASC');
         return $this->db->get()->result();
     }

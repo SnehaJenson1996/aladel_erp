@@ -3,15 +3,15 @@ label,h4 {
   color: black;
    font-weight: bold;
 }
+#newSupplierModal .modal-body {
+    max-height: calc(100vh - 210px);
+    overflow-y: auto;
+}
 </style>
 <div class="clearfix"></div>
 <div class="row">
     <div class="col-md-12 col-sm-12 ">
         <div class="x_panel">
-            <div class="x_title">
-                <h2>Supplier Registration</h2>
-                <div class="clearfix"></div>
-            </div>
             <div class="x_content">
                 <form id="supplier_form" action="" method="post" autocomplete='off' enctype="multipart/form-data">
                     
@@ -34,7 +34,7 @@ label,h4 {
                     <div class="form-group row">
                         <label class="col-md-3 col-form-label">Supplier/Company Name <span class="text-danger">*</span></label></label>
                         <div class="col-md-3">
-                            <input type="text" name="supplier_name" class="form-control" >
+                            <input type="text" name="supplier_name" class="form-control" required pattern=".*\S.*" title="This field is required" >
                         </div>
 
                         <label class="col-md-2 col-form-label">Supplier Type </label></label>
@@ -59,9 +59,9 @@ label,h4 {
                     </div>
 
                     <div class="form-group row">
-                        <label class="col-md-3 col-form-label">Contact Number </label></label>
+                        <label class="col-md-3 col-form-label">Contact Number <span class="text-danger">*</span></label></label>
                         <div class="col-md-3">
-                            <input type="text" name="supplier_contact" class="form-control">
+                            <input type="text" name="supplier_contact" class="form-control" required pattern=".*\S.*" title="This field is required">
                         </div>
 
                         <label class="col-md-2 col-form-label">TRN No </label></label>
@@ -302,7 +302,7 @@ function copyBillingAddress() {
 }
 
 // Add Contact Person Row
-let contactIndex = 0;
+var contactIndex = 0;
 function add_contact_row() {
     contactIndex++;
     let newRow = `
@@ -323,24 +323,14 @@ function remove_contact_row(index) {
 // Form validation before submission
 $(document).ready(function () {
 
+    if ($('#branch_id').val()) {
+        $('#supplier_form [name="branch"]').val($('#branch_id').val());
+    }
+
     $("#supplier_form").on("submit", function (e) {
         e.preventDefault(); // always prevent default and handle via AJAX
 
         let isValid = true;
-
-        function loadSupplierDropdown() {
-            $.ajax({
-                url: '<?= base_url("index.php/Ajax/load_supplier_dropdown_html") ?>',
-                type: 'GET',
-                success: function (html) {
-                    $('#supplier_dropdown_wrapper').html(html);
-                    if ($('.select2').length) $('.select2').select2();
-                },
-                error: function (xhr) {
-                    console.error('Dropdown load error:', xhr.responseText);
-                }
-            });
-        }
 
         // File validation
         const fileInput = $("input[name='trade_license_file']")[0];
@@ -360,7 +350,7 @@ $(document).ready(function () {
         const formData = new FormData(form);
 
         $.ajax({
-            url: '<?= base_url("index.php/Ajax/save_customer_ajax") ?>',
+            url: '<?= base_url("index.php/Ajax/save_supplier_ajax") ?>',
             type: 'POST',
             data: formData,
             dataType: 'json',
@@ -382,21 +372,13 @@ $(document).ready(function () {
                     // Close modal
                     if ($('#newSupplierModal').length) $('#newSupplierModal').modal('hide');
 
-                    // Refresh supplier dropdown (replace wrapper content and init select2)
-                    if (typeof loadSupplierDropdown === 'function') {
-                        loadSupplierDropdown();
-                    } else {
-                        // fallback: fetch HTML and replace wrapper
-                        $.ajax({
-                            url: '<?= base_url("index.php/Ajax/load_supplier_dropdown_html") ?>',
-                            type: 'GET',
-                            success: function (html) {
-                                $('#supplier_dropdown_wrapper').html(html);
-                                if ($('.select2').length) $('.select2').select2();
-                            },
-                            error: function(xhr){ console.error('Dropdown load error:', xhr.responseText); }
-                        });
-                    }
+                    // Add the new supplier to the page's dropdown and select it
+                    const s = response.supplier;
+                    const label = s.supplier_name + ' (' + s.supplier_code + ') => ' + s.contact_number;
+                    $('#supplier_id')
+                        .append($(new Option(label, s.supplier_id, true, true)).attr('data-tr', s.trn_no))
+                        .val(s.supplier_id)
+                        .trigger('change');
                 } else {
                     alert('Failed to save supplier. ' + (response && response.message ? response.message : ''));
                 }

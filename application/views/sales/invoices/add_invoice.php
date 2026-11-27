@@ -1,5 +1,20 @@
-<form action="<?= base_url() ?>index.php/Sales/create_invoice" method="post">
+<div id="stock_error"></div>
+
+<form id="invoiceForm" action="<?= base_url() ?>index.php/Sales/create_invoice" method="post">
   <div class="x_content">
+     <?php if ($this->session->flashdata('error')) { ?>
+            <div class="alert alert-danger alert-dismissible fade in">
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                <?= $this->session->flashdata('error'); ?>
+            </div>
+        <?php } ?>
+
+        <?php if ($this->session->flashdata('success')) { ?>
+            <div class="alert alert-success alert-dismissible fade in">
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                <?= $this->session->flashdata('success'); ?>
+            </div>
+        <?php } ?>
     <div class="well" style="overflow: auto">
       <input type="hidden" name="enquiry_id_inv" id="enquiry_id_inv" value="">
       <input type="hidden" name="quotation_id_inv" id="quotation_id_inv" value="">
@@ -7,25 +22,32 @@
       <!-- <input type="hidden" name="delivery_challan_id_inv" id="delivery_challan_id_inv" value=""> -->
       <input type="hidden" name="branch_id_inv" id="branch_id_inv" value="">
       <input type="hidden" name="selected_bank" id="selected_bank_hidden">
+      <input type="hidden" name="customer_id" id="customer_id">
 
       <div class="row">
         <div class="col-md-6">
           <label class="control-label col-md-3 col-sm-3 col-xs-3">Select Delivery challan</label>
           <div class="col-sm-9 col-xs-9">
             <select class="form-control select2" name="delivery_challan_id" id="delivery_challan_id">
-              <option>--Select --</option>
-              <?php if (!empty($delivery_challan_list)): ?>
-                <?php foreach ($delivery_challan_list as $del): ?>
-                  <option
-                    value="<?= $del['del_id'] ?>"
-                    data-so_id="<?= $del['so_id'] ?>"
-                    data-qtn_id="<?= $del['quotation_id'] ?>"
-                    data-enq_id="<?= $del['enquiry_id'] ?>">
-                    <?= htmlspecialchars($del['delivery_code']) ?>
-                  </option>
-                <?php endforeach; ?>
-              <?php endif; ?>
-            </select>
+    <option value="">-- Select --</option>
+
+    
+    <?php if (!empty($delivery_challan_list)): ?>
+        <?php foreach ($delivery_challan_list as $del): ?>
+            <option
+                value="<?= $del['del_id'] ?>"
+                data-so_id="<?= $del['so_id'] ?>"
+                data-qtn_id="<?= $del['quotation_id'] ?>"
+                data-enq_id="<?= $del['enquiry_id'] ?>">
+
+                <?= htmlspecialchars($del['delivery_code']) ?>
+                - 
+                <?= htmlspecialchars($del['customer_name'] ?? '') ?>
+
+            </option>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</select>
           </div>
         </div>
         <div class="col-md-6">
@@ -110,6 +132,17 @@
             <input type="text" class="form-control" name="inv_branch_name" id="inv_branch_name">
           </div>
         </div>
+         <div class="col-md-6">
+          <label class="control-label col-md-2 col-sm-3 col-xs-3">Warehouse<span class="text-danger">*</span></label>
+          <div class="col-md-9 col-sm-9 col-xs-9">
+<select class="form-control" name="warehouse_id" id="warehouse_id" required>
+                <option value="">Select warehouse</option>
+                <?php foreach($warehouse_list as $g) { ?>
+                  <option value="<?php echo $g->warehouse_id; ?>"><?php echo $g->warehouse_name; ?></option>
+                <?php } ?>
+              </select>          </div>
+        </div>
+
 
 
       </div><!-- row -->
@@ -280,6 +313,12 @@
         <textarea class="form-control" name="inv_remarks" id="inv_remarks"></textarea>
       </div>
     </div>
+    <div class="row mt-3">
+      <label class="control-label col-md-2 col-sm-3 col-xs-3">Declaration</label>
+      <div class="col-md-8 col-sm-9 col-xs-9">
+        <textarea class="form-control" name="declaration" id="declaration" rows="3">We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</textarea>
+      </div>
+    </div>
   </div>
   <!-- ========================Accounts entry=============================== -->
 
@@ -405,8 +444,7 @@
                 </a>
               </td>
             </tr>
-
-            <tr id="inv_cr_addr3">
+            <!-- <tr id="inv_cr_addr3">
               <td>
                 <select class="form-control select2" id="inv_creditor3" name="inv_creditor[]">
                   <option value="">Select</option>
@@ -427,7 +465,51 @@
                   <span class="fa fa-trash"></span>
                 </a>
               </td>
-            </tr>
+            </tr> -->
+            <tr id="inv_cr_addr3">
+              <td>
+                <select class="form-control select2" id="inv_creditor3" name="inv_creditor[]">
+                  <option value="">Select Retention Receivable Account</option>
+                  <?php foreach ($sundry_accounts3 as $row) { ?>
+                    <option <?php if ($row->account_id == 694) echo 'selected'; ?>
+                      value="<?php echo $row->account_id; ?>">
+                      <?php echo $row->account_name; ?>
+                    </option>
+                  <?php } ?>
+                </select>
+              </td>
+              <td>
+                <input type="number" step="0.001" name="inv_cr_amount[]" id="inv_cr_amount3"
+                  class="form-control credit_sum" min="0">
+              </td>
+              <td>
+                <a title="Delete" onclick="remove_row_inv_cr(3)" class="btn btn-xs bg-orange">
+                  <span class="fa fa-trash"></span>
+                </a>
+              </td>
+            </tr>            
+            <tr id="inv_cr_addr4">
+              <td>
+                <select class="form-control select2" id="inv_creditor4" name="inv_creditor[]">
+                  <option value="">Select Advance Received Account</option>
+                  <?php foreach ($sundry_accounts3 as $row) { ?>
+                    <option <?php if ($row->account_id == 694) echo 'selected'; ?>
+                      value="<?php echo $row->account_id; ?>">
+                      <?php echo $row->account_name; ?>
+                    </option>
+                  <?php } ?>
+                </select>
+              </td>
+              <td>
+                <input type="number" step="0.001" name="inv_cr_amount[]" id="inv_cr_amount4"
+                  class="form-control credit_sum" min="0">
+              </td>
+              <td>
+                <a title="Delete" onclick="remove_row_inv_cr(4)" class="btn btn-xs bg-orange">
+                  <span class="fa fa-trash"></span>
+                </a>
+              </td>
+            </tr>            
           </tbody>
         </table>
       </div>
@@ -507,7 +589,7 @@
             <label class="col-form-label col-md-3 col-sm-3 label-align">Prepared By:</label>
             <div class="col-md-6 col-sm-6 ">
               <select class="form-control select2" 
-                id="employee_prepared" name="employee_prepared" required>
+                id="employee_prepared" name="employee_prepared">
                 <option value="">Select</option>
                 <?php foreach ($employees as $s) { ?>
                 <option value="<?php echo $s->employee_id  ?>"><?php echo $s->user_code . ' ' . $s->employee_name; ?></option>
@@ -531,12 +613,20 @@
         </div>
       </div>       -->
     </div>      
-    <div class="row mt-4">
-      <div class="col-md-12">
-        <button type="submit" class="btn btn-primary">Cancel</button>
-        <button type="submit" class="btn btn-success">Submit</button>
-      </div>
-    </div>      
+  <div class="row mt-4">
+    <div class="col-md-12 text-end">
+
+        <button type="reset" class="btn btn-primary">
+            Cancel
+        </button>
+
+      <button type="submit" class="btn btn-success">
+    Save Invoice
+</button>
+    </div>
+</div>
+<input type="hidden" name="invoice_status" id="invoice_status" value=""> 
+
   </div>
 </form>
 <script>
@@ -575,8 +665,11 @@
             // AMOUNTS CALCULATION
             // ========================
             let subTotal = parseFloat(so.sub_total) || 0;
+            // let subTotal = parseFloat(so.grand_total) || 0;
             let discountAmt = parseFloat(so.discount_amount) || 0;
             let totalBeforeVat = subTotal - discountAmt;
+            let advanceAmt = parseFloat(so.advance_amount) || 0;
+            let retentionAmt = parseFloat(so.retention_amount) || 0;
 
             // ========================
             // HIDDEN IDS
@@ -585,8 +678,13 @@
             $('#enquiry_id_inv').val(enq_id);
             $('#quotation_id_inv').val(qtn_id);
             $('#so_id_inv').val(so_id);
-            $('#branch_id_inv').val(enquiry.branch_id || quotation.branch_id || '');
-
+            // $('#branch_id_inv').val(enquiry.branch_id || quotation.branch_id || '');
+$('#branch_id_inv').val(
+    quotation.quotation_branch_id 
+    || enquiry.branch_id 
+    || ''
+);
+console.log("Invoice Branch:", $('#branch_id_inv').val());
             // ========================
             // PRODUCTS + BANK
             // ========================
@@ -622,9 +720,11 @@
             // ACCOUNTS
             // ========================
             $("#inv_dr_amount0").val(so.grand_total || '');
-            $("#inv_cr_amount0").val(so.total_before_vat || '');
+            $("#inv_cr_amount0").val(subTotal.toFixed(2) || '');
             $("#inv_cr_amount1").val(so.vat_amount || '');
             $("#inv_cr_amount2").val(so.discount_amount || '');
+            $("#inv_cr_amount3").val(so.retention_amount || '');
+            $("#inv_cr_amount4").val(so.advance_amount || '');
             $("#inv_debtor0").val(res.qtn_customer || '');
 
             // ========================
@@ -633,7 +733,9 @@
             $('#inv_customer_name').val(
                 enquiry.customer_name || quotation.customer_name || ''
             );
-
+            $('#customer_id').val(
+                enquiry.customer_id || quotation.customer_id || 0
+            );
             $('#inv_customer_trn').val(
                 enquiry.customer_TR_no || quotation.customer_TR_no || ''
             );
@@ -740,12 +842,17 @@
     let vatAmt = (totalBeforeVat * vatPer) / 100;
     $("#inv_vat_amount").val(vatAmt.toFixed(2));
     $("#inv_cr_amount1").val(vatAmt.toFixed(2));
+    $("#inv_cr_amount1").val(vatAmt.toFixed(2));
+    $("#inv_cr_amount1").val(vatAmt.toFixed(2));
+
 
     // Grand total
     let grandTotal = totalBeforeVat + vatAmt;
     $("#inv_grand_total").val(grandTotal.toFixed(2));
     $("#inv_dr_amount0").val(grandTotal.toFixed(2));
-    $("#inv_cr_amount0").val(totalBeforeVat.toFixed(2));
+    $("#inv_cr_amount0").val(subTotal.toFixed(2));
+    $("#inv_cr_amount3").val(retentionAmt.toFixed(2) || '0.00');
+    $("#inv_cr_amount4").val(advanceAmt.toFixed(2) || '0.00');
 
     // Update balance if advance or retention is present
     if (typeof updateInvoiceBalance === 'function') {
@@ -758,21 +865,39 @@
   $(document).on('change', "input[name='selected_bank']", function() {
     $('#selected_bank_hidden').val($(this).val());
   });
-  $(document).ready(function() {
-  $("form").on("submit", function(e) {
-    // Check if a bank is selected
-    var bankSelected = $("input[name='selected_bank']:checked").length > 0;
+  $(document).ready(function () {
 
-    if (!bankSelected) {
-      alert("Please select at least one bank account before submitting.");
-      e.preventDefault(); // Prevent form submission
-      return false;
+    $(document).on('submit', '#invoiceForm', function (e) {
+
+        var status = $('#invoice_status').val();
+
+        // Bank selection required only for Posted invoice
+        if (status === 'Posted') {
+
+            var bankSelected = $("input[name='selected_bank']:checked").length > 0;
+
+            if (!bankSelected) {
+
+                alert("Please select at least one bank account before posting.");
+
+                e.preventDefault();
+                return false;
+            }
+
+            var selectedBank = $("input[name='selected_bank']:checked").val();
+
+            $("#selected_bank_hidden").val(selectedBank);
+        }
+
+    });
+
+    // Set hidden bank value if already selected
+    var selectedBank = $("input[name='selected_bank']:checked").val();
+
+    if (selectedBank) {
+        $("#selected_bank_hidden").val(selectedBank);
     }
 
-    // If you want, update hidden field as well
-    var selectedBank = $("input[name='selected_bank']:checked").val();
-    $("#selected_bank_hidden").val(selectedBank);
-  });
 });
 
 $(document).ready(function () {
@@ -782,4 +907,147 @@ $(document).ready(function () {
         width: '100%'
     });
 });
+
+
+// ======================================================
+// FORM SUBMIT
+// ======================================================
+$('#invoiceForm').on('submit', function(e) {
+
+    e.preventDefault();
+
+    var product_id = [];
+    var qty = [];
+    var product_name = [];
+
+    $('input[name="product_id[]"]').each(function () {
+        product_id.push($(this).val());
+    });
+
+    $('input[name="product_deliverd_qty[]"]').each(function () {
+        qty.push($(this).val());
+    });
+
+    $('input[name="product_desc[]"]').each(function () {
+        product_name.push($(this).val());
+    });
+
+    // Check warehouse
+    if (!$('#warehouse_id').val()) {
+        alert('Please select warehouse.');
+        return false;
+    }
+
+    // Check stock
+    $.ajax({
+
+        url: "<?= base_url('index.php/Sales/check_invoice_stock'); ?>",
+
+        type: "POST",
+
+        data: {
+            product_id: product_id,
+            qty: qty,
+            product_name: product_name,
+            warehouse_id: $('#warehouse_id').val()
+        },
+
+        dataType: "json",
+
+        success: function(res) {
+
+            if (res.status) {
+
+                // Stock available - submit invoice
+                $('#invoiceForm')[0].submit();
+
+            } else {
+
+                $('#stock_error').html(
+                    '<div class="alert alert-danger">' +
+                    res.message +
+                    '</div>'
+                );
+
+                $('html,body').animate({
+                    scrollTop: 0
+                }, 300);
+            }
+        },
+
+        error: function(xhr) {
+
+            console.log(xhr.responseText);
+
+            $('#stock_error').html(
+                '<div class="alert alert-danger">' +
+                'Unable to check stock. Please try again.' +
+                '</div>'
+            );
+        }
+
+    });
+
+    return false;
+});
+
+// SALES INVOICE CREDIT ACCOUNT - ADD ROW
+
+    var inv_cr_row_count = 5;
+
+  $(document).on('click', '#inv_cr_add_row', function (e) {
+      e.preventDefault();
+
+      var rowId = inv_cr_row_count;
+
+      var row = `
+          <tr id="inv_cr_addr${rowId}">
+              <td>
+                  <select class="form-control select2"
+                          id="inv_creditor${rowId}"
+                          name="inv_creditor[]">
+                      <option value="">Select</option>
+                      <?php foreach ($sundry_accounts3 as $row) { ?>
+                          <option value="<?php echo $row->account_id; ?>">
+                              <?php echo $row->account_name; ?>
+                          </option>
+                      <?php } ?>
+                  </select>
+              </td>
+
+              <td>
+                  <input type="number"
+                        step="0.001"
+                        name="inv_cr_amount[]"
+                        id="inv_cr_amount${rowId}"
+                        class="form-control credit_sum"
+                        min="0">
+              </td>
+
+              <td>
+                  <a href="javascript:void(0);"
+                    title="Delete"
+                    onclick="remove_row_inv_cr(${rowId})"
+                    class="btn btn-xs bg-orange">
+                      <span class="fa fa-trash"></span>
+                  </a>
+              </td>
+          </tr>
+      `;
+
+      $('#inv_cr_body').append(row);
+
+      $('#inv_creditor' + rowId).select2({
+          width: '100%'
+      });
+
+      inv_cr_row_count++;
+  });
+
+    // SALES INVOICE CREDIT ACCOUNT - DELETE ROW
+
+    function remove_row_inv_cr(rowId) {
+        $('#inv_cr_addr' + rowId).remove();
+    }
+
 </script>
