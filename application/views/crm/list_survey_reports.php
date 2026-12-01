@@ -113,7 +113,7 @@
             <!-- <div class="x_title">
                
             </div> -->
-<?php $this->load->view('crm/include/survey_report_filters', ['col' => ['date' => 6, 'branch' => 1, 'surveyor' => 5, 'visit' => 8, 'payment' => 9], 'export_cols' => [0,1,2,3,4,5,6,7,8,9,11], 'report_title' => 'Survey Report']); ?>
+<?php $this->load->view('crm/include/survey_report_filters', ['col' => ['date' => 6, 'branch' => 1, 'surveyor' => 5, 'visit' => 8, 'payment' => 9], 'export_cols' => [0,1,2,3,4,5,6,7,8,9,10,11,13], 'report_title' => 'Survey Report']); ?>
 <div class="table-responsive" style="max-height: 800px; overflow-y: auto;">
     <!-- <table id="survey-report-table"
             class="table table-striped table-bordered dt-responsive"
@@ -133,6 +133,8 @@
                             <th>Scheduled Hours</th>
                             <th>Visit Type</th>
                             <th>Payment</th>
+                            <th>Product Comments</th>
+                            <th>Material Details</th>
                             <!-- <th>Actual Date</th>
                             <th>Actual Hours</th>
                             <th>Survey Comments</th> -->
@@ -156,6 +158,8 @@
                                     <td><?= $survey['scheduled_hours'] ?></td>
                                     <td><?= htmlspecialchars((string)($survey['visit_type'] ?? '')) ?></td>
                                     <td><?= htmlspecialchars((string)($survey['payment_status'] ?? '')) ?></td>
+                                    <td><?= nl2br(htmlspecialchars((string)($survey['survey_comments'] ?? ''))) ?></td>
+                                    <td><?= nl2br(htmlspecialchars((string)($survey['material_details'] ?? ''))) ?></td>
                                     <!-- <td><?= $survey['actual_date'] ?></td>
                                     <td><?= $survey['actual_hours'] ?></td>
                                     <td><?= $survey['survey_comments'] ?></td> -->
@@ -179,6 +183,10 @@
                                     </td> -->
 
                                     <td>
+                                        <?php if ($survey['survey_active'] == 1 && !$survey['has_estimation']): ?>
+                                            <a href="<?= base_url('index.php/CRM/list_site_survey?enquiry=' . (int) $survey['enquiry_id']) ?>"
+                                                class="btn btn-sm btn-warning" title="Edit"><i class="fa fa-pencil"></i> Edit</a>
+                                        <?php endif; ?>
                                         <a href="<?= base_url('index.php/Document_controller/print_survey/'.$survey['survey_id'].'/'.$survey['enquiry_id']) ?>"
                                         class="btn btn-sm"
                                         target="_blank"
@@ -188,10 +196,6 @@
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr>
-                                <td colspan="14" class="text-center text-muted">No surveys found.</td>
-                            </tr>
                         <?php endif; ?>
                     </tbody>
                 </table>

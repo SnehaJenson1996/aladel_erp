@@ -1423,3 +1423,23 @@ $(document).ready(function () {
 });
 </script>
 <?php } ?>
+
+<script>
+// searchable dropdowns and mobile number check (Select2 loads after this view, so wait for the page)
+$(function () {
+    $('select#branch, select#employee_prepared').not('.select2-hidden-accessible').select2({ width: '100%' });
+
+    function checkMobile(el) {
+        var v = $.trim(el.value), digits = v.replace(/\D/g, '');
+        var ok = v === '' || (/^\+?[0-9 \-]+$/.test(v) && digits.length >= 7 && digits.length <= 15);
+        var msg = 'Enter a valid mobile number: 7 to 15 digits; +, spaces and hyphens are allowed.';
+        el.setCustomValidity(ok ? '' : msg);
+        var $m = $(el).next('.mobile-error');
+        if (!$m.length) $m = $('<small class="mobile-error" style="color:#d9534f; display:block;"></small>').insertAfter(el);
+        $m.text(ok ? '' : msg);
+    }
+    $('#cp_mobile, #cust_mobile').attr({ inputmode: 'tel', maxlength: 20 })
+        .on('input change', function () { checkMobile(this); })
+        .each(function () { checkMobile(this); });
+});
+</script>

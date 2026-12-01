@@ -6,11 +6,14 @@ $all_branches = $this->Company_model->get_all_branches();
  * Shared filter bar + Excel / CSV / Print buttons for the survey report tables.
  * Expects (via $this->load->view data):
  *   $col        = ['date' => int, 'branch' => int, 'surveyor' => int, 'visit' => int, 'payment' => int]  (column indexes)
+ *                 add 'customer' => int to also show a Customer filter
+ *   $surveyor_label = optional name for the Surveyor filter
  *   $export_cols = array of column indexes to include in Excel / CSV / Print
  *   $report_title = string
  */
-$visit_types = ['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project'];
+$visit_types = ['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project', 'Installation'];
 $payments    = ['Collected', 'FOC', 'Pending'];
+$surveyor_label = $surveyor_label ?? 'Surveyor';
 ?>
 <div class="row" id="survey-filters" style="margin-bottom:10px;">
     <div class="col-md-2 col-sm-4 form-group">
@@ -30,8 +33,14 @@ $payments    = ['Collected', 'FOC', 'Pending'];
             <?php endforeach; ?>
         </select>
     </div>
+    <?php if (isset($col['customer'])) { ?>
     <div class="col-md-2 col-sm-4 form-group">
-        <label style="font-size:12px;">Surveyor</label>
+        <label style="font-size:12px;">Customer</label>
+        <select id="f_customer" class="form-control input-sm"><option value="">All</option></select>
+    </div>
+    <?php } ?>
+    <div class="col-md-2 col-sm-4 form-group">
+        <label style="font-size:12px;"><?= $surveyor_label ?></label>
         <select id="f_surveyor" class="form-control input-sm"><option value="">All</option></select>
     </div>
     <div class="col-md-2 col-sm-4 form-group">
@@ -88,7 +97,7 @@ $(window).on("load", function () {
         function esc(s) { return $('<div>').text(s).html(); }
         var f = $('#f_from').val(), t = $('#f_to').val(), parts = [];
         if (f || t) { parts.push('Period: ' + (f || '...') + ' to ' + (t || '...')); }
-        [['#f_branch', 'Branch'], ['#f_surveyor', 'Surveyor'], ['#f_visit', 'Visit Type'], ['#f_payment', 'Payment']].forEach(function (x) {
+        [['#f_branch', 'Branch'], ['#f_customer', 'Customer'], ['#f_surveyor', <?= json_encode($surveyor_label) ?>], ['#f_visit', 'Visit Type'], ['#f_payment', 'Payment']].forEach(function (x) {
             if ($(x[0]).val()) { parts.push(x[1] + ': ' + $(x[0]).val()); }
         });
 
@@ -130,7 +139,7 @@ $(window).on("load", function () {
         }, 250);
     }
 
-    // Fill the Surveyor dropdown from the table data (Branch list comes from branch_master)
+    // Fill the Customer and Surveyor dropdowns from the table data (Branch list comes from branch_master)
     function fillSelect(sel, idx) {
         var seen = {};
         table.column(idx).data().each(function (v) {
@@ -142,6 +151,7 @@ $(window).on("load", function () {
         });
     }
     fillSelect('#f_surveyor', col.surveyor);
+    if (col.customer !== undefined) { fillSelect('#f_customer', col.customer); }
 
     // Custom row filter
     $.fn.dataTable.ext.search.push(function (settings, data) {
@@ -150,7 +160,7 @@ $(window).on("load", function () {
         var d = (data[col.date] || '').trim().substring(0, 10);
         if (from && (!d || d < from)) { return false; }
         if (to && (!d || d > to)) { return false; }
-        var checks = [['#f_branch', col.branch], ['#f_surveyor', col.surveyor],
+        var checks = [['#f_branch', col.branch], ['#f_surveyor', col.surveyor], ['#f_customer', col.customer],
                       ['#f_visit', col.visit], ['#f_payment', col.payment]];
         for (var i = 0; i < checks.length; i++) {
             var want = $(checks[i][0]).val();

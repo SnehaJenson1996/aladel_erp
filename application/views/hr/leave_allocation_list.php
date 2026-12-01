@@ -229,27 +229,7 @@
 <!-- Static Table End -->
 
 <script>
-	function confirmcancel(tid) {
-		var r = confirm("Are you sure you want to Delete Record?");
-		if (r == true) {
-			$.ajax({
-				url: "<?php echo base_url() ?>index.php/Ajax/delete_record",
-				type: "POST",
-				data: {
-					table_name: 'employee_leave',
-					where_key: 'leave_id',
-					where_val: tid
-				},
-				success: function(msg) {
-					if (msg == 1) {
-						window.location.href = "<?php echo $_SERVER['PHP_SELF'] ?>";
-					} else {
-						alert("Can't Delete record. Data already exist!!!");
-					}
-				},
-			});
-			return true;
-		} else
-			return false;
+	function confirmcancel() {
+		return confirm("Are you sure you want to Delete Record?"); // the link does the delete
 	}
 </script>

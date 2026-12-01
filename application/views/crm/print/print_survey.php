@@ -1,7 +1,11 @@
+<?php
+// Callout and Installation visits are printed as a Job Completion Report
+$report_heading = in_array($survey['visit_type'] ?? '', array('Callout', 'Installation'), true) ? 'Job Completion Report' : 'Survey Report';
+?>
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Survey Report</title>
+    <title><?= $report_heading ?></title>
     <style>
         /* ===== General Styles ===== */
         body { 
@@ -150,7 +154,7 @@
     </div>
 
     <div class="header-title">
-        <h2>Survey Report</h2>
+        <h2><?= $report_heading ?></h2>
     </div>
 </header>
 

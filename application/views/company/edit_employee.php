@@ -7,7 +7,11 @@
                 <div class="clearfix"></div>
             </div> -->
             <div class="x_content">
-                <form action="<?= base_url('index.php/Company/update_employee/' . $employee->employee_id) ?>" method="post" enctype="multipart/form-data" autocomplete='off'>
+                <form action="<?= base_url('index.php/Company/update_employee/' . $employee->employee_id) ?>" method="post" enctype="multipart/form-data" autocomplete='off' id="employee_edit">
+
+                    <?php if ($this->session->flashdata('error')): ?>
+                        <div class="alert alert-danger"><?= html_escape($this->session->flashdata('error')) ?></div>
+                    <?php endif; ?>
 
                     <!-- Basic Details -->
                     <div class="form-group row">
@@ -41,6 +45,7 @@
                                 <option value="">Select</option>
                                 <option value="Male" <?= ($employee->gender == 'Male') ? 'selected' : '' ?>>Male</option>
                                 <option value="Female" <?= ($employee->gender == 'Female') ? 'selected' : '' ?>>Female</option>
+                                <option value="Other" <?= ($employee->gender == 'Other') ? 'selected' : '' ?>>Other</option>
                             </select>
                         </div>
                     </div>
@@ -66,7 +71,7 @@
                         <label class="col-md-2 col-form-label">Upload Photo</label>
                         <div class="col-md-3">
                             <?php if ($employee->employee_photo): ?>
-                                <img src="<?= base_url('public/employee/' . $employee->employee_photo) ?>" width="80" class="mb-2"><br>
+                                <?php $this->load->view('includes/file_preview', array('file' => $employee->employee_photo)); ?>
                                 <input type="hidden" name="old_employee_photo" value="<?= $employee->employee_photo ?>">
                             <?php endif; ?>
                             <input type="file" name="employee_photo" accept=".pdf,.png,.jpeg,.jpg" class="form-control">
@@ -101,11 +106,7 @@
     <div class="col-md-3">
 
         <?php if (!empty($employee->signature_file)) { ?>
-            <div style="margin-bottom:8px;">
-                <img src="<?= base_url('public/employee/' . $employee->signature_file) ?>"
-                     width="120"
-                     style="border:1px solid #ddd; padding:3px;">
-            </div>
+            <?php $this->load->view('includes/file_preview', array('file' => $employee->signature_file)); ?>
 
             <input type="hidden" name="old_signature_file"
                    value="<?= $employee->signature_file ?>">
@@ -133,6 +134,7 @@
                                     <option value="accounts" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'accounts') ? 'selected' : '' ?>>Accounts</option>
                                     <option value="management" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'management') ? 'selected' : '' ?>>Management</option>
                                     <option value="complaints" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'complaints') ? 'selected' : '' ?>>Complaints</option>
+                                    <option value="technician" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'technician') ? 'selected' : '' ?>>Technician</option>
                                     <option value="hr" <?= (isset($employee->dashboard_id) && $employee->dashboard_id == 'hr') ? 'selected' : '' ?>>HR</option>
                                 <?php endif; ?>
                             </select>
@@ -204,7 +206,7 @@
                         <label class="col-md-3 col-form-label">Upload Labor Card</label>
                         <div class="col-md-3">
                             <?php if ($employee->labor_card_image): ?>
-                                <img src="<?= base_url('public/employee//' . $employee->labor_card_image) ?>" width="80" class="mb-2"><br>
+                                <?php $this->load->view('includes/file_preview', array('file' => $employee->labor_card_image)); ?>
                                 <input type="hidden" name="old_labor_card_image" value="<?= $employee->labor_card_image ?>">
                             <?php endif; ?>
                             <input type="file" name="labor_card_image" accept=".pdf,.png,.jpeg,.jpg" class="form-control">
@@ -235,7 +237,7 @@
                         <label class="col-md-2 col-form-label">Upload EID</label>
                         <div class="col-md-3">
                             <?php if ($employee->eid_image): ?>
-                                <img src="<?= base_url('public/employee/' . $employee->eid_image) ?>" width="80" class="mb-2"><br>
+                                <?php $this->load->view('includes/file_preview', array('file' => $employee->eid_image)); ?>
                                 <input type="hidden" name="old_eid_image" value="<?= $employee->eid_image ?>">
                             <?php endif; ?>
                             <input type="file" name="eid_image" accept=".pdf,.png,.jpeg,.jpg" class="form-control">
@@ -252,6 +254,7 @@
                                 <option value="">Select</option>
                                 <option value="Bank" <?= ($employee->salary_mode == 'Bank') ? 'selected' : '' ?>>Bank</option>
                                 <option value="Cash" <?= ($employee->salary_mode == 'Cash') ? 'selected' : '' ?>>Cash</option>
+                                <option value="Card" <?= ($employee->salary_mode == 'Card') ? 'selected' : '' ?>>Card</option>
                             </select>
                         </div>
 
@@ -288,3 +291,5 @@
         </div>
     </div>
 </div>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#employee_edit', 'dup_type' => 'employee', 'dup_id' => $employee->employee_id)); ?>
+<?php $this->load->view('includes/employee_form_rules', array('rules_form' => '#employee_edit', 'has_labor' => !empty($employee->labor_card_image), 'has_eid' => !empty($employee->eid_image))); ?>

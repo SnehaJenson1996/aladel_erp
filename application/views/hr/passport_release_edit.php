@@ -108,7 +108,8 @@
             </div>
 
             <!-- Submit -->
-            <div class="form-group text-center">
+            <div class="clearfix"></div>
+            <div class="form-actions text-center">
                 <input type="hidden" name="id" value="<?= $record1->emp_docId ?? ''; ?>">
                 <button type="submit" class="btn btn-success"><i class="fa fa-save"></i> Update</button>
                 <a href="<?= base_url('index.php/Hr/view_passport_release_list'); ?>" class="btn btn-dark">
@@ -123,6 +124,8 @@
 <!-- Styles -->
 <style>
     .form-group label { font-weight: 600; }
+    .form-actions { clear: both; margin-top: 20px; padding-top: 15px; border-top: 1px solid #e5e5e5; }
+    .form-actions .btn { min-width: 110px; margin: 0 6px 8px; }
     .form-control { font-size: 13px !important; }
 </style>
 
@@ -130,3 +133,4 @@
 <script>
     var is_edit = true; // disable get_user_info in edit mode
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'passport_release', 'dup_id' => $record1->emp_docId)); ?>

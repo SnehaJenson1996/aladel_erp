@@ -242,7 +242,7 @@
     // document.getElementById("application_date").setAttribute('min', mindate);
     document.getElementById("start_date").setAttribute('min', mindate);
     document.getElementById("end_date").setAttribute('min', mindate);
-    document.getElementById("last_date").setAttribute('min', mindate);
+    // Joining Date From Last Leave is checked against Leave To (see leave_form_rules)
     console.log(mindate);
 
 
@@ -355,3 +355,4 @@
     //     retur n parts[2] + "-" + parts[1] + "-" + parts[0];
     // }
 </script> -->
+<?php $this->load->view('includes/leave_form_rules', array('leave_form' => 'main', 'joined_field' => 'last_date')); ?>

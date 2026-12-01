@@ -130,3 +130,5 @@
         $(this).closest('tr').remove();
     });
 </script> -->
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'corporate_file', 'dup_id' => '')); ?>
+<?php $this->load->view('includes/upload_check'); ?>

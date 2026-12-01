@@ -49,6 +49,13 @@
         </div>
       </div>
 
+      <!-- Leave being resumed from -->
+      <div class="form-group row" id="leave_row" style="display:none;">
+        <label class="col-sm-3 control-label">Resuming From Leave: <span class="text-danger">*</span></label>
+        <div class="col-sm-5">
+          <select class="form-control" name="leave_id" id="leave_id"></select>
+        </div>
+      </div>
       <!-- Offer Letter -->
       <div class="form-group row">
         <label class="col-sm-3 control-label">Receive Offer Letter? <span class="text-danger">*</span></label>
@@ -105,6 +112,27 @@
     });
 
     function calculate_total_days() {}
+    $(document).ready(function () {
+        var leaves = <?= json_encode($open_leaves) ?>;
+        var day = function (d) { return d.split('-').reverse().join('-'); };
+        function showLeaves() {
+            var resuming = $('#joining_type').val() === 'Resuming After Leave';
+            var employee = String($('#employee_id').val());
+            var $leave = $('#leave_id').empty();
+            var own = $.grep(leaves, function (l) { return String(l.employee_id) === employee; });
+            $leave.append(new Option(own.length ? 'Select leave' : 'No approved leave awaiting rejoining', ''));
+            $.each(own, function (i, l) {
+                $leave.append(new Option(l.leave_code + ' (' + day(l.start_date) + ' to ' + day(l.end_date) + ')', l.leave_id));
+            });
+            if (own.length === 1) {
+                $leave.val(own[0].leave_id);
+            }
+            $leave.prop('required', resuming);
+            $('#leave_row').toggle(resuming);
+        }
+        $('#employee_id, #joining_type').on('change', showLeaves);
+        showLeaves();
+    });
 
     document.getElementById("main").addEventListener("submit", function (e) {
 

@@ -106,6 +106,227 @@ class Company_model extends CI_Model {
         $next_id = $query->customer_id + 1;
        return 'CUST' . str_pad($next_id, 3, '0', STR_PAD_LEFT);
     }
+    // Next free code, above every existing employee id and EMP number
+    public function next_employee_code() {
+        $row = $this->db->query("SELECT MAX(employee_id) AS id,
+            MAX(CASE WHEN user_code REGEXP '^EMP[0-9]+$' THEN CAST(SUBSTRING(user_code, 4) AS UNSIGNED) END) AS code
+            FROM employee_master")->row();
+        return 'EMP' . str_pad(max((int) $row->id, (int) $row->code) + 1, 4, '0', STR_PAD_LEFT);
+    }
+
+    // The employee's own code; one is assigned if the record has none
+    public function employee_code_for($employee) {
+        if (!$employee) {
+            return '';
+        }
+        if (trim((string) $employee->user_code) !== '') {
+            return $employee->user_code;
+        }
+        $code = 'EMP' . str_pad($employee->employee_id, 4, '0', STR_PAD_LEFT);
+        $taken = $this->db->where('user_code', $code)->count_all_results('employee_master');
+        return $taken ? $this->next_employee_code() : $code;
+    }
+
+    /**
+     * Add/Edit Employee rules. $files says which mandatory uploads are present
+     * (null skips that check, for the pre-submit call where files are not sent).
+     * Returns array('errors' => [...], 'warnings' => [...]).
+     */
+    public function employee_errors($input, $id = null, $files = null) {
+        $text = function ($key) use ($input) {
+            return isset($input[$key]) && is_string($input[$key]) ? trim($input[$key]) : '';
+        };
+        $current = $id ? $this->db->get_where('employee_master', array('employee_id' => (int) $id))->row_array() : null;
+        $changed = function ($key) use ($text, $current) {
+            return !$current || trim((string) $current[$key]) !== $text($key);
+        };
+        $errors = $warnings = array();
+
+        $required = array(
+            'employee_name' => 'Employee Name', 'branch_id' => 'Branch', 'mobile' => 'Mobile Number',
+            'gender' => 'Gender', 'birth_date' => 'Birth Date', 'nationality' => 'Nationality',
+            'joining_date' => 'Date of Joining', 'designation_id' => 'Designation', 'uid_number' => 'UID',
+            'passport_name' => 'Name (as in Passport)', 'passport_number' => 'Passport Number',
+            'passport_issue_date' => 'Passport Issue Date', 'passport_expiry_date' => 'Passport Expiry Date',
+            'passport_issue_place' => 'Passport Issue Place', 'work_permit_no' => 'Work Permit No',
+            'personal_id_no' => 'Personal ID No', 'labor_issue_date' => 'Labor Card Issue Date',
+            'labor_expiry_date' => 'Labor Card Expiry Date', 'eid_number' => 'Emirates ID Number',
+            'eid_issue_date' => 'EID Issue Date', 'eid_expiry_date' => 'EID Expiry Date',
+            'salary_mode' => 'Salary Withdrawing Via',
+        );
+        if ($text('salary_mode') === 'Card') {
+            $required['card_number'] = 'Card Number';
+        }
+        foreach ($required as $key => $label) {
+            if ($text($key) === '') {
+                $errors[] = $label . ' is required.';
+            }
+        }
+        if ($files !== null) {
+            foreach (array('labor_card_image' => 'Labor Card', 'eid_image' => 'Emirates ID') as $key => $label) {
+                if (empty($files[$key])) {
+                    $errors[] = 'Upload ' . $label . ' is required.';
+                }
+            }
+        }
+
+        // Formats are checked only on new or edited values
+        $compact = function ($key) use ($text) {
+            return str_replace(array(' ', '-'), '', $text($key));
+        };
+        $mobile_ok = true;
+        if ($text('mobile') !== '' && $changed('mobile') && !preg_match('/^(05|(\+|00)?9715)\d{8}$/', $compact('mobile'))) {
+            $errors[] = 'Enter a valid Mobile Number (05XXXXXXXX or +9715XXXXXXXX).';
+            $mobile_ok = false;
+        }
+        if ($text('eid_number') !== '' && $changed('eid_number') && !preg_match('/^784\d{12}$/', $compact('eid_number'))) {
+            $errors[] = 'Enter a valid Emirates ID Number (784-YYYY-NNNNNNN-N).';
+        }
+        if ($text('passport_number') !== '' && $changed('passport_number') && !preg_match('/^[A-Za-z0-9]{6,15}$/', $text('passport_number'))) {
+            $errors[] = 'Passport Number must be 6 to 15 letters and digits.';
+        }
+
+        // 05X, +971 5X and 009715X are the same number
+        $phone = function ($v) {
+            return preg_replace('/^(00971|971|0)/', '', preg_replace('/\D/', '', (string) $v));
+        };
+        if ($mobile_ok && $phone($text('mobile')) !== '' && (!$current || $phone($current['mobile']) !== $phone($text('mobile')))) {
+            $this->db->select('employee_id, employee_name, mobile')->where("mobile <> ''", null, false);
+            foreach ($this->db->get('employee_master')->result() as $other) {
+                if ($other->employee_id != $id && $phone($other->mobile) === $phone($text('mobile'))) {
+                    $errors[] = 'Mobile Number already exists (used by ' . $other->employee_name . ').';
+                    break;
+                }
+            }
+        }
+
+        // Y-m-d strings compare correctly as text
+        $today = date('Y-m-d');
+        $birth = $text('birth_date');
+        $joining = $text('joining_date');
+        if ($birth !== '' && $birth > $today) {
+            $errors[] = 'Birth Date cannot be in the future.';
+        }
+        if ($joining !== '' && $joining > $today) {
+            $errors[] = 'Date of Joining cannot be in the future.';
+        }
+        if ($birth !== '' && $joining !== '' && $joining < $birth) {
+            $errors[] = 'Date of Joining cannot be before Birth Date.';
+        }
+        foreach (array('passport' => 'Passport', 'labor' => 'Labor Card', 'eid' => 'EID') as $prefix => $label) {
+            $issue = $text($prefix . '_issue_date');
+            $expiry = $text($prefix . '_expiry_date');
+            if ($issue !== '' && $expiry !== '' && $expiry <= $issue) {
+                $errors[] = $label . ' Expiry Date must be after the Issue Date.';
+            } elseif ($expiry !== '' && $expiry < $today) {
+                $warnings[] = $label . ' has already expired.';
+            }
+        }
+
+        return array(
+            'errors'   => array_merge($errors, $this->duplicate_errors('employee', $input, $id)),
+            'warnings' => $warnings,
+        );
+    }
+
+    // Modules that hold records for this employee
+    public function employee_usage($id) {
+        $uses = array(
+            'Salary Structure' => array('salary_structure', 'emp_id'),
+            'Monthly Salary'   => array('employee_monthly_salary', 'emp_id'),
+            'Leave'            => array('employee_leave', 'employee_id'),
+            'Joining'          => array('employee_joining', 'employee_id'),
+            'Attendance'       => array('employee_attendance', 'employee_id'),
+            'Overtime'         => array('employee_overtime', 'employee_id'),
+            'Resignation'      => array('employee_resignation', 'employee_id'),
+            'Employee Documents' => array('employee_document_details', 'emp_id'),
+            'Projects'         => array('project_technicians', 'technician_id'),
+        );
+        $found = array();
+        foreach ($uses as $label => $use) {
+            if ($this->db->where($use[1], (int) $id)->count_all_results($use[0]) > 0) {
+                $found[] = $label;
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * Values that must be unique, per record type.
+     * 'fields' is column => array(label, posted field name, is_name).
+     */
+    private function unique_rules($type) {
+        $rules = array(
+            'employee' => array('table' => 'employee_master', 'key' => 'employee_id', 'owner' => 'employee_name', 'fields' => array(
+                'employee_name'   => array('Employee Name', 'employee_name', true),
+                'user_code'       => array('Employee Code', 'employee_code', false),
+                'uid_number'      => array('UID Number', 'uid_number', false),
+                'passport_number' => array('Passport Number', 'passport_number', false),
+                'work_permit_no'  => array('Work Permit Number', 'work_permit_no', false),
+                'personal_id_no'  => array('Personal ID Number', 'personal_id_no', false),
+                'eid_number'      => array('Emirates ID Number', 'eid_number', false),
+                'card_number'     => array('Salary Card Number', 'card_number', false),
+            )),
+            'customer' => array('table' => 'customer_master', 'key' => 'customer_id', 'owner' => 'customer_name', 'fields' => array(
+                'customer_TR_no' => array('TRN Number', 'trn_no', false),
+                'customer_TL_no' => array('Trade License Number', 'trade_license_no', false),
+            )),
+            'supplier' => array('table' => 'supplier_master', 'key' => 'supplier_id', 'owner' => 'supplier_name', 'fields' => array(
+                'trn_no'           => array('TRN Number', 'trn_no', false),
+                'trade_licence_no' => array('Trade License Number', 'trade_license_no', false),
+            )),
+            'corporate_file' => array('table' => 'corporate_file', 'key' => 'cop_id', 'owner' => 'document_name', 'fields' => array(
+                'card_no' => array('Licence/Card Number', 'card_no', false),
+            )),
+        );
+        return isset($rules[$type]) ? $rules[$type] : null;
+    }
+
+    /**
+     * Error messages for posted values already used by another record.
+     * Numbers ignore case, spaces and hyphens; names ignore case and outer spaces.
+     * A value left unchanged on edit is accepted, so old duplicates stay editable.
+     */
+    public function duplicate_errors($type, $input, $id = null) {
+        $rule = $this->unique_rules($type);
+        if (!$rule) {
+            return array();
+        }
+
+        $current = $id ? $this->db->get_where($rule['table'], array($rule['key'] => (int) $id))->row_array() : null;
+        $errors = array();
+
+        foreach ($rule['fields'] as $column => $field) {
+            list($label, $posted, $is_name) = $field;
+            $value = isset($input[$posted]) && is_string($input[$posted]) ? trim($input[$posted]) : '';
+            $normalise = function ($v) use ($is_name) {
+                $v = trim((string) $v);
+                return strtoupper($is_name ? $v : str_replace(array(' ', '-'), '', $v));
+            };
+            $key = $normalise($value);
+
+            // blanks and placeholders are not real numbers
+            if (in_array($key, array('', 'NA', 'N/A', 'NIL'), true)) {
+                continue;
+            }
+            if ($current && $normalise($current[$column]) === $key) {
+                continue;
+            }
+
+            $expr = $is_name ? "UPPER(TRIM($column))" : "UPPER(REPLACE(REPLACE(TRIM($column), ' ', ''), '-', ''))";
+            $this->db->select($rule['owner'].' AS owner')->where($expr.' = '.$this->db->escape($key), null, false);
+            if ($id) {
+                $this->db->where($rule['key'].' !=', (int) $id);
+            }
+            $match = $this->db->limit(1)->get($rule['table'])->row();
+            if ($match) {
+                $errors[] = $label.' "'.$value.'" already exists'.($is_name ? '.' : ' (used by '.$match->owner.').');
+            }
+        }
+
+        return $errors;
+    }
+
     /**
      * Rules shared by Add, Edit and the New Customer popup.
      * $input is the posted form; returns a list of error messages (empty = valid).
@@ -153,6 +374,8 @@ class Company_model extends CI_Model {
         if ($name !== '' && $phone !== '' && $this->is_duplicate_customer($name, $phone, $customer_id)) {
             $errors[] = 'A customer with the same name and contact number already exists.';
         }
+
+        $errors = array_merge($errors, $this->duplicate_errors('customer', $input, $customer_id));
 
         return $errors;
     }

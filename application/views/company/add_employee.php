@@ -54,6 +54,7 @@ label,h4 {
                                     <option value="">Select</option>
                                     <option value="Male" >Male</option>
                                     <option value="Female" >Female</option>
+                                    <option value="Other" >Other</option>
                                 </select>
                             </div>
                         </div>
@@ -102,7 +103,7 @@ label,h4 {
                         <div class="form-group row">
                             <label class="col-md-3 col-form-label">Employee Code <span class="text-danger">*</label></label>
                             <div class="col-md-3">
-                                <input type="text" name="employee_code" id="employee_code" class="form-control" value="<?= $user_code?>" required>
+                                <input type="text" name="employee_code" id="employee_code" class="form-control" value="<?= $user_code?>" readonly required>
                             </div>
 
                             <label class="col-md-2 col-form-label">Digital Signature</label>
@@ -124,6 +125,7 @@ label,h4 {
                                     <option value="accounts">Accounts</option>
                                     <option value="management">Management</option>
                                     <option value="complaints">Complaints</option>
+                                    <option value="technician">Technician</option>
                                     <option value="hr">HR</option>
                                 </select>
                             </div>
@@ -236,6 +238,7 @@ label,h4 {
                                     <option value="">Select</option>
                                     <option value="Bank" >Bank</option>
                                     <option value="Cash" >Cash</option>
+                                    <option value="Card" >Card</option>
                                 </select>
                             </div>
 
@@ -421,3 +424,5 @@ $(document).ready(function () {
 
 });
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#employee', 'dup_type' => 'employee', 'dup_id' => '')); ?>
+<?php $this->load->view('includes/employee_form_rules', array('rules_form' => '#employee', 'has_labor' => false, 'has_eid' => false)); ?>

@@ -80,6 +80,29 @@
                     <!-- Enquiry -->
                     <div class="tab-pane fade <?= ($menu_status == 1) ? 'active show' : '' ?>" id="home" role="tabpanel" aria-labelledby="home-tab">
                         <?php $this->load->view('crm/include/enquiry.php') ?>
+
+                        <?php if ($mode === 'view'): ?>
+                            <?php $this->load->view('crm/include/enquiry_attachments') ?>
+                        <?php else: ?>
+                            <form method="post" enctype="multipart/form-data"
+                                  action="<?= base_url('index.php/CRM/update_enquiry_attachments/' . $enquiry_data['enquiry_id']) ?>">
+                                <h4>Location &amp; Files</h4>
+                                <hr>
+                                <?php $this->load->view('crm/include/enquiry_attachments', array('can_remove' => true)) ?>
+                                <div class="row">
+                                    <div class="col-md-6 form-group">
+                                        <label>Add / Change Location Link</label>
+                                        <input type="url" name="location_link" class="form-control" maxlength="1000"
+                                               placeholder="Paste the Google Maps link"
+                                               value="<?= html_escape($enquiry_data['location_link']) ?>">
+                                    </div>
+                                    <div class="col-md-6 form-group">
+                                        <?php $this->load->view('crm/include/enquiry_file_input') ?>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-success">Save Location &amp; Files</button>
+                            </form>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Site Survey -->
@@ -157,6 +180,8 @@ $(document).ready(function() {
             } else {
                 totalHoursField.value = "";
             }
+        } else {
+            totalHoursField.value = "";
         }
     }
 

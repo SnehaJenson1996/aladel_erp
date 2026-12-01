@@ -428,3 +428,4 @@ $("#supplier_form").on("submit", function (e) {
 });
    
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#supplier_form', 'dup_type' => 'supplier', 'dup_id' => '')); ?>

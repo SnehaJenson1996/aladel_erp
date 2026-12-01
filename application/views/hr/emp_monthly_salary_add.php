@@ -201,63 +201,38 @@
 <script>
 $(document).ready(function(){
 
-    function calculateRow(row){
+    function value(row, field){
+        return parseFloat(row.find('input[name^="' + field + '["]').val()) || 0;
+    }
 
-        // var basic = parseFloat(row.find('input[name^="basic_salary"]').val()) || 0;
-        var basic = parseFloat(row.find('input[name^="earned_basic"]').val()) || 0;
-        var allowance = parseFloat(row.find('input[name^="allowances"]').val()) || 0;
-        var deduction = parseFloat(row.find('input[name^="deductions"]').val()) || 0;
-        var overtime = parseFloat(row.find('input[name^="overtime"]').val()) || 0;
+    function calculateRow(row, basicChanged){
 
-        var gross = basic + allowance + overtime;
-        var net = gross - deduction;
+        // A changed basic salary re-derives the pro-rated basic and the overtime amount
+        if (basicChanged) {
+            var workingDays = parseFloat(row.find('td:eq(2)').text()) || 0;
+            var basic = value(row, 'basic_salary');
+            var perDay = workingDays > 0 ? basic / workingDays : 0;
+
+            row.find('input[name^="earned_basic["]').val(perDay * value(row, 'payable_days'));
+            // same rule as Hr::add_monthly_salary: hourly rate x 1.25
+            row.find('input[name^="overtime_amt["]').val((value(row, 'overtime') * perDay / 8 * 1.25).toFixed(2));
+        }
+
+        var gross = value(row, 'earned_basic') + value(row, 'allowances') + value(row, 'overtime_amt');
+        var net = gross - value(row, 'deductions');
+
+        // no payable days means no salary
+        if (value(row, 'payable_days') <= 0) {
+            gross = net = 0;
+        }
 
         row.find('.gross').val(gross.toFixed(2));
         row.find('.net').val(net.toFixed(2));
     }
 
-    $('.calc').on('keyup change', function(){
-        calculateRow($(this).closest('tr'));
+    $('.calc').on('input change', function(){
+        calculateRow($(this).closest('tr'), this.name.indexOf('basic_salary[') === 0);
     });
 
 });
-
-
-$(document).on('keyup change','.attendance_calc',function(){
-
-    var row = $(this).closest('tr');
-
-    var working_days = parseFloat(row.find('td:eq(2)').text()) || 0;
-
-    var half_days = parseFloat(row.find('input[name^="half_days"]').val()) || 0;
-    var absent_days = parseFloat(row.find('input[name^="absent_days"]').val()) || 0;
-
-    var basic_salary = parseFloat(row.find('input[name^="basic_salary"]').val()) || 0;
-
-    var present_days = working_days - absent_days - half_days;
-
-    var payable_days = present_days + (half_days * 0.5);
-
-    row.find('.payable_days').val(payable_days.toFixed(1));
-
-
-    // Recalculate earned basic
-    var earned_basic = (basic_salary / working_days) * payable_days;
-
-    row.find('input[name^="earned_basic"]').val(earned_basic.toFixed(2));
-
-
-    // Recalculate gross and net
-    var allowance = parseFloat(row.find('input[name^="allowances"]').val()) || 0;
-    var deduction = parseFloat(row.find('input[name^="deductions"]').val()) || 0;
-    var overtime = parseFloat(row.find('input[name^="overtime"]').val()) || 0;
-
-    var gross = earned_basic + allowance + overtime;
-    var net = gross - deduction;
-
-    row.find('.gross').val(gross.toFixed(2));
-    row.find('.net').val(net.toFixed(2));
-
-});
-
 </script>

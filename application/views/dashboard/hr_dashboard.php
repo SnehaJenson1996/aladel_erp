@@ -4,6 +4,7 @@ $attendance_today = isset($attendance_today) ? $attendance_today : [];
 $pending_leave_requests = isset($pending_leave_requests) ? $pending_leave_requests : [];
 $birthdays_today = isset($birthdays_today) ? $birthdays_today : [];
 $probation_due = isset($probation_due) ? $probation_due : [];
+$expiring_documents = isset($expiring_documents) ? $expiring_documents : [];
 ?>
 
 <style>
@@ -212,6 +213,46 @@ $probation_due = isset($probation_due) ? $probation_due : [];
             </div>
         </div> -->
 
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="dashboard-panel">
+                <div class="panel-header">
+                    Document Expiry Alerts (expired or due within 30 days)
+                    <span class="metric-box"><?= count($expiring_documents) ?></span>
+                </div>
+                <div class="panel-body" style="max-height: 320px; overflow-y: auto;">
+                    <?php if (!empty($expiring_documents)) { ?>
+                        <table class="table table-condensed">
+                            <thead>
+                                <tr><th>Type</th><th>Document / Employee</th><th>Number</th><th>Expiry Date</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($expiring_documents as $doc) { ?>
+                                    <?php $link = $doc->doc_type === 'Corporate File' ? 'Hr/edit_corporate_file/' : 'Company/edit_employee/'; ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($doc->doc_type) ?></td>
+                                        <td><a href="<?= base_url('index.php/' . $link . $doc->record_id) ?>"><?= htmlspecialchars((string) $doc->holder) ?></a></td>
+                                        <td><?= htmlspecialchars((string) $doc->doc_no) ?></td>
+                                        <td><?= date('d-M-Y', strtotime($doc->expiry_date)) ?></td>
+                                        <td>
+                                            <?php if ($doc->days_left < 0) { ?>
+                                                <span class="label label-danger" style="color:#fff;">Expired <?= abs($doc->days_left) ?> day(s) ago</span>
+                                            <?php } else { ?>
+                                                <span class="label label-warning" style="color:#fff;"><?= $doc->days_left === 0 ? 'Expires today' : 'Expires in ' . $doc->days_left . ' day(s)' ?></span>
+                                            <?php } ?>
+                                        </td>
+                                    </tr>
+                                <?php } ?>
+                            </tbody>
+                        </table>
+                    <?php } else { ?>
+                        <p class="text-muted">No documents are expired or expiring in the next 30 days.</p>
+                    <?php } ?>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="row">

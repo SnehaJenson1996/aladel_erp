@@ -16,6 +16,32 @@ class Crm_model extends CI_Model {
 		}
 
 	}
+	public function get_enquiry_files($enquiry_id)
+	{
+		return $this->db->where('enquiry_id', $enquiry_id)
+						->order_by('attachment_id')
+						->get('enquiry_attachments')
+						->result();
+	}
+	public function insert_enquiry_file($data)
+	{
+		return $this->db->insert('enquiry_attachments', $data);
+	}
+	// scoped by enquiry so one enquiry's form cannot remove another's file
+	public function delete_enquiry_file($enquiry_id, $attachment_id)
+	{
+		$where = array('enquiry_id' => $enquiry_id, 'attachment_id' => $attachment_id);
+		$file  = $this->db->get_where('enquiry_attachments', $where)->row();
+		if ($file) {
+			$this->db->delete('enquiry_attachments', $where);
+		}
+		return $file;
+	}
+	// site survey details are locked once the enquiry has an estimation
+	public function has_estimation($enquiry_id)
+	{
+		return $this->db->where('enquiry_id', (int) $enquiry_id)->count_all_results('estimation_master') > 0;
+	}
 	public function insert_site_survey($data){
 		$this->db->insert('site_survey_master', $data);
 
@@ -59,7 +85,9 @@ return $this->db->get()->result();
 	}
 
 	//By assigned Person
-	public function get_enquiry_for_survey($userid) {
+	// Dropdown: surveys not yet submitted and without an estimation.
+	// $keep = enquiry opened through an Edit link, listed even if already submitted.
+	public function get_enquiry_for_survey($userid, $keep = 0) {
 		// DISTINCT: an enquiry with several active survey rows is listed once
 		$this->db->distinct();
 		$this->db->select('EM.*');
@@ -69,11 +97,28 @@ return $this->db->get()->result();
 		if (!empty($userid)) {
 			$this->db->where('SM.assigned_person_id', $userid);
 		}
-		// $this->db->where('SM.survey_status', 1);
 		$this->db->where('SM.active', 1);
+		$this->db->where('NOT EXISTS (SELECT 1 FROM estimation_master es WHERE es.enquiry_id = EM.enquiry_id)', NULL, FALSE);
+		// survey_status 2 = submitted
+		$this->db->where('(COALESCE(SM.survey_status, 0) <> 2 OR EM.enquiry_id = ' . (int) $keep . ')', NULL, FALSE);
 		$this->db->order_by('EM.enquiry_id', 'DESC'); // latest enquiry first
 		return $this->db->get()->result();
    }
+	// Survey Enquiry List: completed surveys that can still be edited (no estimation yet)
+	public function get_survey_edit_list($userid) {
+		$this->db->select('EM.enquiry_id, EM.enquiry_code, EM.project_name, CM.customer_name, SM.scheduled_date');
+		$this->db->where('SM.survey_status', 2);
+		$this->db->where('NOT EXISTS (SELECT 1 FROM estimation_master es WHERE es.enquiry_id = EM.enquiry_id)', NULL, FALSE);
+		$this->db->from('site_survey_master as SM');
+		$this->db->join('enquiry_master as EM', 'EM.enquiry_id = SM.enquiry_id');
+		$this->db->join('customer_master as CM', 'CM.customer_id = EM.enquiry_customer', 'left');
+		if (!empty($userid)) {
+			$this->db->where('SM.assigned_person_id', $userid);
+		}
+		$this->db->where('SM.active', 1);
+		$this->db->order_by('EM.enquiry_id', 'DESC');
+		return $this->db->get()->result();
+	}
    public function get_enquiry_for_survey_by_id($userid) {
 		$this->db->select('SM.*, EM.*'); 
 		$this->db->from('site_survey_master as SM');	
@@ -436,6 +481,8 @@ public function list_survey_reports($survey_id = null)
         GROUP_CONCAT(sf.file_name) as file_names
     ');
 
+		// for the Edit button: only the current survey, and only until an estimation exists
+		$this->db->select('ssm.active AS survey_active, EXISTS(SELECT 1 FROM estimation_master es WHERE es.enquiry_id = em.enquiry_id) AS has_estimation', FALSE);
     $this->db->from('enquiry_master em');
 
     $this->db->join('site_survey_master ssm', 'ssm.enquiry_id = em.enquiry_id', 'inner');
@@ -483,6 +530,7 @@ public function list_survey_reports_by_technicians_id($employee_id = null)
 			em.project_subject,
 			em.project_location,
 
+			cm.customer_name,
 			ssm.survey_id,
 			ssm.scheduled_date,
 			ssm.start_time,
@@ -495,7 +543,12 @@ public function list_survey_reports_by_technicians_id($employee_id = null)
 			ssm.survey_comments,
 			ssm.material_details,
 			ssm.visit_type,
+			ssm.visit_start_date,
+			ssm.visit_end_date,
+			ssm.technician_status,
 			ssm.payment_status,
+			ssm.payment_remark,
+			ssm.technician_comments,
 			ssm.updated_on,
 
 			bm.branch_name,
@@ -503,7 +556,10 @@ public function list_survey_reports_by_technicians_id($employee_id = null)
 			emps.employee_name as surveyor,
 			GROUP_CONCAT(sf.file_name) as file_names
 		');
+		// for the Edit button: only the current survey, and only until an estimation exists
+		$this->db->select('ssm.active AS survey_active, EXISTS(SELECT 1 FROM estimation_master es WHERE es.enquiry_id = em.enquiry_id) AS has_estimation', FALSE);
 		$this->db->from('enquiry_master em');
+		$this->db->join('customer_master cm', 'cm.customer_id = em.enquiry_customer', 'left');
 		$this->db->join('site_survey_master ssm', 'ssm.enquiry_id = em.enquiry_id', 'inner');
 		$this->db->join('survey_files sf', 'sf.survey_id = ssm.survey_id', 'left');
 		$this->db->join('branch_master bm', 'bm.branch_id = em.branch_id', 'left');

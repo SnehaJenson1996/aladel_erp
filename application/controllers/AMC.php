@@ -740,6 +740,15 @@ if ($branch_details && !empty($branch_details->branch_footer)) {
     $data['summary_records'] = $this->Amc_model->get_ppm_summ_with_id($id);
     $data['detail_records'] = $this->Amc_model->get_ppm_details_with_id($id);
 
+    // submitted visit reports, for the Print buttons in the schedule summary
+    $this->load->model('Ppm_portal_model', 'ppm_portal');
+    $data['visit_reports'] = array();
+    foreach ($data['summary_records'] as $row) {
+        foreach ($this->ppm_portal->get_reports_for_visit($id, $row->ppm_num) as $rp) {
+            if ($rp->status === 'Submitted') $data['visit_reports'][$row->ppm_num][] = $rp;
+        }
+    }
+
     $data['main_content'] = 'amc/ppm_edit.php';
     $this->load->view('includes/template.php', $data);
 }
@@ -942,75 +951,40 @@ $this->load->model('Hr_model');
         echo "<tr><td colspan='6' class='text-center text-danger'>No banks found for this branch</td></tr>";
     }
 }
+// filters shared by the PPM report page and its printout; dates default to the current month
+private function ppm_report_data()
+{
+    $data['from']        = $this->input->post('from') ?: date('Y-m-01');
+    $data['to']          = $this->input->post('to') ?: date('Y-m-t');
+    $data['customer_id'] = (int)$this->input->post('customer_id');
+    $data['surveyor_id'] = (int)$this->input->post('surveyor_id');
+    $data['records']     = $this->Amc_model->get_ppm_visit_report($data['from'], $data['to'], $data['customer_id'], $data['surveyor_id']);
+    $data['customers']   = $this->Amc_model->get_ppm_report_customers();
+    $data['surveyors']   = $this->Amc_model->get_ppm_report_surveyors();
+    return $data;
+}
+
 function ppm_report()
 {
+    $data = $this->ppm_report_data();
     $data['title'] = "PPM Report";
-
-    $data['from'] = $this->input->post('from') ?? date('Y-m-01');
-    $data['to']   = $this->input->post('to') ?? date('Y-m-d');
-
-    $data['project_name'] = "";
-    $data['status'] = "";
-    $data['ppm_code'] = "";
-
-    // FIX DEFAULT HERE ALSO
-    $data['rpt_type'] = $this->input->post('rpt_type') ?? "Summary";
-
-    $this->load->model('Amc_model');
-
-    $data['projects'] = $this->Amc_model->get_ppm_project_list();
-    $data['records']  = $this->Amc_model->get_ppm_records();
     $data['main_content'] = 'amc/ppm_report.php';
     $this->load->view('includes/template.php', $data);
 }
 
 function get_ppm_report()
 {
-     $data['title'] = "PPM Report";
-
-     $data['from'] = $this->input->post('from') ?? date('Y-m-01');
-    $data['to']   = $this->input->post('to') ?? date('Y-m-d');
-
-    $data['status']       = $this->input->post('status');
-    $data['project_name'] = $this->input->post('project_name');
-    $data['ppm_code']     = $this->input->post('ppm_code');
-
-    $data['rpt_type'] = $this->input->post('rpt_type');
-
-    if (empty($data['rpt_type'])) {
-        $data['rpt_type'] = "Summary";
-    }
-
-    $this->load->model('Amc_model');
-
-    $data['projects'] = $this->Amc_model->get_ppm_project_list();
-
-    $data['records'] = $this->Amc_model->get_ppm_records(
-        $data['from'],
-        $data['to']
-    );
-
-    // attach details for detailed view
-    foreach ($data['records'] as $r) {
-        $r->details = $this->Amc_model->get_ppm_details($r->ppm_id);
-    }
-    $data['main_content'] = 'amc/ppm_report.php';
-    $this->load->view('includes/template.php', $data);
+    $this->ppm_report();
 }
 
 function print_ppm_report()
 	{
-	$data['from'] = $this->input->post('from');
-	$data['to'] = $this->input->post('to');
+	$data = $this->ppm_report_data();
 	// $data['status'] =$this->input->post('status');
 	// $data['rpt_type'] = $this->input->post('rpt_type');
     $this->load->model('Amc_model');
 
-	$data['records'] = $this->Amc_model->get_ppm_records(
-        $data['from'],
-        $data['to']
-    );
-
+	
 	$this->load->model('Users_model');
 	$data['customer_list']=$this->Users_model->get_customer_list();
 	$data['supplier_records']=$this->Users_model->get_supplier_list();

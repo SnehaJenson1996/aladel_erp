@@ -3,12 +3,17 @@ $base   = base_url('index.php/Ppm_portal/visit/' . $visit->ppm_master_id . '/' .
 $e = function ($s) { return htmlspecialchars((string)$s); };
 $locked = $visit->ppm_status === 'Finished';   // completed visits are view and print only
 
+// PPM01 -> "1st Visit", PPM02 -> "2nd Visit" ...
+$visit_no = (int)preg_replace('/\D/', '', (string)$visit->ppm_num);
+$suffix = ($visit_no % 100 >= 11 && $visit_no % 100 <= 13) ? 'th' : (array(1 => 'st', 2 => 'nd', 3 => 'rd')[$visit_no % 10] ?? 'th');
+$default_label = $visit_no ? $visit_no . $suffix . ' Visit' : (string)$visit->ppm_num;
+
 // header values: saved report first, otherwise defaults from the visit / unit
 $h = array(
   'report_no'   => $report_no,
   'title'       => $report->report_title ?? ($equipment->report_title ?? ''),
   'customer'    => $report->header_customer ?? $visit->customer_name,
-  'visit_label' => $report->visit_label ?? '',
+  'visit_label' => ($report->visit_label ?? '') ?: $default_label,   // filled in for the technician, still editable
   'location'    => $report->location_reference ?? '',
   'brand'       => $report->brand_model ?? '',
   'staff'       => $report->tech_name ?? $tech_name,
@@ -148,7 +153,13 @@ $h = array(
       </div>
       <?php } ?>
 
-      <?php if ($visit->ppm_status === 'Finished') { ?>
+      <?php if ($visit->ppm_status !== 'Finished' && $has_reports) { ?>
+      <form method="post" action="<?php echo base_url('index.php/Ppm_portal/finish'); ?>" onsubmit="var f = this; ppmConfirm('Are you sure you want to mark this visit as finished? Make sure every unit has a submitted report.', 'Yes, finish', function () { f.submit(); }); return false;" style="margin-bottom:10px;">
+        <input type="hidden" name="ppm_master_id" value="<?php echo $visit->ppm_master_id; ?>">
+        <input type="hidden" name="ppm_num" value="<?php echo $e($visit->ppm_num); ?>">
+        <button type="submit" class="btn btn-warning btn-sm"><i class="fa fa-check"></i> Mark Visit Finished</button>
+      </form>
+      <?php } elseif ($visit->ppm_status === 'Finished') { ?>
         <div class="alert alert-success">This visit is completed. Its reports can be viewed and printed, but not edited.</div>
       <?php } ?>
     </div>
@@ -159,6 +170,7 @@ $h = array(
       <input type="hidden" name="ppm_num" value="<?php echo $e($visit->ppm_num); ?>">
       <input type="hidden" name="report_id" value="<?php echo $report ? (int)$report->id : 0; ?>"><input type="hidden" name="equipment_type_id" value="<?php echo (int)$equipment->id; ?>">
       <input type="hidden" name="action" id="form_action" value="draft">
+      <input type="hidden" name="form_token" value="<?php echo bin2hex(random_bytes(16)); ?>">
 
       <div class="letterhead">
         <div class="co-name">AL ADEL AUTOMATIC DOORS TR. L.L.C</div>
@@ -181,13 +193,13 @@ $h = array(
           <td style="width:25%;"><b>DATE:</b><input type="date" class="cell" name="visit_date" value="<?php echo $e($report->visit_date ?? date('Y-m-d')); ?>"></td>
         </tr>
         <tr>
-          <td colspan="2"><b>LOCATION REFERENCE:</b><textarea class="cell auto" rows="1" name="location_reference"><?php echo $e($h['location']); ?></textarea></td>
+          <td colspan="2"><b>LOCATION REFERENCE:</b> <span class="no-print" style="color:red;">*</span><textarea class="cell auto" rows="1" name="location_reference"><?php echo $e($h['location']); ?></textarea></td>
           <td colspan="2"><b>STAFF NAME:</b><textarea class="cell auto" rows="1" name="tech_name"><?php echo $e($h['staff']); ?></textarea></td>
         </tr>
         <tr>
           <td colspan="2"><b>BRAND / MODEL:</b><textarea class="cell auto" rows="1" name="brand_model"><?php echo $e($h['brand']); ?></textarea></td>
-          <td><b>TIME IN:</b><input type="time" class="cell" name="time_in" value="<?php echo $e($report->time_in ?? ''); ?>"></td>
-          <td><b>TIME OUT:</b><input type="time" class="cell" name="time_out" value="<?php echo $e($report->time_out ?? ''); ?>"><div id="time_error" class="no-print" style="display:none; color:#d9534f; font-weight:bold;">Time Out must be later than Time In.</div></td>
+          <td><b>TIME IN:</b> <span class="no-print" style="color:red;">*</span><input type="time" class="cell" name="time_in" value="<?php echo $e($report->time_in ?? ''); ?>"></td>
+          <td><b>TIME OUT:</b> <span class="no-print" style="color:red;">*</span><input type="time" class="cell" name="time_out" value="<?php echo $e($report->time_out ?? ''); ?>"><div id="time_error" class="no-print" style="display:none; color:#d9534f; font-weight:bold;">Time Out must be later than Time In.</div></td>
         </tr>
       </table>
 
@@ -241,12 +253,14 @@ $h = array(
       </table>
 
       <div class="no-print" style="margin-top:15px;">
+        <div id="required_error" class="alert alert-danger" style="display:none;"></div>
+        <?php if (!$locked) { ?><p><span style="color:red;">*</span> Required to submit the report</p><?php } ?>
         <?php if ($locked) { /* no save buttons */ } elseif ($report && $report->status === 'Submitted') { ?>
           <div class="alert alert-success">Submitted on <?php echo $e($report->submitted_on); ?>. You can still edit and save changes.</div>
-          <button type="button" class="btn btn-success" onclick="if (timesOk()) submitForm('submit')">Save Changes</button>
+          <button type="button" class="btn btn-success" onclick="if (requiredOk() && timesOk()) submitForm('submit')">Save Changes</button>
         <?php } else { ?>
           <button type="button" class="btn btn-default btn-draft" onclick="if (timesOk()) submitForm('draft')">Save as Draft</button>
-          <button type="button" class="btn btn-success" onclick="if (timesOk()) ppmConfirm('Submit this report?', 'Yes, submit', function () { submitForm('submit'); })">Submit Report</button>
+          <button type="button" class="btn btn-success" onclick="if (requiredOk() && timesOk()) ppmConfirm('Are you sure you want to submit this report?', 'Yes, submit', function () { submitForm('submit'); })">Submit Report</button>
         <?php } ?>
       </div>
     </form>
@@ -264,6 +278,20 @@ $(function () {
   });
   <?php if ($locked) { ?>$('#ppmForm').find('input:not([type=hidden]), select, textarea').prop('disabled', true);<?php } ?>
 });
+
+// submitting needs every starred field: nothing is sent or saved until they are filled
+var requiredFields = { location_reference: 'Location Reference', time_in: 'Time In', time_out: 'Time Out' };
+function requiredOk() {
+  var missing = [], first = null;
+  $.each(requiredFields, function (name, label) {
+    var el = $('#ppmForm [name=' + name + ']'), empty = !$.trim(el.val());
+    el.css('border-color', empty ? '#d9534f' : '');
+    if (empty) { missing.push(label); first = first || el[0]; }
+  });
+  $('#required_error').text('Report not saved. Please fill in: ' + missing.join(', ') + '.').toggle(missing.length > 0);
+  if (first) { first.scrollIntoView({ block: 'center' }); first.focus(); }
+  return !missing.length;
+}
 
 // checked as soon as either time is entered, and again before saving
 function timesOk() {
@@ -325,7 +353,12 @@ function addRow() {
 }
 function delRow(btn) { $(btn).closest('tr').remove(); renumber(); }
 
+$(window).on('pageshow', function (e) { if (e.originalEvent && e.originalEvent.persisted) window.location.reload(); });
+var formSent = false;   // one send per page load, however often a button is tapped
 function submitForm(action) {
+  if (formSent) return;
+  formSent = true;
+  $('#ppmForm button').prop('disabled', true);
   document.getElementById('form_action').value = action;
   document.getElementById('ppmForm').submit();
 }

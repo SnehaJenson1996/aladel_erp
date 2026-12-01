@@ -197,8 +197,17 @@
     //     }
     //     return true;
     // }
-   $('#datatable').DataTable({
-    scrollX: true,
-    autoWidth: false
-});
+    // DataTables loads after this view, so wait for the page; show every employee by default
+    window.addEventListener('load', function () {
+        var $ = window.jQuery;
+        if ($.fn.DataTable.isDataTable('#datatable')) {
+            $('#datatable').DataTable().destroy();
+        }
+        $('#datatable').DataTable({
+            scrollX: true,
+            autoWidth: false,
+            lengthMenu: [[-1, 10, 25, 50], ['All', 10, 25, 50]],
+            pageLength: -1
+        });
+    });
 </script>

@@ -272,7 +272,7 @@ function calculate_total_days() {
     let start = new Date(s);
     let end = new Date(e);
 
-    let diff = Math.ceil((end - start) / (1000*60*60*24)) + 1;
+    let diff = Math.max(0, Math.ceil((end - start) / (1000*60*60*24)) + 1);
 
     document.getElementById('total_date').value = diff;
 }
@@ -280,3 +280,4 @@ function calculate_total_days() {
 document.getElementById('start_date').addEventListener('change', calculate_total_days);
 document.getElementById('end_date').addEventListener('change', calculate_total_days);
 </script>
+<?php $this->load->view('includes/leave_form_rules', array('leave_form' => 'leave_application_form', 'joined_field' => 'joindate_fromlastLeave')); ?>

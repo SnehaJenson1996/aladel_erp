@@ -18,7 +18,7 @@
             <div class="x_title">
 
             </div>
-            <?php $this->load->view('crm/include/survey_report_filters', ['col' => ['date' => 8, 'branch' => 1, 'surveyor' => 5, 'visit' => 11, 'payment' => 12], 'export_cols' => [0,1,2,3,4,5,6,7,8,9,10,11,12,14,15], 'report_title' => 'Survey Report']); ?>
+            <?php $this->load->view('crm/include/survey_report_filters', ['surveyor_label' => 'Technician', 'col' => ['date' => 9, 'branch' => 1, 'customer' => 3, 'surveyor' => 6, 'visit' => 13, 'payment' => 17], 'export_cols' => [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22], 'report_title' => 'Survey Report']); ?>
             <div class="table-responsive">
                 <table id="survey-report-table"
                     class="table table-striped table-bordered dt-responsive"
@@ -28,6 +28,7 @@
                             <th>#</th>
                             <th>Branch</th>
                             <th>Enquiry Code</th>
+                            <th>Customer</th>
                             <th>Project</th>
                             <th>Category</th>
                             <th>Surveyor</th>
@@ -35,9 +36,15 @@
                             <th>Scheduled Hours</th>
                             <th>Actual Date</th>
                             <th>Actual Hours</th>
-                            <th>Survey Comments</th>
+                            <th>Product Comments</th>
+                            <th>Material Details</th>
                             <th>Visit Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Status</th>
                             <th>Payment</th>
+                            <th>Payment Remark</th>
+                            <th>Comments</th>
                             <th>Files</th>
                             <th>Created By</th>
                             <th>Updated On</th>
@@ -52,6 +59,7 @@
                                     <td><?= $i++ ?></td>
                                     <td><?= $survey['branch_name'] ?></td>
                                     <td><?= $survey['enquiry_code'] ?></td>
+                                    <td><?= htmlspecialchars((string)($survey['customer_name'] ?? '')) ?></td>
                                     <td><?= $survey['project_name'] ?></td>
                                     <td><?= $survey['enquiry_category'] ?></td>
                                     <td><?= $survey['surveyor'] ?></td>
@@ -59,9 +67,15 @@
                                     <td><?= $survey['scheduled_hours'] ?></td>
                                     <td><?= $survey['actual_date'] ?></td>
                                     <td><?= $survey['actual_hours'] ?></td>
-                                    <td><?= $survey['survey_comments'] ?></td>
+                                    <td><?= nl2br(htmlspecialchars((string)($survey['survey_comments'] ?? ''))) ?></td>
+                                    <td><?= nl2br(htmlspecialchars((string)($survey['material_details'] ?? ''))) ?></td>
                                     <td><?= htmlspecialchars((string)($survey['visit_type'] ?? '')) ?></td>
+                                    <td><?= $survey['visit_start_date'] ?></td>
+                                    <td><?= $survey['visit_end_date'] ?></td>
+                                    <td><?= htmlspecialchars((string)($survey['technician_status'] ?? '')) ?></td>
                                     <td><?= htmlspecialchars((string)($survey['payment_status'] ?? '')) ?></td>
+                                    <td><?= htmlspecialchars((string)($survey['payment_remark'] ?? '')) ?></td>
+                                    <td><?= htmlspecialchars((string)($survey['technician_comments'] ?? '')) ?></td>
                                     <td>
                                         <?php if (!empty($survey['file_names'])): ?>
                                             <?php foreach (explode(',', $survey['file_names']) as $file): ?>
@@ -76,16 +90,16 @@
                                     <td><?= $survey['preparedby'] ?></td>
                                     <td><?= $survey['updated_on'] ?></td>
                                     <td>
+                                        <?php if ($survey['survey_active'] == 1 && !$survey['has_estimation']): ?>
+                                            <a href="<?= base_url('index.php/CRM/list_site_survey?enquiry=' . (int) $survey['enquiry_id']) ?>"
+                                                class="btn btn-sm btn-warning" title="Edit"><i class="fa fa-pencil"></i> Edit</a>
+                                        <?php endif; ?>
                                         <a href="<?= base_url('index.php/Document_controller/print_survey/' . $survey['survey_id'] . '/' . $survey['enquiry_id']) ?>"
                                             class="btn btn-sm btn-primary">print</a>
 
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr>
-                                <td colspan="14" class="text-center text-muted">No surveys found.</td>
-                            </tr>
                         <?php endif; ?>
                     </tbody>
                 </table>

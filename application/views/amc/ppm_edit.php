@@ -47,6 +47,14 @@
 		     </div>	
 			 
         </div>
+		<div class="form-group row">
+			<label class="col-xs-12 col-sm-1 col-md-2 col-lg-2 col-form-label">Location Link</label>
+			<div class="col-xs-12 col-sm-11 col-md-10 col-lg-9">
+				<input type="url" name="location_link" class="form-control" maxlength="1000" pattern="https?://.+"
+				       placeholder="Paste the Google Maps link" title="A link starting with http:// or https://"
+				       value="<?php echo htmlspecialchars((string)$row->location_link); ?>">
+			</div>
+		</div>
 		<div class="form-group row">	
 		<h6>PPM Schedule Summary</h6>	
 		<div style="overflow:auto; width:100%;">	          	
@@ -61,6 +69,7 @@
 					<th width="15%">Technician</th>
 					<th width="20%">Remarks</th>
 					<th width="20%">Status</th>
+					<th width="10%">Report</th>
 					
 				</tr>
 			</thead>
@@ -91,6 +100,14 @@
 						<option <?php if($r->ppm_status=="Finished") echo 'selected'; ?> value="Finished">Finished</option>
 
 					</select>
+				</td>
+				<td style="white-space:nowrap;">
+					<?php $list = $visit_reports[$r->ppm_num] ?? array(); ?>
+					<?php foreach ($list as $rp) {
+						$url = base_url('index.php/Ppm_portal/visit/' . $r->ppm_master_id . '/' . rawurlencode($r->ppm_num) . '?report=' . (int)$rp->id . '&print=1');
+						$tip = htmlspecialchars($rp->report_no . ' - ' . $rp->equipment_name); ?>
+						<a class="btn btn-default btn-xs ppm-print" href="<?php echo $url; ?>" title="<?php echo $tip; ?>"><i class="fa fa-print"></i> <?php echo htmlspecialchars($rp->report_no); ?></a><br>
+					<?php } if (!$list) echo '<small class="text-muted">Not submitted</small>'; ?>
 				</td>
 				<td><a  onclick="deleteRow(this)"><span class="fa fa-trash"></span></a></td>
 				</tr>
@@ -396,3 +413,19 @@ function calculate_cost(rowNum) {
 }
 
   </script>
+
+<script>
+// Print a visit report without leaving this page: it loads off screen and prints itself
+// (bound on load because the page's final jQuery copy arrives after this view)
+window.addEventListener('load', function () {
+  $(document).on('click', '.ppm-print', function (e) {
+    e.preventDefault();
+    var btn = $(this).addClass('disabled');
+    $('#ppm_print_frame').remove();
+    $('<iframe id="ppm_print_frame" title="Print report" style="position:fixed; left:-10000px; top:0; width:1100px; height:900px; border:0;"></iframe>')
+      .on('load', function () { setTimeout(function () { btn.removeClass('disabled'); }, 1500); })
+      .attr('src', btn.attr('href'))
+      .appendTo('body');
+  });
+});
+</script>

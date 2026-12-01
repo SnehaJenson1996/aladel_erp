@@ -134,7 +134,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr id="addr0">
+                            <tr id="addr0" class="doc-row">
                                 <td>1</td>
                                 <td>
                                     <input class="form-control form-control-sm" id="documents_res" 
@@ -142,7 +142,7 @@
                                 </td>
                                 <td>
                                     <select class="form-control form-control-sm" name="document_types[]" id="document_types">
-                                        <option value="" selected disabled>Select document type</option>
+                                        <option value="" selected>Select document type</option>
                                         <option value="Resignation Letter">Resignation Letter</option>
                                         <option value="Resignation Form">Resignation Form</option>
                                         <option value="MOHRE Cancellation Paper">MOHRE Cancellation Paper</option>
@@ -154,11 +154,10 @@
                                     </select>
                                 </td>
                                 <td class="text-center">
-                                    <a id="add_row" title="Add" class="btn btn-sm bg-blue"><span class="fa fa-plus"></span></a>
-                                    <a id="delete_row" title="Delete" class="btn btn-sm bg-blue"><span class="fa fa-trash"></span></a>
+                                    <button type="button" title="Add" class="btn btn-sm btn-success add-doc-row"><i class="fa fa-plus"></i></button>
+                                    <button type="button" title="Delete" class="btn btn-sm btn-danger delete-doc-row"><i class="fa fa-trash"></i></button>
                                 </td>
                             </tr>
-                            <tr id="addr1"></tr>
                         </tbody>
                     </table>
                 </div>
@@ -182,47 +181,26 @@
 
 <script>
 $(document).ready(function() {
-    var i = 1;
-
-    $("#add_row").click(function() {
-        let newRow = `
-            <tr id="addr${i}">
-                <td>${i + 1}</td>
-                <td>
-                    <input class="form-control form-control-sm" 
-                           id="documents_res${i}" 
-                           name="documents_res[]" 
-                           type="file">
-                </td>
-                <td>
-                    <select class="form-control form-control-sm" 
-                            name="document_types[]" 
-                            id="document_types${i}">
-                        <option value="" selected disabled>Please select document type</option>
-                        <option value="Resignation Letter">Resignation Letter</option>
-                        <option value="Resignation Form">Resignation Form</option>
-                        <option value="MOHRE Cancellation Paper">MOHRE Cancellation Paper</option>
-                        <option value="Clearance Paper">Clearance Paper</option>
-                        <option value="Final Settlement Letter">Final Settlement Letter</option>
-                        <option value="Labor Cancellation">Labor Cancellation</option>
-                        <option value="Visa Cancellation">Visa Cancellation</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </td>
-                <td></td>
-            </tr>
-        `;
-
-        $('#tab_logic').append(newRow);
-        i++;
-    });
-
-    $("#delete_row").click(function() {
-        if (i > 1) {
-            $("#addr" + (i - 1)).remove();
-            i--;
+    // every row carries its own add and delete buttons
+    $('#tab_logic').on('click', '.add-doc-row', function() {
+        var $row = $(this).closest('tr').clone();
+        $row.removeAttr('id').find('input, select').removeAttr('id').val('');
+        $('#tab_logic tbody').append($row);
+        renumber();
+    }).on('click', '.delete-doc-row', function() {
+        var $row = $(this).closest('tr');
+        if ($('#tab_logic tr.doc-row').length > 1) {
+            $row.remove();
+        } else {
+            $row.find('input, select').val(''); // keep one row, just empty it
         }
+        renumber();
     });
+    function renumber() {
+        $('#tab_logic tbody tr').each(function(i) {
+            $(this).children('td:first').text(i + 1);
+        });
+    }
 });
 
     // function calculate_total_days() {
@@ -292,3 +270,5 @@ $(document).ready(function () {
 });
 
 </script>
+<?php $this->load->view('includes/resignation_form_rules'); ?>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'resignation', 'dup_id' => '')); ?>

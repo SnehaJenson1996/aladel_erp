@@ -131,7 +131,7 @@
 						<td><?php echo $row->name; ?></td>
 						<td><?php echo date('d-M-Y', strtotime($row->resignation_date)); ?></td>
 						<td><?php echo date('d-M-Y', strtotime($row->last_working_date)); ?></td>
-						<td><?php echo $row->notice_days; ?></td>
+						<td><?php echo $this->Hr_model->notice_days($row->resignation_date, $row->last_working_date); ?></td>
 
 						<td class="action-column">
 							<div class="dropdown action-dropdown">

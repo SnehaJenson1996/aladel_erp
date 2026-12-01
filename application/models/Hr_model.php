@@ -54,12 +54,120 @@ class Hr_model extends CI_Model
 	}
 
 
+	// Used by a salary structure or a generated monthly salary
+	function is_allowance_used($id)
+	{
+		return $this->db->where('allowance_id', (int) $id)->count_all_results('salary_structure_details') > 0
+			|| $this->db->where('allowance_id', (int) $id)->count_all_results('employee_monthly_salary_details') > 0;
+	}
+
 	function delete_allowance($id)
 	{
 		$this->db->where('sno', $id);
 		$this->db->delete('allowance_master');
 	}
 	/////////////////  employee_leave start  ///////////////////
+
+	// Rules shared by add and edit leave; returns error messages
+	function leave_errors($input)
+	{
+		$text = function ($key) use ($input) {
+			return isset($input[$key]) && is_string($input[$key]) ? trim($input[$key]) : '';
+		};
+		$errors = array();
+		$from = $text('start_date');
+		$to = $text('end_date');
+		// the add and edit forms name this field differently
+		$joined = $text('last_date') !== '' ? $text('last_date') : $text('joindate_fromlastLeave');
+
+		if ($from === '' || $to === '') {
+			$errors[] = 'Leave From and Leave To are required.';
+		} elseif (strtotime($to) < strtotime($from)) {
+			$errors[] = 'Leave To cannot be before Leave From.';
+		}
+		if ($to !== '' && $joined !== '' && strtotime($joined) < strtotime($to)) {
+			$errors[] = 'Joining Date From Last Leave cannot be before Leave To.';
+		}
+		if ($text('replcement') !== '' && $text('replcement') === $text('employee_id')) {
+			$errors[] = 'Charge Handed To cannot be the same Employee.';
+		}
+		return $errors;
+	}
+
+	// The most recent approval entry decides the status
+	function is_leave_approved($leave_id)
+	{
+		$row = $this->db->query("SELECT leave_status FROM leave_approval WHERE approval_leave_id = ? ORDER BY app_id DESC LIMIT 1", array((int) $leave_id))->row();
+		return $row && (int) $row->leave_status === 1;
+	}
+
+	// Approved leaves with no rejoining recorded; $jid keeps that record's own leave in the list
+	function get_open_leaves($employee_id = null, $jid = 0)
+	{
+		$sql = "SELECT l.leave_id, l.employee_id, l.leave_code, l.start_date, l.end_date
+			FROM employee_leave l
+			JOIN leave_approval a ON a.app_id = (SELECT MAX(app_id) FROM leave_approval WHERE approval_leave_id = l.leave_id)
+			WHERE a.leave_status = 1 AND l.employee_id IS NOT NULL
+			AND NOT EXISTS (SELECT 1 FROM employee_joining j WHERE j.leave_id = l.leave_id AND j.jid <> ?)";
+		$params = array((int) $jid);
+		if ($employee_id) {
+			$sql .= " AND l.employee_id = ?";
+			$params[] = (int) $employee_id;
+		}
+		return $this->db->query($sql . " ORDER BY l.start_date DESC", $params)->result();
+	}
+
+	// Employees whose approved leave covers today and who have not rejoined
+	function get_on_leave_employee_ids()
+	{
+		$today = date('Y-m-d');
+		$ids = array();
+		foreach ($this->get_open_leaves() as $leave) {
+			if ($leave->start_date <= $today && $leave->end_date >= $today) {
+				$ids[] = (int) $leave->employee_id;
+			}
+		}
+		return $ids;
+	}
+
+	// Rules for add ($jid = 0) and edit joining
+	function joining_errors($input, $jid = 0)
+	{
+		$employee_id = (int) (isset($input['employee_id']) ? $input['employee_id'] : 0);
+		$type = isset($input['joining_type']) ? $input['joining_type'] : '';
+		$date = isset($input['joining_date']) ? $input['joining_date'] : '';
+		$leave_id = (int) (isset($input['leave_id']) ? $input['leave_id'] : 0);
+
+		if (!$employee_id || $type === '' || $date === '') {
+			return array('Employee, Joining Date and Joining Type are required.');
+		}
+
+		$current = $jid ? $this->db->get_where('employee_joining', array('jid' => (int) $jid))->row() : null;
+
+		if ($type !== 'Resuming After Leave') {
+			// only a return from leave may be a second joining record
+			if (!$jid && $this->db->where('employee_id', $employee_id)->count_all_results('employee_joining') > 0) {
+				return array('This employee already has a joining record. Use Resuming After Leave.');
+			}
+			return array();
+		}
+
+		if (!$leave_id) {
+			// records saved before leaves were linked stay editable
+			if ($current && $current->joining_type === $type && !$current->leave_id) {
+				return array();
+			}
+			return array('Select the approved leave this employee is resuming from.');
+		}
+		foreach ($this->get_open_leaves($employee_id, $jid) as $leave) {
+			if ((int) $leave->leave_id === $leave_id) {
+				return strtotime($date) < strtotime($leave->start_date)
+					? array('Joining Date cannot be before the leave starts.')
+					: array();
+			}
+		}
+		return array('The selected leave is not an approved, open leave of this employee.');
+	}
 	function add_employee_leave_data()
 	{
 
@@ -353,6 +461,7 @@ function get_employee_leave_by_id($id)
 		$data = array(
 			'employee_id' => $this->input->post('employee_id'),
 			'joining_code' => $JA_code,
+			'leave_id' => $this->input->post('joining_type') === 'Resuming After Leave' ? ((int) $this->input->post('leave_id') ?: null) : null,
 			'joining_type' => $this->input->post('joining_type'),
 			'joining_date' => date('Y-m-d', strtotime($this->input->post('joining_date'))),
 			'offer_letter' => $this->input->post('offer_letter'),
@@ -377,6 +486,7 @@ function get_employee_leave_by_id($id)
 		$data = array(
 			'employee_id' => $this->input->post('employee_id_hidden'),
 			'joining_type' => $this->input->post('joining_type'),
+			'leave_id' => $this->input->post('joining_type') === 'Resuming After Leave' ? ((int) $this->input->post('leave_id') ?: null) : null,
 			'joining_date' => date('Y-m-d', strtotime($this->input->post('joining_date'))),
 			'offer_letter' => $this->input->post('offer_letter'),
 			//'created_by'  => $this->session->userdata('user_id'),
@@ -413,9 +523,10 @@ public function get_employee_joining_by_id($id)
 
 	public function get_employee_joining_list()
 {
-    $this->db->select('j.*, e.employee_name as name');
+    $this->db->select('j.*, e.employee_name as name, l.leave_code');
     $this->db->from('employee_joining j');
     $this->db->join('employee_master e', 'j.employee_id = e.employee_id', 'left');
+    $this->db->join('employee_leave l', 'j.leave_id = l.leave_id', 'left');
     $this->db->order_by('j.joining_date', 'desc');
     return $this->db->get()->result();
 }
@@ -428,6 +539,13 @@ public function get_employee_joining_by_id($id)
             SELECT employee_id
             FROM employee_joining
             WHERE employee_id IS NOT NULL
+        )
+        OR employee_id IN (
+            SELECT l.employee_id
+            FROM employee_leave l
+            JOIN leave_approval a ON a.app_id = (SELECT MAX(app_id) FROM leave_approval WHERE approval_leave_id = l.leave_id)
+            WHERE a.leave_status = 1 AND l.employee_id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM employee_joining j WHERE j.leave_id = l.leave_id)
         )
         ORDER BY employee_name ASC
     ");
@@ -443,6 +561,56 @@ public function get_employee_joining_by_id($id)
 	}
 
 	//////////////////////////////////////////function start resignation application//////////////////
+
+	// Notice period is always Last Working Date minus Resignation Date
+	function notice_days($from, $to)
+	{
+		return (int) round((strtotime(date('Y-m-d', strtotime($to))) - strtotime(date('Y-m-d', strtotime($from)))) / 86400);
+	}
+
+	// Rules shared by add ($id = 0) and edit resignation
+	function resignation_errors($input, $id = 0)
+	{
+		$text = function ($key) use ($input) {
+			return isset($input[$key]) && is_scalar($input[$key]) ? trim((string) $input[$key]) : '';
+		};
+		$employee_id = (int) $text('employee_id');
+		$from = $text('resignation_date');
+		$to = $text('last_working_date');
+		$errors = array();
+
+		if (!$employee_id) {
+			$errors[] = 'Employee Name is required.';
+		}
+		if ($from === '') {
+			$errors[] = 'Resignation Date is required.';
+		}
+		if ($to === '') {
+			$errors[] = 'Effective Last Working Date is required.';
+		}
+		if ($from !== '' && $to !== '' && $this->notice_days($from, $to) < 0) {
+			$errors[] = 'Effective Last Working Date cannot be earlier than the Resignation Date.';
+		}
+
+		// older duplicates stay editable while the employee is unchanged
+		$current = $id ? $this->db->get_where('employee_resignation', array('resig_id' => (int) $id))->row() : null;
+		if ($employee_id && (!$current || (int) $current->employee_id !== $employee_id)) {
+			$this->db->where('employee_id', $employee_id)->where('resig_id !=', (int) $id);
+			if ($this->db->count_all_results('employee_resignation') > 0) {
+				$errors[] = 'Resignation already exists for this Employee.';
+			}
+		}
+		return $errors;
+	}
+
+	// Documents for the print checklist and the date the employee last returned from leave
+	function get_last_rejoining_date($employee_id)
+	{
+		$row = $this->db->select('joining_date')->where('employee_id', (int) $employee_id)
+			->where('joining_type', 'Resuming After Leave')->order_by('joining_date', 'desc')->limit(1)
+			->get('employee_joining')->row();
+		return $row ? $row->joining_date : null;
+	}
 
 	public function add_resignation()
 	{
@@ -460,7 +628,7 @@ public function get_employee_joining_by_id($id)
 			'resign_code' => $RA_code,
 			'resignation_date' => date('Y-m-d', strtotime($this->input->post('resignation_date'))),
 			'last_working_date' => date('Y-m-d', strtotime($this->input->post('last_working_date'))),
-			'notice_days' => $this->input->post('notice_days'),
+			'notice_days' => $this->notice_days($this->input->post('resignation_date'), $this->input->post('last_working_date')),
 			'reason' => $this->input->post('reason'),
 		);
 
@@ -522,7 +690,7 @@ public function get_employee_joining_by_id($id)
 			'employee_id' => $this->input->post('employee_id'),
 			'resignation_date' => date('Y-m-d', strtotime($this->input->post('resignation_date'))),
 			'last_working_date' => date('Y-m-d', strtotime($this->input->post('last_working_date'))),
-			'notice_days' => $this->input->post('notice_days'),
+			'notice_days' => $this->notice_days($this->input->post('resignation_date'), $this->input->post('last_working_date')),
 			'reason' => $this->input->post('reason'),
 		);
 
@@ -556,7 +724,7 @@ public function get_employee_joining_by_id($id)
 
                 $data1 = array(
                     'resig_id' => $id,
-                    'employee_id' => $this->input->post('employee_id_hidden'),
+                    'employee_id' => $this->input->post('employee_id'),
                     'document_name' => $this->input->post('document_types')[$key],
                     'document_path' => $other_file,
                 );
@@ -652,15 +820,60 @@ function get_employee_resigning_by_id($id)
 
 	///this is new inseration passport relese data/////////////////////////////////////////////////////
 
+	// Only employees with a passport on file can have it released
+	function get_passport_employees()
+	{
+		return $this->db->query("SELECT * FROM employee_master WHERE TRIM(COALESCE(passport_number, '')) <> '' ORDER BY employee_name")->result();
+	}
+
+	// Rules shared by add ($id = 0) and edit passport release
+	function passport_release_errors($input, $id = 0)
+	{
+		$employee_id = (int) (!empty($input['user_id']) ? $input['user_id'] : (isset($input['employee_id_hidden']) ? $input['employee_id_hidden'] : 0));
+		$out = isset($input['outdate']) ? $input['outdate'] : '';
+		$in = isset($input['indate']) ? $input['indate'] : '';
+		$today = date('Y-m-d');
+
+		$employee = $employee_id ? $this->get_employee_by_id($employee_id) : null;
+		if (!$employee) {
+			return array('Select an Employee.');
+		}
+
+		$errors = array();
+		if (!$id && trim((string) $employee->passport_number) === '') {
+			$errors[] = 'This employee has no passport on file.';
+		}
+		if ($out === '' || $in === '') {
+			$errors[] = 'Passport Release Date and Return Date are required.';
+		} elseif (strtotime($in) < strtotime($out)) {
+			$errors[] = 'Return Date cannot be before Passport Release Date.';
+		}
+
+		// editing a finished release must stay possible while a newer one is open
+		if (!$id || ($in !== '' && date('Y-m-d', strtotime($in)) >= $today)) {
+			$this->db->where('emp_id', $employee_id)->where('status', 'passport release')
+				->where('indate >=', $today)->where('emp_docId !=', (int) $id);
+			if ($this->db->count_all_results('employee_document_details') > 0) {
+				$errors[] = 'Passport already released, not yet returned.';
+			}
+		}
+		return $errors;
+	}
+
 	function add_passport_release()
 	{
+		// passport details always come from the employee record
+		$employee = $this->get_employee_by_id($this->input->post('user_id'));
+		$date = function ($value) {
+			return !empty($value) && $value !== '0000-00-00' ? $value : null;
+		};
 		$data = array(
 			'emp_id' => $this->input->post('user_id'),
 			'document_name' => 'passport',
 			'status' => 'passport release',
-			'document_number' => $this->input->post('doc_no'),
-			'issue_date' => date('Y-m-d', strtotime($this->input->post('issue_date'))),
-			'expiry_date' => date('Y-m-d', strtotime($this->input->post('exp_date'))),
+			'document_number' => $employee->passport_number,
+			'issue_date' => $date($employee->passport_issue_date),
+			'expiry_date' => $date($employee->passport_expiry_date),
 			'outdate' => date('Y-m-d', strtotime($this->input->post('outdate'))),
 			'indate' => date('Y-m-d', strtotime($this->input->post('indate'))),
 			'posession' => $this->input->post('location'),
@@ -746,6 +959,66 @@ function get_employee_resigning_by_id($id)
 		$this->db->delete('employee_document_details');
 	}
 	///////////////////////////////////////////start overtime form model /////////////////////////////////
+
+	// Rules shared by add ($id = 0) and edit overtime
+	function overtime_errors($input, $id = 0)
+	{
+		$text = function ($key) use ($input) {
+			return isset($input[$key]) && is_scalar($input[$key]) ? trim((string) $input[$key]) : '';
+		};
+		$employee_id = (int) $text('employee_id');
+		$date = $text('date_ot') !== '' ? date('Y-m-d', strtotime($text('date_ot'))) : '';
+		// the add form posts 'ot', the edit form 'overtime'
+		$hours = $text('ot') !== '' ? $text('ot') : $text('overtime');
+		$errors = array();
+
+		if (!$employee_id) {
+			$errors[] = 'Employee Name is required.';
+		}
+		if ($date === '') {
+			$errors[] = 'Date is required.';
+		} elseif ($date > date('Y-m-d')) {
+			$errors[] = 'Overtime Date cannot be in future.';
+		}
+		if ($hours === '') {
+			$errors[] = 'Overtime (Hours) is required.';
+		} elseif (!is_numeric($hours) || (float) $hours <= 0) {
+			$errors[] = 'Overtime Hours must be a number greater than zero.';
+		} elseif ((float) $hours > 24) {
+			$errors[] = 'Overtime Hours cannot be more than 24.';
+		}
+
+		if (!$employee_id || $date === '') {
+			return $errors;
+		}
+
+		$this->db->where('employee_id', $employee_id)->where('date_ot', $date)->where('emp_oid !=', (int) $id);
+		if ($this->db->count_all_results('employee_overtime') > 0) {
+			$errors[] = 'Overtime already added for this Employee on this Date.';
+		}
+
+		// attendance decides; with none recorded, fall back to approved leave
+		$attendance = $this->db->select('attendence')->where('employee_id', $employee_id)->where('Attendance_date', $date)
+			->get('employee_attendance')->row();
+		if ($attendance) {
+			if ($attendance->attendence === 'absent') {
+				$errors[] = 'Employee was Absent on this Date, Overtime not allowed.';
+			}
+		} elseif ($this->is_on_approved_leave($employee_id, $date)) {
+			$errors[] = 'Employee was on Leave on this Date, Overtime not allowed.';
+		}
+		return $errors;
+	}
+
+	// Approved leave covering the date, unless the employee had already rejoined by then
+	function is_on_approved_leave($employee_id, $date)
+	{
+		return (bool) $this->db->query("SELECT l.leave_id FROM employee_leave l
+			JOIN leave_approval a ON a.app_id = (SELECT MAX(app_id) FROM leave_approval WHERE approval_leave_id = l.leave_id)
+			WHERE a.leave_status = 1 AND l.employee_id = ? AND ? BETWEEN l.start_date AND l.end_date
+			AND NOT EXISTS (SELECT 1 FROM employee_joining j WHERE j.leave_id = l.leave_id AND j.joining_date <= ?)",
+			array((int) $employee_id, $date, $date))->row();
+	}
 
 	function add_emp_overtime_data()
 	{
@@ -841,6 +1114,49 @@ function get_employee_resigning_by_id($id)
 		$this->db->delete('employee_overtime');
 	}
 	//////////////////////////////////////start attendance/////////////////////////////////////////////
+	// First joining date: the Joining Application if there is one, otherwise the employee record
+	function get_employee_joining_date($employee_id)
+	{
+		$row = $this->db->select_min('joining_date')->where('employee_id', (int) $employee_id)
+			->where('joining_type !=', 'Resuming After Leave')->where('joining_date >', '1970-01-01')
+			->get('employee_joining')->row();
+		if ($row && $row->joining_date) {
+			return $row->joining_date;
+		}
+		$employee = $this->get_employee_by_id($employee_id);
+		return $employee && $employee->joining_date > '1970-01-01' ? $employee->joining_date : null;
+	}
+
+	// Rules shared by add ($id = 0) and edit attendance
+	function attendance_errors($input, $id = 0)
+	{
+		$text = function ($key) use ($input) {
+			return isset($input[$key]) && is_scalar($input[$key]) ? trim((string) $input[$key]) : '';
+		};
+		// the edit form saves the hidden employee id and names the date in lower case
+		$employee_id = (int) ($text('employee_id_hidden') !== '' ? $text('employee_id_hidden') : $text('employee_id'));
+		$date = $text('Attendance_date') !== '' ? $text('Attendance_date') : $text('attendance_date');
+
+		if (!$employee_id || $date === '' || $text('attendance') === '') {
+			return array('Employee Name, Date and Attendance are required.');
+		}
+		$date = date('Y-m-d', strtotime($date));
+
+		$errors = array();
+		if ($date > date('Y-m-d')) {
+			$errors[] = 'Future dates are not allowed.';
+		}
+		$joined = $this->get_employee_joining_date($employee_id);
+		if ($joined && $date < $joined) {
+			$errors[] = 'Attendance Date cannot be before Joining Date (' . date('d-M-Y', strtotime($joined)) . ').';
+		}
+		$this->db->where('employee_id', $employee_id)->where('Attendance_date', $date)->where('emp_aId !=', (int) $id);
+		if ($this->db->count_all_results('employee_attendance') > 0) {
+			$errors[] = 'Attendance already marked for this Employee on this Date.';
+		}
+		return $errors;
+	}
+
 	function add_emp_attendance_data()
 {
     $attendance = $this->input->post('attendance');
@@ -1279,9 +1595,38 @@ function get_employee_resigning_by_id($id)
 			return false;
 		}
 	}
+	// Expired documents plus those expiring within $days, most urgent first
+	function get_expiring_documents($days = 30)
+	{
+		$today = date('Y-m-d');
+		$limit = date('Y-m-d', strtotime("+$days days"));
+
+		$sources = array(
+			"SELECT 'Corporate File' AS doc_type, document_name AS holder, card_no AS doc_no, expiry_date, cop_id AS record_id FROM corporate_file",
+		);
+		$employee_docs = array(
+			'Passport'    => array('passport_number', 'passport_expiry_date'),
+			'Labour Card' => array('work_permit_no', 'labor_expiry_date'),
+			'Emirates ID' => array('eid_number', 'eid_expiry_date'),
+		);
+		foreach ($employee_docs as $type => $col) {
+			$sources[] = "SELECT '$type', employee_name, {$col[0]}, {$col[1]}, employee_id FROM employee_master";
+		}
+
+		$sql = "SELECT * FROM (" . implode(' UNION ALL ', $sources) . ") AS d
+			WHERE expiry_date > '1970-01-01' AND expiry_date <= ?
+			ORDER BY expiry_date ASC";
+		$rows = $this->db->query($sql, array($limit))->result();
+
+		foreach ($rows as $row) {
+			$row->days_left = (int) round((strtotime($row->expiry_date) - strtotime($today)) / 86400);
+		}
+		return $rows;
+	}
+
 	function get_corporate_file_list()
 	{
-		$query = $this->db->query("select * from corporate_file order by expiry_date desc");
+		$query = $this->db->query("select * from corporate_file order by expiry_date asc");
 		return $query->result();
 	}
 
@@ -1305,6 +1650,122 @@ function get_employee_resigning_by_id($id)
 	}
 
 	//////////////////////salary structure start///////////////////////////////////////////////////////
+	// Rules shared by add ($sid = 0) and edit salary structure
+	function salary_errors($input, $sid = 0)
+	{
+		$text = function ($value) {
+			return is_scalar($value) ? trim((string) $value) : '';
+		};
+		$positive = function ($value) {
+			return is_numeric($value) && (float) $value > 0;
+		};
+		$errors = array();
+
+		$employee_id = (int) (isset($input['employee_id']) ? $input['employee_id'] : 0);
+		$date = $text(isset($input['effctive_date']) ? $input['effctive_date'] : '');
+		if (!$employee_id) {
+			$errors[] = 'Employee is required.';
+		}
+		if ($date === '' || !strtotime($date)) {
+			$errors[] = 'Effective Date is required.';
+		} elseif ($employee_id) {
+			// history is kept, so each revision needs its own date
+			$current = $sid ? $this->db->get_where('salary_structure', array('sid' => (int) $sid))->row() : null;
+			$date = date('Y-m-d', strtotime($date));
+			if (!$current || $current->effective_date !== $date) {
+				$this->db->where('emp_id', $employee_id)->where('effective_date', $date)->where('sid !=', (int) $sid);
+				if ($this->db->count_all_results('salary_structure') > 0) {
+					$errors[] = 'This employee already has a Salary Structure with that Effective Date.';
+				}
+			}
+		}
+
+		$basic = $text(isset($input['bsalary']) ? $input['bsalary'] : '');
+		if (!$positive($basic)) {
+			$errors[] = 'Basic Salary must be a number greater than zero.';
+		}
+
+		$totals = array();
+		foreach (array('Allowance' => array('allowance_type', 'a_amount'), 'Deduction' => array('deduction_type', 'd_amount')) as $label => $names) {
+			$totals[$label] = 0;
+			$seen = array();
+			foreach ($this->salary_rows($input, $names[0], $names[1]) as $row) {
+				list($type, $amount) = $row;
+				if ($type === '') {
+					$errors[] = 'Select the ' . $label . ' Type for every amount entered.';
+					continue;
+				}
+				if (!$positive($amount)) {
+					$errors[] = $label . ' Amount must be a number greater than zero.';
+				} else {
+					$totals[$label] += (float) $amount;
+				}
+				if (isset($seen[$type])) {
+					$errors[] = $label . ' Type already added.';
+				}
+				$seen[$type] = true;
+			}
+		}
+
+		if ($positive($basic) && (float) $basic + $totals['Allowance'] - $totals['Deduction'] <= 0) {
+			$errors[] = 'Deductions cannot equal or exceed Basic Salary plus Allowances.';
+		}
+		return array_values(array_unique($errors));
+	}
+
+	// Posted allowance/deduction rows as array(type, amount), ignoring untouched blank rows
+	function salary_rows($input, $type_field, $amount_field)
+	{
+		$types = isset($input[$type_field]) && is_array($input[$type_field]) ? array_values($input[$type_field]) : array();
+		$amounts = isset($input[$amount_field]) && is_array($input[$amount_field]) ? array_values($input[$amount_field]) : array();
+		$rows = array();
+		for ($i = 0; $i < max(count($types), count($amounts)); $i++) {
+			$type = isset($types[$i]) ? trim((string) $types[$i]) : '';
+			$amount = isset($amounts[$i]) ? trim((string) $amounts[$i]) : '';
+			if ($type !== '' || $amount !== '') {
+				$rows[] = array($type, $amount);
+			}
+		}
+		return $rows;
+	}
+
+	// Totals worked out on the server rather than taken from the form
+	function salary_totals($input)
+	{
+		$sum = function ($rows) {
+			return array_sum(array_map(function ($row) {
+				return (float) $row[1];
+			}, $rows));
+		};
+		$allowances = $sum($this->salary_rows($input, 'allowance_type', 'a_amount'));
+		$deductions = $sum($this->salary_rows($input, 'deduction_type', 'd_amount'));
+		return array(
+			'total_allowances' => $allowances,
+			'total_deductions' => $deductions,
+			'gross_salary' => (float) $input['bsalary'] + $allowances - $deductions,
+		);
+	}
+
+	// True if a generated monthly salary falls in a month where this structure applied
+	function is_salary_used($sid)
+	{
+		$structure = $this->db->get_where('salary_structure', array('sid' => (int) $sid))->row();
+		if (!$structure) {
+			return false;
+		}
+		$months = $this->db->select('salary_month')->where('emp_id', $structure->emp_id)->get('employee_monthly_salary')->result();
+		foreach ($months as $month) {
+			// same choice payroll makes: latest structure effective by month end
+			$applied = $this->db->query("SELECT sid FROM salary_structure WHERE emp_id = ? AND effective_date <= ?
+				ORDER BY effective_date DESC, sid DESC LIMIT 1",
+				array($structure->emp_id, date('Y-m-t', strtotime($month->salary_month))))->row();
+			if ($applied && (int) $applied->sid === (int) $sid) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	function add_salary_structure()
 	{
 
@@ -1312,37 +1773,18 @@ function get_employee_resigning_by_id($id)
 			'emp_id' => $this->input->post('employee_id'),
 			'effective_date' => date('Y-m-d', strtotime($this->input->post('effctive_date'))),
 			'basic_salary' => $this->input->post('bsalary'),
-			'total_allowances' => $this->input->post('t_allowance'),
-			'total_deductions' => $this->input->post('t_deduction'),
-			'gross_salary' => $this->input->post('gross_salary'),
 			'remark' => $this->input->post('remark'),
 		);
 
+		$salary_structure_data += $this->salary_totals($this->input->post());
 		$this->db->insert('salary_structure', $salary_structure_data);
 		$insert_id = $this->db->insert_id();
 
 		if ($insert_id) {
-			// Allowance details insertion
-			if (isset($_POST['allowance_type'])) {
-				for ($i = 0; $i < count($_POST['allowance_type']); $i++) {
-					$allowance_data = array(
-						'sid' => $insert_id,
-						'allowance_id' => $_POST['allowance_type'][$i],
-						'amount' => $_POST['a_amount'][$i],
-					);
-					$this->db->insert('salary_structure_details', $allowance_data);
-				}
-			}
-
-			// Deduction details insertion
-			if (isset($_POST['deduction_type'])) {
-				for ($i = 0; $i < count($_POST['deduction_type']); $i++) {
-					$deduction_data = array(
-						'sid' => $insert_id,
-						'allowance_id' => $_POST['deduction_type'][$i],
-						'amount' => $_POST['d_amount'][$i],
-					);
-					$this->db->insert('salary_structure_details', $deduction_data);
+			// Allowance and deduction rows
+			foreach (array('allowance_type' => 'a_amount', 'deduction_type' => 'd_amount') as $type_field => $amount_field) {
+				foreach ($this->salary_rows($this->input->post(), $type_field, $amount_field) as $row) {
+					$this->db->insert('salary_structure_details', array('sid' => $insert_id, 'allowance_id' => $row[0], 'amount' => $row[1]));
 				}
 			}
 
@@ -1365,11 +1807,10 @@ function get_employee_resigning_by_id($id)
         'emp_id' => $this->input->post('employee_id'),
         'effective_date' => date('Y-m-d', strtotime($this->input->post('effctive_date'))),
         'basic_salary' => $this->input->post('bsalary'),
-        'total_allowances' => $this->input->post('t_allowance'),
-        'total_deductions' => $this->input->post('t_deduction'),
-        'gross_salary' => $this->input->post('gross_salary'),
         'remark' => $this->input->post('remark'),
     );
+
+    $data += $this->salary_totals($this->input->post());
 
     // Update salary structure master
     $this->db->where('sid', $id);

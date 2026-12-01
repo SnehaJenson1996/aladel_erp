@@ -12,13 +12,14 @@ class Login_model extends CI_Model {
     $user_password = $this->input->post('user_password');
 
     // Find user only by username/login
-    $this->db->select('u.*, em.dashboard_id');
+    $this->db->select('u.*, em.dashboard_id, dm.designation_name');
     $this->db->from('users u');
     $this->db->join(
         'employee_master em',
         'em.employee_id = u.employee_id',
         'left'
     );
+    $this->db->join('designation_master dm', 'dm.id = em.designation_id', 'left');
     $this->db->where('u.user_login', $user_login);
     $this->db->where('u.active', 1);
 
@@ -71,6 +72,11 @@ class Login_model extends CI_Model {
 
     if (!$is_password_valid) {
         return false;
+    }
+
+    // Site Engineers get the technician dashboard unless another one is chosen on their employee record
+    if (empty($user->dashboard_id) && strcasecmp(trim((string)$user->designation_name), 'Site Engineer') === 0) {
+        $user->dashboard_id = 'technician';
     }
 
     /*

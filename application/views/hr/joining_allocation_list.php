@@ -112,6 +112,7 @@
 					<th>Employee Name</th>
 					<th>Joining Type</th>
 					<th>Joining Date</th>
+					<th>Leave</th>
 					<th>Action</th>
 				</tr>
 			</thead>
@@ -125,6 +126,7 @@
 						<td><?php echo $row->name; ?></td>
 						<td><?php echo $row->joining_type; ?></td>
 						<td><?php echo date('d-M-Y', strtotime($row->joining_date)); ?></td>
+						<td><?php echo html_escape($row->leave_code); ?></td>
 
 						<td class="action-column">
 							<div class="dropdown action-dropdown">

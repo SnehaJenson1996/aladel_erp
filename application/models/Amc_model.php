@@ -1622,6 +1622,13 @@ if (!empty($_FILES["doc_file"]["name"])) {
     return $query->result();
 }
 
+	// only web links, so a saved value can never run script when clicked
+	private function ppm_location_link()
+	{
+		$link = trim((string) $this->input->post('location_link'));
+		return (strlen($link) <= 1000 && preg_match('#^https?://\S+$#i', $link)) ? $link : null;
+	}
+
 	function add_ppm_data()
 	 {
 		$pname = $this->input->post('project_name');
@@ -1632,6 +1639,7 @@ if (!empty($_FILES["doc_file"]["name"])) {
 'quote_id' => $this->input->post('project_name'),
 			 'ppm_date' 		=> date('Y-m-d',strtotime($this->input->post('ppm_date'))),
 			 'remarks' 			=> $this->input->post('remarks'),
+			 'location_link' 	=> $this->ppm_location_link(),
 			 'no_of_sch' 		=> $this->input->post('no_of_sch'));
 		 $this->db->insert('amc_ppm_master', $data);
 		 $insert_id = $this->db->insert_id();
@@ -1742,6 +1750,7 @@ function get_ppm_with_id($id)
 		'quote_id' => $this->input->post('quote_id'),
         'ppm_date'     => date('Y-m-d', strtotime($this->input->post('ppm_date'))),
         'remarks'      => $this->input->post('remarks'),
+        'location_link' => $this->ppm_location_link(),
         'no_of_sch'    => $this->input->post('no_of_sch')
     );
 
@@ -2440,6 +2449,43 @@ public function get_ppm_records($from = null, $to = null)
 
     return $this->db->order_by('ppm_master.ppm_id', 'DESC')->get()->result();
 }
+/** PPM report: one row per scheduled visit, filtered by scheduled date, customer and surveyor */
+public function get_ppm_visit_report($from, $to, $customer_id = 0, $surveyor_id = 0)
+{
+    $sql = "
+        SELECT pm.ppm_id, pm.ppm_code, ps.ppm_num, ps.ppm_sch_date, ps.ppm_status, ps.ppm_amt, ps.ppm_remarks,
+               CASE WHEN ps.ppm_status = 'Finished' THEN COALESCE(ps.completed_date, NULLIF(ps.ppm_finish_date, '0000-00-00')) END AS done_date,
+               q.project_name, q.project_location, c.customer_name, e.employee_name AS surveyor, i.invoice_no,
+               (SELECT GROUP_CONCAT(r.report_no ORDER BY r.id SEPARATOR ', ') FROM ppm_reports r
+                  WHERE r.ppm_master_id = ps.ppm_master_id AND r.ppm_num = ps.ppm_num AND r.status = 'Submitted') AS report_nos
+        FROM amc_ppm_summary ps
+        JOIN amc_ppm_master pm ON pm.ppm_id = ps.ppm_master_id
+        LEFT JOIN amc_quotation_master q ON q.quote_id = pm.quote_id
+        LEFT JOIN customer_master c ON c.customer_id = q.customer_id
+        LEFT JOIN employee_master e ON e.employee_id = ps.technician_id
+        LEFT JOIN ppm_invoice_master i ON i.invoice_id = ps.invoice_id
+        WHERE ps.ppm_sch_date BETWEEN ? AND ?";
+    $args = array(date('Y-m-d', strtotime($from)), date('Y-m-d', strtotime($to)));
+    if ($customer_id) { $sql .= " AND q.customer_id = ?";     $args[] = (int)$customer_id; }
+    if ($surveyor_id) { $sql .= " AND ps.technician_id = ?";  $args[] = (int)$surveyor_id; }
+    return $this->db->query($sql . " ORDER BY ps.ppm_sch_date, pm.ppm_code, ps.ppm_num", $args)->result();
+}
+
+// only customers and surveyors that actually have PPM visits
+public function get_ppm_report_customers()
+{
+    return $this->db->query("SELECT DISTINCT c.customer_id, c.customer_name FROM amc_ppm_master pm
+        JOIN amc_ppm_summary ps ON ps.ppm_master_id = pm.ppm_id AND ps.ppm_sch_date != '0000-00-00'
+        JOIN amc_quotation_master q ON q.quote_id = pm.quote_id
+        JOIN customer_master c ON c.customer_id = q.customer_id ORDER BY c.customer_name")->result();
+}
+
+public function get_ppm_report_surveyors()
+{
+    return $this->db->query("SELECT DISTINCT e.employee_id, e.employee_name FROM amc_ppm_summary ps
+        JOIN employee_master e ON e.employee_id = ps.technician_id ORDER BY e.employee_name")->result();
+}
+
 public function get_ppm_project_list()
 {
     $this->db->select('quote_id, project_name');
@@ -2501,6 +2547,11 @@ public function get_ppm_details($ppm_id)
 
 public function get_ppm_scheduled_alerts($days = 7)
 {
+    // Same rule as the PPM Visits list: a login linked to an employee sees only visits assigned to them
+    $this->load->model('Ppm_portal_model');
+    $emp  = (int)$this->Ppm_portal_model->current_employee_id();
+    $mine = $emp ? "AND ps.technician_id = $emp" : '';
+
     $today  = date('Y-m-d');
     $future = date('Y-m-d', strtotime("+$days days"));
 
@@ -2521,6 +2572,7 @@ public function get_ppm_scheduled_alerts($days = 7)
         WHERE ps.ppm_status != 'Finished'
           AND ps.ppm_sch_date != '0000-00-00'
           AND ps.ppm_sch_date IS NOT NULL
+          $mine
         ORDER BY ps.ppm_sch_date ASC
     ");
 

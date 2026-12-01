@@ -55,6 +55,21 @@
             </div>
           </div>
 
+          <!-- Leave being resumed from -->
+          <div class="item form-group">
+            <label class="col-form-label col-md-3 col-sm-3 label-align">Resuming From Leave:</label>
+            <div class="col-md-6 col-sm-6">
+              <select class="form-control" name="leave_id">
+                <option value="">None</option>
+                <?php foreach ($open_leaves as $l) { ?>
+                  <option value="<?= $l->leave_id ?>" <?= $row->leave_id == $l->leave_id ? 'selected' : '' ?>>
+                    <?= html_escape($l->leave_code) . ' (' . date('d-m-Y', strtotime($l->start_date)) . ' to ' . date('d-m-Y', strtotime($l->end_date)) . ')' ?>
+                  </option>
+                <?php } ?>
+              </select>
+              <small class="text-muted">Required for Resuming After Leave.</small>
+            </div>
+          </div>
           <!-- Offer Letter -->
           <div class="item form-group">
             <label class="col-form-label col-md-3 col-sm-3 label-align">Received Offer Letter?</label>

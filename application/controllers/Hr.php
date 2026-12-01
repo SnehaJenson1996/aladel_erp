@@ -94,9 +94,14 @@ class Hr extends CI_Controller
 		$id = $this->uri->segment('3');
 
 		$this->load->model('Hr_model');
-		$data['user_records'] = $this->Hr_model->delete_allowance($id);
-
-		$this->session->set_flashdata('success', 'Record Delete Successfully');
+		if ($this->Hr_model->is_allowance_used($id)) {
+			$this->session->set_flashdata('message', 'Master already used in Salary Structure, cannot delete.');
+			$this->session->set_flashdata('message_type', 'danger');
+		} else {
+			$this->Hr_model->delete_allowance($id);
+			$this->session->set_flashdata('message', 'Record Delete Successfully');
+			$this->session->set_flashdata('message_type', 'success');
+		}
 		redirect('Hr/view_allowances_list');
 	}
 	///////////////////////////////////////Leave application ////////////////////////////////////////////// 
@@ -132,6 +137,11 @@ class Hr extends CI_Controller
 	{
 		$data['title'] = "Leave application";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->leave_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_leave_application');
+		}
 		$flag = $this->Hr_model->add_employee_leave_data();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -173,6 +183,11 @@ class Hr extends CI_Controller
 		$data['title'] = "Edit Leave application";
 		$id = $this->input->post('id');
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->leave_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_leave_application/' . $id);
+		}
 		$res = $this->Hr_model->update_employee_leave($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -206,9 +221,15 @@ $data['records'] = $this->Hr_model->get_employee_list();
 
 
 		$this->load->model('Hr_model');
-		$data['user_records'] = $this->Hr_model->delete_leave_application($id);
-
-		$this->session->set_flashdata('success', 'Record Delete Successfully');
+		$id = (int) $this->uri->segment(3);
+		if ($this->Hr_model->is_leave_approved($id)) {
+			$this->session->set_flashdata('message', 'Approved Leave cannot be deleted.');
+			$this->session->set_flashdata('message_type', 'danger');
+		} else {
+			$this->Hr_model->delete_leave_application($id);
+			$this->session->set_flashdata('message', 'Record Delete Successfully');
+			$this->session->set_flashdata('message_type', 'success');
+		}
 		redirect('Hr/view_leave_application_list');
 	}
 
@@ -231,6 +252,7 @@ $data['records'] = $this->Hr_model->get_employee_list();
 
 
 		$data['user_records'] = $this->Hr_model->get_joining_new_list();
+		$data['open_leaves'] = $this->Hr_model->get_open_leaves();
 
 
 		$data['title'] = "Joining Application";
@@ -250,6 +272,11 @@ $data['records'] = $this->Hr_model->get_employee_list();
 	{
 		$data['title'] = "Joining Application";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->joining_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_joining_application');
+		}
 		$flag = $this->Hr_model->add_joining_application_data();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -270,6 +297,7 @@ $data['records'] = $this->Hr_model->get_employee_list();
 		$this->load->model('Hr_model');
 		// $data['records'] = $this->Hr_model->get_employee_joining_by_id($id);
 		$data['record'] = $this->Hr_model->get_employee_joining_by_id($id);
+		$data['open_leaves'] = $this->Hr_model->get_open_leaves($data['record']->employee_id, $id);
 
 		$data['main_content'] = 'hr/joining_allocation_edit.php';
 		$this->load->view('includes/template', $data);
@@ -280,6 +308,13 @@ $data['records'] = $this->Hr_model->get_employee_list();
 		$data['title'] = "Joining Application";
 		$id = $this->input->post('id');
 		$this->load->model('Hr_model');
+		$input = $this->input->post();
+		$input['employee_id'] = $this->input->post('employee_id_hidden');
+		if ($errors = $this->Hr_model->joining_errors($input, $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_joining_application/' . $id);
+		}
 		$res = $this->Hr_model->update_joining_application($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -322,7 +357,7 @@ $data['records'] = $this->Hr_model->get_employee_list();
 
 		$this->load->model('Hr_model');
 		$data['record1'] = $this->Hr_model->get_allowances_list();
-				$data['records'] = $this->Hr_model->get_active_basic_salary();
+				$data['records'] = $this->Hr_model->get_employee_list();
 
 		// $data['user_records'] = $this->Hr_model->get_active_basic_salary();
 
@@ -343,6 +378,11 @@ $data['records'] = $this->Hr_model->get_employee_list();
 	{
 		$data['title'] = "Add Salary Structure";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->salary_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_emp_salary_structure');
+		}
 		$flag = $this->Hr_model->add_salary_structure();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -381,6 +421,11 @@ $data['records'] = $this->Hr_model->get_salary_structure_by_id($id);
 		$this->load->model('Hr_model');
 		$this->load->model('Users_model');
 		$data['user_records'] = $this->Users_model->get_user_list();
+		if ($errors = $this->Hr_model->salary_errors($this->input->post(), $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_salary_structure/' . $id);
+		}
 		$res = $this->Hr_model->update_salary_structure($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -393,9 +438,14 @@ $data['records'] = $this->Hr_model->get_salary_structure_by_id($id);
 		$id = $this->uri->segment('3');
 
 		$this->load->model('Hr_model');
-		$data['user_records'] = $this->Hr_model->delete_salary_structure($id);
-
-		$this->session->set_flashdata('success', 'Delete Record Successfully');
+		if ($this->Hr_model->is_salary_used($id)) {
+			$this->session->set_flashdata('message', 'Salary already used in Payroll, cannot delete.');
+			$this->session->set_flashdata('message_type', 'danger');
+		} else {
+			$this->Hr_model->delete_salary_structure($id);
+			$this->session->set_flashdata('message', 'Delete Record Successfully');
+			$this->session->set_flashdata('message_type', 'success');
+		}
 		redirect('Hr/view_salary_structure_list');
 	}
 	///////////////////////////////////////emp_attendance////////////////////////////////////////////// 
@@ -425,6 +475,11 @@ $data['records'] = $this->Hr_model->get_salary_structure_by_id($id);
 	{
 		$data['title'] = "Add Employee Attendance";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->attendance_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_emp_attendance');
+		}
 		$flag = $this->Hr_model->add_emp_attendance_data();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -463,6 +518,11 @@ $data['records'] = $this->Hr_model->get_salary_structure_by_id($id);
 		$data['title'] = "Attendance Data";
 		$id = $this->input->post('emp_aId');
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->attendance_errors($this->input->post(), $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_emp_attendance/' . $id);
+		}
 		$res = $this->Hr_model->update_emp_attendance($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -508,6 +568,11 @@ $data['records'] = $this->Hr_model->get_salary_structure_by_id($id);
 	{
 		$data['title'] = "Add Overtime Data";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->overtime_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_emp_overtime');
+		}
 		$flag = $this->Hr_model->add_emp_overtime_data();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -540,6 +605,11 @@ $data['records'] = $this->Hr_model->get_salary_structure_by_id($id);
 		$data['title'] = "Supplier Details";
 		$id = $this->input->post('id');
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->overtime_errors($this->input->post(), $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_emp_overtime/' . $id);
+		}
 		$res = $this->Hr_model->update_emp_overtime($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -587,23 +657,11 @@ $data['records'] = $this->Hr_model->get_salary_structure_by_id($id);
 {
     $this->load->model('Hr_model');
 
-    $employee_id = $this->input->post('employee_id');
-    $resignation_date = $this->input->post('resignation_date');
-    $last_working_date = $this->input->post('last_working_date');
-
-    // Convert to comparable format (Y-m-d)
-    $resignation_date = date('Y-m-d', strtotime($resignation_date));
-    $last_working_date = date('Y-m-d', strtotime($last_working_date));
-
-    // ✅ VALIDATION CHECK
-    if (strtotime($last_working_date) < strtotime($resignation_date)) {
-        $this->session->set_flashdata(
-            'warning',
-            'Effective Last Working Date cannot be earlier than the Resignation Date.'
-        );
-        redirect('Hr/add_resignation');
-        return;
-    }
+		if ($errors = $this->Hr_model->resignation_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_resignation');
+		}
 
     // Save data
     $flag = $this->Hr_model->add_resignation();
@@ -640,6 +698,11 @@ $data['user_records'] = $this->Hr_model->get_employee_list();
 		$data['title'] = "Update Resignation";
 		$id = $this->input->post('id');
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->resignation_errors($this->input->post(), $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_emp_resignation/' . $id);
+		}
 		$res = $this->Hr_model->update_resigning_application($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -656,6 +719,8 @@ $data['user_records'] = $this->Hr_model->get_employee_list();
 		$data['records'] = $this->Hr_model->get_employee_list();
 
 		$data['resignation'] = $this->Hr_model->get_employee_resigning_by_id($id);
+		$data['documents'] = $this->Hr_model->get_employee_document_doc_id($id);
+		$data['rejoined_on'] = $data['resignation'] ? $this->Hr_model->get_last_rejoining_date($data['resignation']->employee_id) : null;
 
 		$this->load->model('Users_model');
 		$data['record1'] = $this->Users_model->get_user_record_by_id_pass($id);
@@ -683,7 +748,7 @@ $data['user_records'] = $this->Hr_model->get_employee_list();
 		$data['title'] = "Passport Release";
 
 		$this->load->model('Hr_model');
-		$data['records'] = $this->Hr_model->get_employee_list();
+		$data['records'] = $this->Hr_model->get_passport_employees();
 
 
 		$data['main_content'] = 'hr/passport_relese_add.php';
@@ -703,6 +768,11 @@ $data['user_records'] = $this->Hr_model->get_employee_list();
 	{
 		$data['title'] = "Passport Relese Add";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->passport_release_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_passport_release');
+		}
 		$flag = $this->Hr_model->add_passport_release();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -740,6 +810,11 @@ function edit_passport_release()
 		$id = $this->input->post('id');
 
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->passport_release_errors($this->input->post(), $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_passport_release/' . $id);
+		}
 		$res = $this->Hr_model->update_passport_re($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -786,10 +861,46 @@ function edit_passport_release()
 		$this->load->view('includes/template', $data);
 	}
 
+	// Same limits the model applies when storing: jpeg, jpg, png, doc, pdf under 15 MB
+	private function corporate_upload_errors()
+	{
+		// PHP empties the whole request when it is larger than post_max_size
+		if (empty($_POST)) {
+			return array('The upload is too large. Each file must be under 15 MB.');
+		}
+		$errors = array();
+		$names = isset($_FILES['documents']['name']) ? (array) $_FILES['documents']['name'] : array();
+		foreach ($names as $i => $name) {
+			if ($name === '') {
+				continue;
+			}
+			$error = $_FILES['documents']['error'][$i];
+			if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpeg', 'jpg', 'png', 'doc', 'pdf'), true)) {
+				$errors[] = html_escape($name) . ': only jpeg, jpg, png, doc and pdf files are allowed.';
+			} elseif ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE || $_FILES['documents']['size'][$i] >= 15728640) {
+				$errors[] = html_escape($name) . ': file must be under 15 MB.';
+			} elseif ($error !== UPLOAD_ERR_OK) {
+				$errors[] = html_escape($name) . ': upload failed, please try again.';
+			}
+		}
+		return $errors;
+	}
+
 	function add_corporate_file_data()
 	{
+		if ($errors = $this->corporate_upload_errors()) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_corporate_file');
+		}
 		$data['title'] = "Corporate File ";
 		$this->load->model('Hr_model');
+		$this->load->model('Company_model');
+		if ($errors = $this->Company_model->duplicate_errors('corporate_file', $this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_corporate_file');
+		}
 		$flag = $this->Hr_model->add_corporate_file_data();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -816,7 +927,18 @@ function edit_passport_release()
 	{
 		$data['title'] = "Update Corporate File";
 		$id = $this->input->post('id');
+		if ($errors = $this->corporate_upload_errors()) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect($id ? 'Hr/edit_corporate_file/' . $id : 'Hr/view_corporate_file_list');
+		}
 		$this->load->model('Hr_model');
+		$this->load->model('Company_model');
+		if ($errors = $this->Company_model->duplicate_errors('corporate_file', $this->input->post(), $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_corporate_file/' . $id);
+		}
 		$res = $this->Hr_model->update_corporate_file_data($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -1143,7 +1265,7 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 	{
 		$data['title'] = "Monthly Salary List";
 		// $data['from'] = date('M-Y');
-		$data['from'] = date('Y-m-01');
+		$data['from'] = date('Y-m');
 		// $data['to'] = ('Y-m-t');
 
 
@@ -1210,7 +1332,7 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 
 	function print_monthly_record()
 	{
-		$data['from'] = $this->input->post('from');
+		$data['from'] = date('Y-m');
 		$data['to'] = ('Y-m-t');
 
 
@@ -1228,7 +1350,7 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 	function export_monthly_record()
 	{
 
-		$data['from'] = $this->input->post('from');
+		$data['from'] = date('Y-m');
 		$data['to'] = ('Y-m-t');
 
 
@@ -1340,6 +1462,11 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 	{
 		$data['title'] = "Leave application";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->leave_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_leave_corner_application');
+		}
 		$flag = $this->Hr_model->add_employee_leave_data();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -1369,6 +1496,11 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 		$data['title'] = "Edit Leave application";
 		$id = $this->input->post('id');
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->leave_errors(array_merge($this->input->post(), array('employee_id' => $this->input->post('employee_id_hidden'))))) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_leave_corner_application/' . $id);
+		}
 		$res = $this->Hr_model->update_employee_leave($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');
@@ -1380,9 +1512,14 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 		$id = $this->uri->segment('3');
 
 		$this->load->model('Hr_model');
-		$data['user_records'] = $this->Hr_model->delete_leave_application($id);
-
-		$this->session->set_flashdata('success', 'Record Delete Successfully');
+		if ($this->Hr_model->is_leave_approved($id)) {
+			$this->session->set_flashdata('message', 'Approved Leave cannot be deleted.');
+			$this->session->set_flashdata('message_type', 'danger');
+		} else {
+			$this->Hr_model->delete_leave_application($id);
+			$this->session->set_flashdata('message', 'Record Delete Successfully');
+			$this->session->set_flashdata('message_type', 'success');
+		}
 		redirect('Hr/view_leave_corner_application_list');
 	}
 	////////////////////////////////emd employee leave employee corner//////////////////////
@@ -1414,6 +1551,11 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 	{
 		$data['title'] = "Add resignation";
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->resignation_errors($this->input->post())) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/add_regignation_corner');
+		}
 		$flag = $this->Hr_model->add_resignation();
 		if ($flag) {
 			$this->session->set_flashdata('success', 'Record Successfully Saved');
@@ -1444,6 +1586,11 @@ $overtime_amount = $overtime_hours * $hourly_rate * 1.25;
 		$data['title'] = "Update Resignation";
 		$id = $this->input->post('id');
 		$this->load->model('Hr_model');
+		if ($errors = $this->Hr_model->resignation_errors(array_merge($this->input->post(), array('employee_id' => $this->input->post('employee_id_hidden'))), $id)) {
+			$this->session->set_flashdata('message', implode(' ', $errors));
+			$this->session->set_flashdata('message_type', 'danger');
+			redirect('Hr/edit_emp_regignation_corner/' . $id);
+		}
 		$res = $this->Hr_model->update_resigning_application($id);
 		if ($res) {
 			$this->session->set_flashdata('success', 'Record Successfully Updated');

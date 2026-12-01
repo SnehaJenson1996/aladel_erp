@@ -121,46 +121,17 @@ foreach($records1 as $row) { ?>
 	 </div>
 
 
-		<div class="form-group row" >
-	    	<div class="col-md-12">
-			<div class="dt-responsive">
-			<table class='bg-soft-primary' width='100%' cellspacing="0" cellpadding="0" border='1' style="font-size:12px;font-weight:bold;">
-
-    <tr>
-        <th style="background-color:#cccccc!important;">Branch</th>
-        <th style="background-color:#cccccc!important;">Customer</th>
-    </tr>
-
-    <tr>
-        <th>
-            <input type="text" 
-                   value="<?php echo $row->branch_name; ?>" 
-                   readonly
-                   style="border:none;background:transparent;font-weight:bold;width:100%;">
-
-            <input type="hidden" 
-                   name="branch" 
-                   value="<?php echo $row->branch_id; ?>">
-        </th>
-
-        <th>
-            <input type="text" 
-                   id="cust_name" 
-                   name="cust_name" 
-                   value="<?php echo $row->customer_name; ?>"
-                   readonly
-                   style="border:none;background:transparent;font-weight:bold;width:100%;">
-
-            <input type="hidden" 
-                   id="customer_id" 
-                   name="customer_id" 
-                   value="<?php echo $row->customer_id; ?>">
-        </th>
-    </tr>
-
-</table>
+		<div class="form-group row">
+			<label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Branch</label>
+			<div class="col-xs-12 col-sm-10 col-md-4 col-lg-4">
+				<input type="text" class="form-control form-control-sm bg-soft-gray" value="<?php echo htmlspecialchars((string)$row->branch_name); ?>" title="<?php echo htmlspecialchars((string)$row->branch_name); ?>" readonly>
+				<input type="hidden" name="branch" value="<?php echo $row->branch_id; ?>">
 			</div>
-	   	</div>
+			<label class="col-xs-12 col-sm-2 col-md-2 col-lg-2 col-form-label">Customer</label>
+			<div class="col-xs-12 col-sm-10 col-md-4 col-lg-4">
+				<input type="text" class="form-control form-control-sm bg-soft-gray" id="cust_name" name="cust_name" value="<?php echo htmlspecialchars((string)$row->customer_name); ?>" title="<?php echo htmlspecialchars((string)$row->customer_name); ?>" readonly>
+				<input type="hidden" id="customer_id" name="customer_id" value="<?php echo $row->customer_id; ?>">
+			</div>
 		</div>
 		
 		<div class="form-group row" >
@@ -244,10 +215,10 @@ for ($p = 1; $p <= $count; $p++) {
 		      </div>
 			<label class="col-xs-12 col-sm-1 col-md-1 col-lg-1 col-form-label">Dis.%:</label>
 	    	    <div class="col-xs-12 col-sm-9 col-md-2 col-lg-1">
-			      <input type="number" name="discount" id="discount" class="form-control form-control-sm"  onkeyup="calculate_grand_total()"  value="<?php echo $row->discount_percent;?>">
+			      <input type="number" name="discount" id="discount" class="form-control form-control-sm" step="any" min="0" max="100" oninput="calculate_grand_total('percent')"  value="<?php echo $row->discount_percent;?>">
 		      </div>
 	    	    <div class="col-xs-12 col-sm-9 col-md-2 col-lg-1">
-			      <input type="number" step="0.01" name="discount_amt" id="discount_amt" class="form-control form-control-sm"  onkeyup="calculate_grand_total()" value="<?php echo $row->discount;?>" tabindex=8>
+			      <input type="number" step="0.01" name="discount_amt" id="discount_amt" class="form-control form-control-sm" min="0" oninput="calculate_grand_total('amount')" value="<?php echo $row->discount;?>" tabindex=8>
 		     </div>
 	     	     
 		    <label class="col-xs-12 col-sm-2 col-md-2  col-lg-2 col-form-label">Total before VAT</label>
@@ -799,7 +770,10 @@ function calculate_total(append_id)
 
 	calculate_grand_total();
 }
-function calculate_grand_total()
+// which discount box the user last typed in: the other one is worked out from it
+let discountBy = null;
+
+function calculate_grand_total(source)
 {
     let i_total = 0;
 
@@ -817,6 +791,21 @@ function calculate_grand_total()
 
     let amc_discount = parseFloat($('#amc_discount').val()) || 0;
     let discount = parseFloat($('#discount_amt').val()) || 0;
+    let percent  = parseFloat($('#discount').val()) || 0;
+
+    if(source === 'percent' || source === 'amount') discountBy = source;
+    // saved quotation: keep following the percentage only if the saved amount came from it
+    if(discountBy === null) discountBy = (percent > 0 && Math.abs(i_total * percent / 100 - discount) < 0.01) ? 'percent' : 'amount';
+
+    if(discountBy === 'percent')
+    {
+        discount = Math.round(i_total * percent) / 100;
+        $('#discount_amt').val(discount.toFixed(2));
+    }
+    else if(source === 'amount')
+    {
+        $('#discount').val(i_total > 0 ? Math.round(discount / i_total * 10000) / 100 : 0);
+    }
 
     let total_before_vat = i_total - amc_discount - discount;
 
@@ -1416,5 +1405,22 @@ $('#main').on('submit', function(e){
 
 </script>
 
+<script>
+// searchable dropdowns and mobile number check (Select2 loads after this view, so wait for the page)
+$(function () {
+    $('select#branch, select#employee_prepared').not('.select2-hidden-accessible').select2({ width: '100%' });
 
-
+    function checkMobile(el) {
+        var v = $.trim(el.value), digits = v.replace(/\D/g, '');
+        var ok = v === '' || (/^\+?[0-9 \-]+$/.test(v) && digits.length >= 7 && digits.length <= 15);
+        var msg = 'Enter a valid mobile number: 7 to 15 digits; +, spaces and hyphens are allowed.';
+        el.setCustomValidity(ok ? '' : msg);
+        var $m = $(el).next('.mobile-error');
+        if (!$m.length) $m = $('<small class="mobile-error" style="color:#d9534f; display:block;"></small>').insertAfter(el);
+        $m.text(ok ? '' : msg);
+    }
+    $('#cp_mobile, #cust_mobile').attr({ inputmode: 'tel', maxlength: 20 })
+        .on('input change', function () { checkMobile(this); })
+        .each(function () { checkMobile(this); });
+});
+</script>

@@ -19,7 +19,7 @@
 
     #datatable th:nth-child(2),
     #datatable td:nth-child(2) {
-        width: 35% !important;
+        width: 27% !important;
     }
 
     #datatable th:nth-child(3),
@@ -34,7 +34,12 @@
 
     #datatable th:nth-child(5),
     #datatable td:nth-child(5) {
-        width: 18% !important;
+        width: 12% !important;
+    }
+
+    #datatable th:nth-child(6),
+    #datatable td:nth-child(6) {
+        width: 14% !important;
         white-space: nowrap;
         text-align: center;
     }
@@ -96,13 +101,23 @@
                     <th>Sr No</th>
                     <th>Employee Name</th>
                     <th>Gross Salary</th>
-                    <th>Date</th>
+                    <th>Effective Date</th>
+                    <th>Status</th>
                     <th>Action</th>
                 </tr>
             </thead>
             <tbody>
                 <?php $i = 1;
-                foreach ($records as $row) { ?>
+                $has_active = array(); // records come newest first
+                foreach ($records as $row) {
+                    if ($row->effective_date > date('Y-m-d')) {
+                        $status = array('Upcoming', 'label-info');
+                    } elseif (empty($has_active[$row->emp_id])) {
+                        $has_active[$row->emp_id] = true;
+                        $status = array('Active', 'label-success');
+                    } else {
+                        $status = array('Previous', 'label-default');
+                    } ?>
                 
                     <tr>
                         <td><?php echo $i;
@@ -110,6 +125,7 @@
                         <td><?php echo $row->name; ?></td>
                         <td><?php echo $row->gross_salary; ?></td>
                         <td><?php echo date('d-M-Y', strtotime($row->effective_date)); ?></td>
+                        <td><span class="label <?= $status[1] ?>"><?= $status[0] ?></span></td>
 
                         <td class="action-column">
                             <div class="dropdown action-dropdown">
@@ -170,29 +186,7 @@
 
 
 <script>
-    function confirmcancel(tid) {
-        var r = confirm("Are you sure you want to Delete Record?");
-        if (r == true) {
-            $.ajax({
-                url: "<?php echo base_url() ?>index.php/Ajax/delete_record",
-                type: "POST",
-                data: {
-                    table_name: 'salary_structure',
-                    where_key: 'sid',
-                    where_val: tid
-                },
-                success: function(msg) {
-                    if (msg == 1) {
-                        // alert("Record deleted");
-                        window.location.href = "<?php echo $_SERVER['PHP_SELF'] ?>";
-                    } else {
-                        alert("Can't Delete record. Data already exist!!!");
-                    }
-                },
-            });
-            return true;
-        } else
-            return false;
-
+    function confirmcancel() {
+        return confirm("Are you sure you want to Delete Record?"); // the link does the delete
     }
 </script>

@@ -11,6 +11,11 @@
                 <div class="x_panel">
 
                   <div class="x_content">
+                    <?php foreach (array('success' => 'success', 'error' => 'danger') as $key => $style): ?>
+                        <?php if ($this->session->flashdata($key)): ?>
+                            <div class="alert alert-<?= $style ?>"><?= $this->session->flashdata($key) ?></div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
 
                      <ul class="nav nav-tabs bar_tabs" id="myTab" role="tablist">
     <li class="nav-item">
@@ -69,6 +74,15 @@
                                         <input type="text" name="project_location" class="form-control" 
        value="<?= set_value('project_location', $enquiry_data['project_location'] ?? '') ?>" required>
                                     </div>
+
+                                    <?php if (!isset($enquiry_data)): ?>
+                                    <div class="col-md-6 col-sm-6 form-group">
+                                        <label>Location Link</label>
+                                        <?= form_error('location_link', '<small class="text-danger">', '</small>') ?>
+                                        <input type="url" name="location_link" class="form-control" maxlength="1000"
+                                               placeholder="Paste the Google Maps link" value="<?= set_value('location_link') ?>">
+                                    </div>
+                                    <?php endif; ?>
 
                                     <div class="col-md-6 col-sm-6 form-group">
                                         <label>Enquiry Category <span class="text-danger">*</span></label>
@@ -135,6 +149,13 @@
                                         <textarea name="comments" class="form-control" rows="5"><?= isset($enquiry_data['comments']) ? $enquiry_data['comments'] : "" ?></textarea>
                                     </div>
                                     
+                                    <div class="col-md-6 col-sm-6 form-group">
+                                        <?php if (!isset($enquiry_data)): ?>
+                                            <?php $this->load->view('crm/include/enquiry_file_input') ?>
+                                        <?php else: ?>
+                                            <?php $this->load->view('crm/include/enquiry_attachments') ?>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
 <div class="form-check mt-3">
     <input type="checkbox" class="form-check-input" id="allow_site_survey" name="allow_site_survey" value="1"
@@ -196,13 +217,13 @@ if (isset($enquiry_data['site_survey']) && $enquiry_data['site_survey'] != 1) {
                                     </div>
 
                                     <div class="col-md-4 form-group">
-                                        <label for="survey_start_datetime">Schedule Start Date & Time <span class="required">*</span></label>
-                                        <input type="datetime-local" name="survey_start_datetime" id="survey_start_datetime" class="form-control" value="<?= isset($enquiry_data['enquiry_date']) ? date('Y-m-d\TH:i', strtotime($enquiry_data['enquiry_date'])) : date('Y-m-d\TH:i') ?>" required>
+                                        <label for="survey_start_datetime">Schedule Start Date & Time</label>
+                                        <input type="datetime-local" name="survey_start_datetime" id="survey_start_datetime" class="form-control" value="<?= !empty($survey_data['start_time']) ? date('Y-m-d\TH:i', strtotime($survey_data['scheduled_date'] . ' ' . $survey_data['start_time'])) : '' ?>">
                                     </div>
 
                                     <div class="col-md-4 form-group">
-                                        <label for="survey_end_datetime">Schedule End Date & Time <span class="required">*</span></label>
-                                        <input type="datetime-local" name="survey_end_datetime" id="survey_end_datetime" class="form-control" value="<?= isset($enquiry_data['enquiry_date']) ? date('Y-m-d\TH:i', strtotime($enquiry_data['enquiry_date'])) : date('Y-m-d\TH:i') ?>" required>
+                                        <label for="survey_end_datetime">Schedule End Date & Time</label>
+                                        <input type="datetime-local" name="survey_end_datetime" id="survey_end_datetime" class="form-control" value="<?= !empty($survey_data['end_time']) ? date('Y-m-d\TH:i', strtotime($survey_data['scheduled_date'] . ' ' . $survey_data['end_time'])) : '' ?>">
                                     </div>
 
                                     <div class="col-md-2 form-group">
@@ -305,6 +326,8 @@ function closeModal() {
             } else {
                 totalHoursField.value = "";
             }
+        } else {
+            totalHoursField.value = "";
         }
     }
 

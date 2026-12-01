@@ -10,7 +10,7 @@
                 <div class="clearfix"></div>
             </div>
             <div class="x_content">
-                <form action="<?= base_url('index.php/Company/update_supplier') ?>" method="post" autocomplete='off' enctype="multipart/form-data">
+                <form id="supplier_form" action="<?= base_url('index.php/Company/update_supplier') ?>" method="post" autocomplete='off' enctype="multipart/form-data">
                 <input type="hidden" name="supplierid" value="<?= $supplier_id ?>" >  
                 
                 <div class="form-group row">
@@ -364,4 +364,4 @@ function toggleSupplierValidation() {
     }
 }
 </script>
-
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#supplier_form', 'dup_type' => 'supplier', 'dup_id' => $supplier->supplier_id)); ?>

@@ -18,6 +18,7 @@ foreach ($comapny_records as $row) {
 
 		/* PAGE SETUP */
 		  @page {
+    size: A4 landscape;
     margin: 1mm 12mm 0px 12mm; /* top right bottom left */
 }
 
@@ -113,39 +114,37 @@ foreach ($comapny_records as $row) {
 	<br>
 
 	<!-- DATA TABLE -->
-	<table>
+	<?php
+	$h = function ($x) { return htmlspecialchars((string)$x); };
+	$d = function ($x) { return (!empty($x) && $x !== '0000-00-00') ? date('d-M-Y', strtotime($x)) : '-'; };
+	$chosen = array();
+	foreach ($customers as $c) if ($c->customer_id == $customer_id) $chosen[] = 'Customer: ' . $c->customer_name;
+	foreach ($surveyors as $s) if ($s->employee_id == $surveyor_id) $chosen[] = 'Surveyor: ' . $s->employee_name;
+	if ($chosen) echo '<p><b>' . $h(implode('  |  ', $chosen)) . '</b></p>';
+	$total = 0;
+	?>
+	<table style="font-size:10px;">
 		<thead>
 			<tr>
-				<th>Sr</th>
-				<th>PPM Code</th>
-				<th>Customer</th>
-				<th>Project</th>
-				<th>Location</th>
-				<th>Subject</th>
-				<th>Date</th>
-				<th>No of Schedules</th>
-				<th>Remarks</th>
+				<th>Sr</th><th>PPM Code</th><th>Visit</th><th>Customer</th><th>Project</th><th>Location</th>
+				<th>Scheduled</th><th>Completed</th><th>Surveyor</th><th>Status</th><th>Amount</th>
+				<th>Report No.</th><th>Invoice No.</th><th>Remarks</th>
 			</tr>
 		</thead>
-
 		<tbody>
-
-		<?php $i = 1; foreach ($records as $r) { ?>
-
+		<?php $i = 1; foreach ($records as $r) { $total += (float)$r->ppm_amt; ?>
 			<tr>
-				<td><?php echo $i++; ?></td>
-				<td><?php echo $r->ppm_code; ?></td>
-				<td><?php echo $r->customer_name; ?></td>
-				<td><?php echo $r->project_name; ?></td>
-				<td><?php echo $r->project_location; ?></td>
-				<td><?php echo $r->subject; ?></td>
-				<td><?php echo date('d-M-Y', strtotime($r->ppm_date)); ?></td>
-				<td><?php echo $r->no_of_sch; ?></td>
-				<td><?php echo $r->remarks; ?></td>
+				<td><?= $i++ ?></td><td><?= $h($r->ppm_code) ?></td><td><?= $h($r->ppm_num) ?></td>
+				<td><?= $h($r->customer_name) ?></td><td><?= $h($r->project_name) ?></td><td><?= $h($r->project_location) ?></td>
+				<td><?= $d($r->ppm_sch_date) ?></td><td><?= $d($r->done_date) ?></td><td><?= $h($r->surveyor ?: '-') ?></td>
+				<td><?= $h($r->ppm_status) ?></td><td style="text-align:right;"><?= number_format((float)$r->ppm_amt, 2) ?></td>
+				<td><?= $h($r->report_nos ?: '-') ?></td><td><?= $h($r->invoice_no ?: '-') ?></td><td><?= $h($r->ppm_remarks) ?></td>
 			</tr>
-
-		<?php } ?>
-
+		<?php } if (!$records) echo '<tr><td colspan="14" style="text-align:center;">No PPM visits for these filters.</td></tr>'; ?>
+			<tr>
+				<td colspan="10" style="text-align:right;"><b>Total</b></td>
+				<td style="text-align:right;"><b><?= number_format($total, 2) ?></b></td><td colspan="3"></td>
+			</tr>
 		</tbody>
 	</table>
 

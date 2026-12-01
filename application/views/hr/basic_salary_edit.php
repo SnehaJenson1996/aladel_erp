@@ -392,8 +392,14 @@
         var totalAllowance = parseFloat($('#t_allowance').val()) || 0;
         var totalDeduction = parseFloat($('#t_deduction').val()) || 0;
 
+        // no gross for a missing, zero or negative basic
+        if (!(basicSalary > 0)) {
+            document.getElementById("gross_salary").value = '';
+            return;
+        }
         var grossSalary = basicSalary + totalAllowance - totalDeduction;
 
         document.getElementById("gross_salary").value = grossSalary.toFixed(2);
     }
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'salary_structure', 'dup_id' => $records->sid)); ?>

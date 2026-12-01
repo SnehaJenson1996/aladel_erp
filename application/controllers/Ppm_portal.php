@@ -34,6 +34,23 @@ class Ppm_portal extends CI_Controller
         return $visit;
     }
 
+    /** Technician dashboard: assigned PPM visits, AMC contracts and surveys */
+    public function dashboard()
+    {
+        $emp = $this->emp_id;
+        // without an employee link nothing is assigned: never fall back to showing everyone's work
+        $data['title']        = 'My Dashboard';
+        $data['linked']       = (bool)$emp;
+        $data['tech_name']    = $emp ? $this->ppm->employee_name($emp) : '';
+        $data['visits']       = $emp ? $this->ppm->get_visits($emp) : array();
+        $data['contracts']    = $emp ? $this->ppm->get_my_contracts($emp) : array();
+        $data['surveys']      = $emp ? $this->ppm->get_my_surveys($emp, 1) : array();
+        $data['surveys_done'] = $emp ? count($this->ppm->get_my_surveys($emp, 2)) : 0;
+        $data['dashboard']    = true;
+        $data['main_content'] = 'ppm_portal/dashboard.php';
+        $this->load->view('includes/template', $data);
+    }
+
     public function visits()
     {
         $data['title']        = 'PPM Visits';
@@ -45,7 +62,7 @@ class Ppm_portal extends CI_Controller
         $data['is_technician'] = (bool)$this->emp_id;
         // set by the dashboard links, so the list groups the visits the same way the dashboard counts them
         $data['tab']  = (string)$this->input->get('tab');
-        $data['days'] = min(60, max(1, (int)($this->input->get('days') ?: 3)));
+        $data['days'] = min(60, max(1, (int)($this->input->get('days') ?: 7)));   // 7 matches the dashboard
         $data['main_content'] = 'ppm_portal/visits.php';
         $this->load->view('includes/template', $data);
     }
@@ -99,16 +116,24 @@ class Ppm_portal extends CI_Controller
         $num    = (string)$this->input->post('ppm_num');
         if (!$this->visit_or_deny($master, $num)) return;
 
+        $back = 'Ppm_portal/visit/' . $master . '/' . rawurlencode($num);
+
+        // the same form arriving twice (double tap, resend) must not create a second report
+        $token = (string)$this->input->post('form_token');
+        $sent  = (array)$this->session->userdata('ppm_sent_forms');
+        if ($token !== '' && isset($sent[$token])) {
+            $this->session->set_flashdata('success', $sent[$token]['msg']);
+            redirect($back . '?report=' . (int)$sent[$token]['rid']);
+        }
+
         $submit = $this->input->post('action') === 'submit';
         list($ok, $msg, $rid) = $this->ppm->save_report($submit, $this->emp_id);
-        if ($submit && !$ok) {
-            // validation failed: keep what the technician entered as a draft, then show the reason
-            list($ok2, $m2, $rid2) = $this->ppm->save_report(false, $this->emp_id);
-            if ($ok2) $rid = $rid2;
+        if ($ok && $token !== '') {
+            $sent[$token] = array('rid' => $rid, 'msg' => $msg);
+            $this->session->set_userdata('ppm_sent_forms', array_slice($sent, -20, null, true));
         }
 
         $this->session->set_flashdata($ok ? 'success' : 'error', $msg);
-        $back = 'Ppm_portal/visit/' . $master . '/' . rawurlencode($num);
         redirect($rid ? $back . '?report=' . (int)$rid : $back . '?equipment=' . (int)$this->input->post('equipment_type_id'));
     }
 

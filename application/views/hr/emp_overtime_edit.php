@@ -86,10 +86,10 @@ textarea.form-control-sm {
 
             <!-- Overtime Hours -->
             <div class="form-group row">
-                <label class="col-md-3 col-form-label">Overtime (Hours):</label>
+                <label class="col-md-3 col-form-label">Overtime (Hours): <span class="text-danger">*</span></label>
                 <div class="col-md-5">
                     <input type="number" 
-                           step="0.01" min="1"
+                           step="0.01" min="0" required
                            class="form-control form-control-sm" 
                            id="overtime" name="overtime" 
                            value="<?= $row->overtime ?>"
@@ -135,3 +135,4 @@ $(document).ready(function() {
     });
 });
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'overtime', 'dup_id' => $row->emp_oid)); ?>

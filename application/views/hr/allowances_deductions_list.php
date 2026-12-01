@@ -165,29 +165,7 @@
 
 
 <script>
-    function confirmcancel(tid) {
-        var r = confirm("Are you sure you want to Delete Record?");
-        if (r == true) {
-            $.ajax({
-                url: "<?php echo base_url() ?>index.php/Ajax/delete_record",
-                type: "POST",
-                data: {
-                    table_name: 'allowance_master',
-                    where_key: 'sno',
-                    where_val: tid
-                },
-                success: function(msg) {
-                    if (msg == 1) {
-                        // alert("Record deleted");
-                        window.location.href = "<?php echo $_SERVER['PHP_SELF'] ?>";
-                    } else {
-                        alert("Can't Delete record. Data already exist!!!");
-                    }
-                },
-            });
-            return true;
-        } else
-            return false;
-
+    function confirmcancel() {
+        return confirm("Are you sure you want to Delete Record?"); // the link does the delete
     }
 </script>

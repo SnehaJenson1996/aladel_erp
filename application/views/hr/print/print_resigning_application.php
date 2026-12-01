@@ -80,6 +80,12 @@ $row = $resignation; // single object
                                         <tbody>
 
                                             <tr>
+                                                <th>Resignation Code:</th>
+                                                <td><?php echo html_escape($row->resign_code); ?></td>
+                                                <th></th>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
                                                 <th>Employee Name:</th>
                                                 <td><?php echo $row->employee_name; ?></td>
                                                 <th>Joining Date:</th>
@@ -98,7 +104,7 @@ if (!empty($row->jdate) && $row->jdate != '0000-00-00' && strtotime($row->jdate)
                                                 <th>Employee Number:</th>
                                                 <td><?php echo $row->user_code; ?></td>
                                                 <th>Joining Date From Last Leave:</th>
-                                                <td> <?php echo date('d-M-Y', strtotime($row->last_working_date)); ?></td>
+                                                <td> <?php echo !empty($rejoined_on) ? date('d-M-Y', strtotime($rejoined_on)) : '-'; ?></td>
                                             </tr>
                                             <tr>
                                                 <th>Designation:</th>
@@ -148,7 +154,13 @@ if (!empty($row->jdate) && $row->jdate != '0000-00-00' && strtotime($row->jdate)
                                             </tr>
                                             <tr>
                                                 <td><?php echo $row->reason; ?></td>
-                                                <td><?php echo date('d-M-Y', strtotime($row->resignation_date)); ?></td>
+                                                <td>
+                                                    <?php if (empty($documents)) { ?>
+                                                        No documents attached
+                                                    <?php } else { foreach ($documents as $i => $doc) { ?>
+                                                        &#10003; <?php echo html_escape($doc->document_name ?: 'Document ' . ($i + 1) . ' (type not selected)'); ?><br>
+                                                    <?php } } ?>
+                                                </td>
                                             </tr>
 
                                         </tbody>
@@ -256,7 +268,7 @@ if (!empty($row->jdate) && $row->jdate != '0000-00-00' && strtotime($row->jdate)
                                         </tr>
                                         <tr>
                                             <th>Total Notice Period Days:</th>
-                                            <td> <?php echo $row->notice_days; ?></td>
+                                            <td> <?php echo $this->Hr_model->notice_days($row->resignation_date, $row->last_working_date); ?></td>
 
                                         </tr>
                                     </table>

@@ -59,14 +59,12 @@
             <div class="form-group row">
                 <label class="col-md-3 col-form-label">Passport Issue Date:</label>
                 <div class="col-md-3">
-                    <input type="date" class="form-control form-control-sm bg-soft-gray" id="issue_date" 
-                           name="issue_date" value="<?php echo date('d-m-Y') ?>" >
+                    <input type="text" class="form-control form-control-sm bg-soft-gray" id="issue_date" readonly tabindex="-1">
                 </div>
 
                 <label class="col-md-2 col-form-label">Passport Expiry Date:</label>
                 <div class="col-md-3">
-                    <input type="date" name="exp_date" id="exp_date" 
-                           class="form-control form-control-sm bg-soft-gray" value="<?php echo date('d-m-Y') ?>" >
+                    <input type="text" class="form-control form-control-sm bg-soft-gray" id="exp_date" readonly tabindex="-1">
                 </div>
             </div>
 
@@ -165,8 +163,9 @@
                     data: { user_id: user_id },
                     dataType: "json",
                     success: function(msg) {
-                        $("#issue_date").val(msg.issue_date);
-                        $("#exp_date").val(msg.expiry_date);
+                        var show = function (d) { return d ? d.split('-').reverse().join('-') : ''; };
+                        $("#issue_date").val(show(msg.issue_date));
+                        $("#exp_date").val(show(msg.expiry_date));
                         $("#doc_no").val(msg.passport_number);
                         $("#location").val(msg.posession); 
                         $("#user_code").val(msg.user_code);
@@ -191,3 +190,4 @@
     });
 });
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'passport_release', 'dup_id' => '')); ?>

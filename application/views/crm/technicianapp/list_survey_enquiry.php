@@ -1,4 +1,13 @@
 <style>
+    /* phone and tablet: each survey is a card, so Edit is never off screen */
+    @media screen and (max-width:1024px) {
+        #my-surveys, #my-surveys tbody, #my-surveys tr, #my-surveys td { display:block; width:100% !important; box-sizing:border-box; }
+        #my-surveys thead { display:none; }
+        #my-surveys tr { border:1px solid #bbb; margin-bottom:10px; }
+        #my-surveys td { border:0; padding:4px 10px; word-break:break-word; }
+        #my-surveys td[data-label]:before { content:attr(data-label) ': '; font-weight:bold; }
+        #my-surveys td .btn { display:block; width:100%; margin:4px 0; padding:10px; }
+    }
     label,
     h4 {
         color: black;
@@ -6,6 +15,10 @@
     }
 </style>
 
+<?php
+// the menu opens the entry form; the "List" button at the top opens the surveys with Edit
+$list_view = $this->input->get('view') === 'list';
+?>
 <div class="clearfix"></div>
 
 <div class="row">
@@ -13,6 +26,7 @@
         <div class="x_panel">
             <div class="x_content">
 
+                <div id="survey-form-view"<?= $list_view ? ' style="display:none;"' : '' ?>>
                 <!-- Enquiry Selection -->
                 <div class="form-group row">
                     <div class="col-md-6">
@@ -75,6 +89,15 @@
                         </div>
                     </div>
 
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p>Location Link: <strong><span id="location_link">--</span></strong></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p>Files: <strong><span id="enquiry_attachments">--</span></strong></p>
+                        </div>
+                    </div>
+
                     <hr>
                     <h4>Survey Details</h4>
                     <div class="row">
@@ -95,27 +118,59 @@
                     <!-- Actual Data -->
                     <hr>
                     <h4>Enter Actual Survey Data</h4>
+                    <div id="survey_locked" class="alert alert-info" style="display:none;">The estimation is already created, so the site survey can no longer be changed.</div>
                     <form method="post" action="<?= base_url() ?>index.php/CRM/save_survey_details" enctype="multipart/form-data">
                         <input type="hidden" name="enquiry_id" id="enquiry_id" value="">
 
                         <div class="row">
-                            <div class="col-md-6 form-group">
-                                <label for="visit_type">Type of Visit <span class="text-danger">*</span></label>
-                                <select name="visit_type" id="visit_type" class="form-control" required>
+                            <div class="col-md-4 form-group">
+                                <label for="visit_type">Type of Visit</label>
+                                <select name="visit_type" id="visit_type" class="form-control">
                                     <option value="">-- Select Visit Type --</option>
-                                    <?php foreach (['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project'] as $vt): ?>
+                                    <?php foreach (['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project', 'Installation'] as $vt): ?>
                                         <option value="<?= $vt ?>"><?= $vt ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="col-md-6 form-group">
-                                <label for="payment_status">Payment Status <span class="text-danger">*</span></label>
-                                <select name="payment_status" id="payment_status" class="form-control" required>
+                            <div class="col-md-4 form-group">
+                                <label for="technician_status">Status</label>
+                                <select name="technician_status" id="technician_status" class="form-control">
+                                    <option value="">-- Select Status --</option>
+                                    <?php foreach (['Pending', 'Quote to be Done', 'Reschedule', 'Cancel', 'Completed', 'Completed Not Paid'] as $st): ?>
+                                        <option value="<?= $st ?>"><?= $st ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="payment_status">Payment Status</label>
+                                <select name="payment_status" id="payment_status" class="form-control">
                                     <option value="">-- Select Payment Status --</option>
                                     <option value="Collected">Collected</option>
                                     <option value="FOC">FOC</option>
                                     <option value="Pending">Pending</option>
                                 </select>
+                            </div>
+                        </div>
+
+                        <div class="row" id="visit_dates_box" style="display:none;">
+                            <div class="col-md-4 form-group">
+                                <label for="visit_start_date">Start Date</label>
+                                <input type="date" name="visit_start_date" id="visit_start_date" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="visit_end_date">End Date</label>
+                                <input type="date" name="visit_end_date" id="visit_end_date" class="form-control">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 form-group" id="payment_remark_box" style="display:none;">
+                                <label for="payment_remark">Payment Remark</label>
+                                <input type="text" name="payment_remark" id="payment_remark" class="form-control" maxlength="500">
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <label for="technician_comments">Comments</label>
+                                <textarea name="technician_comments" id="technician_comments" class="form-control" rows="3"></textarea>
                             </div>
                         </div>
 
@@ -131,6 +186,7 @@
                                     <button type="button" id="btnStart" class="btn btn-success btn-sm">Start Survey</button>
                                 </div>
                                 <input type="hidden" name="actual_start" id="actual_start">
+                                <div id="start_shown" style="margin-top:6px; font-weight:bold; color:#1e7e34;"></div>
                             </div>
 
                             <div class="col-md-3">
@@ -139,6 +195,7 @@
                                     <button type="button" id="btnEnd" class="btn btn-danger btn-sm">End Survey</button>
                                 </div>
                                 <input type="hidden" name="actual_end" id="actual_end">
+                                <div id="end_shown" style="margin-top:6px; font-weight:bold; color:#b02a37;"></div>
                             </div>
 
                             <div class="col-md-3">
@@ -200,6 +257,36 @@
                         </div>
                     </form>
                 </div><!-- /detailsBlock -->
+                </div><!-- /survey-form-view -->
+
+                <!-- Completed surveys that can still be edited (no estimation yet) -->
+                <?php if ($list_view): ?>
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered" id="my-surveys" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Enquiry Code</th><th>Customer</th><th>Project</th><th>Scheduled</th><th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($survey_rows as $row): ?>
+                                <tr>
+                                    <td data-label="Enquiry Code"><?= htmlspecialchars((string) $row->enquiry_code) ?></td>
+                                    <td data-label="Customer"><?= htmlspecialchars((string) $row->customer_name) ?></td>
+                                    <td data-label="Project"><?= htmlspecialchars((string) $row->project_name) ?></td>
+                                    <td data-label="Scheduled"><?= (int) $row->scheduled_date ? date('d-m-Y', strtotime($row->scheduled_date)) : '-' ?></td>
+                                    <td>
+                                        <a class="btn btn-sm btn-warning"
+                                            href="<?= base_url('index.php/CRM/list_site_survey?enquiry=' . (int) $row->enquiry_id) ?>">
+                                            <i class="fa fa-pencil"></i> Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php endif; ?>
 
             </div><!-- /x_content -->
         </div><!-- /x_panel -->
@@ -229,10 +316,37 @@
         });
     }
 
+    // "2026-11-28 14:29:05" shown as "28-11-2026 2:29 PM"
+    function showTime(id, label, value) {
+        let p = value.split(/[- :]/), h = Number(p[3]);
+        document.getElementById(id).textContent = label + ': ' + p[2] + '-' + p[1] + '-' + p[0] + ' ' + (h % 12 || 12) + ':' + p[4] + (h < 12 ? ' AM' : ' PM');
+    }
+
+    // Payment Remark is only for a pending payment
+    function togglePaymentRemark() {
+        let pending = document.getElementById("payment_status").value === "Pending";
+        document.getElementById("payment_remark_box").style.display = pending ? "" : "none";
+    }
+    document.getElementById("payment_status").addEventListener("change", togglePaymentRemark);
+
+    // Start / End Date are only for Callout and Installation visits
+    function toggleVisitDates() {
+        let wanted = ["Callout", "Installation"].indexOf(document.getElementById("visit_type").value) !== -1;
+        document.getElementById("visit_dates_box").style.display = wanted ? "" : "none";
+    }
+    document.getElementById("visit_type").addEventListener("change", toggleVisitDates);
+
+    // the end date cannot be before the start date
+    document.getElementById("visit_start_date").addEventListener("change", function() {
+        document.getElementById("visit_end_date").min = this.value;
+    });
+
     // Start button
     document.getElementById("btnStart").addEventListener("click", function() {
         let startVal = getCurrentDateTimeForDB();
         document.getElementById("actual_start").value = startVal;
+        showTime('start_shown', 'Started', startVal);
+        calculateHours();
 
         // also auto-fill actual_date if empty
         if (!document.getElementById("actual_date").value) {
@@ -246,6 +360,7 @@
     document.getElementById("btnEnd").addEventListener("click", function() {
         let endVal = getCurrentDateTimeForDB();
         document.getElementById("actual_end").value = endVal;
+        showTime('end_shown', 'Ended', endVal);
 
         calculateHours();
         alert("Survey ended at: " + getReadableTime());
@@ -257,8 +372,8 @@
     let end = document.getElementById("actual_end").value;
 
     if (start && end) {
-        let startDate = new Date(start);
-        let endDate = new Date(end);
+        let startDate = new Date(start.replace(' ', 'T'));
+        let endDate = new Date(end.replace(' ', 'T'));
         let diffHours = (endDate - startDate) / (1000 * 60 * 60); // ms → hours
         document.getElementById("actual_hours").value = diffHours.toFixed(4); // show 4 decimals
     }
@@ -272,6 +387,14 @@
             allowClear: true,
             width: "100%"
         }).on("change", loadEnquiryData);
+
+        if ($.fn.DataTable) $("#my-surveys").DataTable({ pageLength: 10, order: [], autoWidth: false, language: { emptyTable: "No completed surveys." } });
+
+        // opened from a survey on the technician dashboard: select that enquiry straight away
+        let wanted = new URLSearchParams(window.location.search).get("enquiry");
+        if (wanted && /^\d+$/.test(wanted) && $('#enquirySelect option[value="' + wanted + '"]').length) {
+            $("#enquirySelect").val(wanted).trigger("change");
+        }
     });
 
     // Ajax load enquiry data
@@ -281,6 +404,8 @@
         // Hide the previous enquiry so its form can't be submitted for another one
         $("#detailsBlock").hide();
         $("#enquiry_id").val("");
+        $("#actual_start, #actual_end, #actual_hours, #actual_date").val("");
+        $("#start_shown, #end_shown").text("");
 
         if (enquiryId) {
             $.ajax({
@@ -305,10 +430,48 @@
                         $("#client_ref").text(response.data.client_ref_no || "--");
                         $("#remarks").text(response.data.remarks || response.data.comments || "--");
 
+                        let link = response.data.location_link;
+                        $("#location_link").empty().append(link
+                            ? $("<a target='_blank' rel='noopener noreferrer'>Open Map</a>").attr("href", link)
+                            : "--");
+                        let files = response.data.attachments || [];
+                        $("#enquiry_attachments").empty().append(files.length ? files.map(function(f) {
+                            return $("<a target='_blank' class='d-block'></a>")
+                                .attr("href", "<?= base_url('public/enquiry_files/') ?>" + f.file_path)
+                                .text(f.file_title);
+                        }) : "--");
+
                         $("#scheduled_date").text(response.data.scheduled_date || "--");
                         $("#start_time").text(response.data.start_time || "--");
                         $("#end_time").text(response.data.end_time || "--");
                         $("#total_hours").text(response.data.scheduled_hours || response.data.total_hours || "--");
+                        // the saved status of this survey, blank when none yet
+                        $("#visit_type").val(response.data.visit_type || "");
+                        $("#technician_status").val(response.data.technician_status || "");
+                        // prefilled so that submitting again does not blank what was saved
+                        $("#payment_status").val(response.data.payment_status || "");
+                        $("#payment_remark").val(response.data.payment_remark || "");
+                        $("#technician_comments").val(response.data.technician_comments || "");
+                        togglePaymentRemark();
+                        $("#visit_start_date").val(response.data.visit_start_date || "");
+                        $("#visit_end_date").val(response.data.visit_end_date || "").attr("min", response.data.visit_start_date || "");
+                        toggleVisitDates();
+
+                        // saved survey details, so they can be edited; blank dates are stored as 0000-00-00
+                        let d = response.data;
+                        let saved = v => (v && v.indexOf("0000") !== 0) ? v : "";
+                        $("#actual_date").val(saved(d.actual_date));
+                        $("#actual_start").val(saved(d.actual_start_time));
+                        $("#actual_end").val(saved(d.actual_end_time));
+                        $("#actual_hours").val(d.actual_hours || "");
+                        if (saved(d.actual_start_time)) showTime('start_shown', 'Started', d.actual_start_time);
+                        if (saved(d.actual_end_time)) showTime('end_shown', 'Ended', d.actual_end_time);
+                        $("#survey_comments").val(d.survey_comments || "");
+                        $("#material_details").val(d.material_details || "");
+
+                        // read only once the estimation is created
+                        $("#detailsBlock form").find(":input").prop("disabled", !!d.estimation_created);
+                        $("#survey_locked").toggle(!!d.estimation_created);
                         $("#enquiry_id").val(enquiryId);
                         $("#detailsBlock").show();
                     } else {
@@ -322,19 +485,20 @@
         }
     }
     $(document).ready(function() {
-        let attachmentCount = 1; // tracks number of attachments
 
         $('#add-attachment').click(function() {
-            attachmentCount++;
 
             let attachmentHtml = `
-            <div class="col-md-4 mb-2">
-                <label>Attachment ${attachmentCount}</label>
+            <div class="col-md-4 mb-2 attachment-box">
+                <label class="attach-label"></label>
                 <input type="file" name="attachment[]" class="form-control">
+                <img class="attach-preview" alt="" style="display:none; max-width:100%; max-height:120px; margin-top:6px; border:1px solid #ddd;">
+                <button type="button" class="btn btn-danger btn-sm remove-attachment" style="margin-top:6px;"><i class="fa fa-trash"></i> Remove</button>
             </div>
         `;
 
             $('#attachments-wrapper').append(attachmentHtml);
+            numberAttachments();
         });
     });
 
@@ -351,6 +515,22 @@
 ];
 
 const maxFileSize = 5 * 1024 * 1024; // 5 MB
+
+// always 1, 2, 3 for the boxes on screen, also after one is removed
+function numberAttachments() {
+    $('.attachment-box .attach-label').each(function (i) { $(this).text('Attachment ' + (i + 1)); });
+}
+
+// thumbnail of the chosen picture, and removing an attachment before submitting
+$(document).on('change', '.attachment-box input[type="file"]', function () {
+    let file = this.files[0], img = $(this).siblings('.attach-preview');
+    if (file && /^image\//.test(file.type) && this.value) img.attr('src', URL.createObjectURL(file)).show();
+    else img.hide().removeAttr('src');
+});
+$(document).on('click', '.remove-attachment', function () {
+    $(this).closest('.attachment-box').remove();
+    numberAttachments();
+});
 
 // Validate file input (dynamic or static)
 $(document).on('change', 'input[type="file"]', function () {

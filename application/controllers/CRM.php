@@ -81,6 +81,7 @@ class CRM extends CI_Controller
 					///Nedd to get employee by designation 
 					$des_id                 = 2;
 					$data['employee_list']  = $this->Company_model->get_all_employees_designation_id($des_id, $branch_id);
+					$data['enquiry_files']  = $this->Crm_model->get_enquiry_files($enqid);
 					$data['main_content']   = 'crm/add_enquiry.php';
 					$this->load->view('includes/template', $data);
 					break;
@@ -179,7 +180,12 @@ class CRM extends CI_Controller
 
         // Step 4: Redirect always to Enquiry edit tab (menu_status = 1)
         if ($inserted_id) {
-            $this->session->set_flashdata('success', 'Enquiry saved successfully.');
+            $failed = $this->_upload_enquiry_files($inserted_id);
+            if ($failed) {
+                $this->session->set_flashdata('error', 'Enquiry saved, but some files were not uploaded: ' . implode('; ', $failed));
+            } else {
+                $this->session->set_flashdata('success', 'Enquiry saved successfully.');
+            }
             redirect('CRM/add_enquiry/1/' . $inserted_id); // menu_status = 1
         } else {
             $this->session->set_flashdata('error', 'Failed to save enquiry.');
@@ -193,14 +199,16 @@ class CRM extends CI_Controller
 		$enquiry_id = $this->input->post('enquiry_id');
 
 		// Prepare data for insertion
+		$this->_stop_if_estimated($enquiry_id, 'CRM/view_enquiry/' . (int) $enquiry_id . '/edit/2');
+
 		$data = [
 			'enquiry_id'         => $enquiry_id,
 			'survey_status'      => 1, // assigned for survey
 			'assigned_person_id' => $this->input->post('employee_survey'),
 			'scheduled_date'     => $this->input->post('survey_date'),
-			'start_time'         => $this->input->post('survey_start_datetime'),
-			'end_time'           => trim($this->input->post('survey_end_datetime')),
-			'scheduled_hours'    => trim($this->input->post('total_hours')),
+			'start_time'         => $this->_schedule_time('survey_start_datetime'),
+			'end_time'           => $this->_schedule_time('survey_end_datetime'),
+			'scheduled_hours'    => trim((string) $this->input->post('total_hours')) ?: null,
 			'remarks'            => $this->input->post('remarks'),
 			'active'             => 1,
 			'created_on'         => date('Y-m-d H:i:s')
@@ -237,6 +245,100 @@ class CRM extends CI_Controller
 		}
 	}
 
+	/********** Location link and files of a saved enquiry **********/
+	public function update_enquiry_attachments($enquiry_id = 0)
+	{
+		if (!has_access($this->session->userdata('user_id'), 'CRM/list_enquiries', 'E')) {
+			show_error('Access Denied', 403);
+		}
+		$enquiry_id = (int) $enquiry_id;
+		if ($this->input->method() !== 'post' || !$this->Crm_model->get_enquiry_by_id($enquiry_id)) {
+			// also reached when the upload is over post_max_size and PHP drops the whole request body
+			$this->session->set_flashdata('error', 'Nothing was saved.');
+			redirect('CRM/list_enquiries');
+		}
+
+		$errors = array();
+		$link   = trim((string) $this->input->post('location_link'));
+		if ($link === '' || $this->valid_location_link($link)) {
+			$this->Crm_model->update_enquiry_data($enquiry_id, array(
+				'location_link' => $link ?: null,
+				'updated_by'    => $this->session->userdata('user_id'),
+				'updated_on'    => date('Y-m-d H:i:s')
+			));
+		} else {
+			$errors[] = 'Location link must start with http:// or https://';
+		}
+
+		foreach ((array) $this->input->post('remove_files') as $attachment_id) {
+			$file = $this->Crm_model->delete_enquiry_file($enquiry_id, (int) $attachment_id);
+			if ($file && is_file('./public/enquiry_files/' . $file->file_path)) {
+				unlink('./public/enquiry_files/' . $file->file_path);
+			}
+		}
+
+		$errors = array_merge($errors, $this->_upload_enquiry_files($enquiry_id));
+		if ($errors) {
+			$this->session->set_flashdata('error', implode('; ', $errors));
+		} else {
+			$this->session->set_flashdata('success', 'Enquiry updated successfully.');
+		}
+		redirect('CRM/view_enquiry/' . $enquiry_id . '/edit/1');
+	}
+
+	// only web links, so a saved value can never run script when clicked
+	public function valid_location_link($link)
+	{
+		return strlen($link) <= 1000 && preg_match('#^https?://\S+$#i', $link) === 1;
+	}
+
+	// Saves enquiry_files[] and returns one message per file that failed
+	private function _upload_enquiry_files($enquiry_id)
+	{
+		$failed = array();
+		if (empty($_FILES['enquiry_files']['name'])) {
+			return $failed;
+		}
+		$files = $_FILES['enquiry_files'];
+		$path  = './public/enquiry_files/';
+		if (!is_dir($path)) {
+			mkdir($path, 0755, true);
+		}
+		$this->load->library('upload');
+
+		foreach ($files['name'] as $i => $name) {
+			if ($name === '') {
+				continue;
+			}
+			foreach (array('name', 'type', 'tmp_name', 'error', 'size') as $key) {
+				$_FILES['enquiry_file'][$key] = $files[$key][$i];
+			}
+			$this->upload->initialize(array(
+				'upload_path'   => $path,
+				'allowed_types' => 'pdf|jpg|jpeg|png|doc|docx|xls|xlsx',
+				'max_size'      => 10240,
+				'encrypt_name'  => TRUE
+			));
+			if ($this->upload->do_upload('enquiry_file')) {
+				$this->Crm_model->insert_enquiry_file(array(
+					'enquiry_id' => $enquiry_id,
+					'file_title' => mb_substr($name, 0, 250),
+					'file_path'  => $this->upload->data('file_name')
+				));
+			} else {
+				$failed[] = html_escape($name) . ' (' . $this->upload->display_errors('', '') . ')';
+			}
+		}
+		return $failed;
+	}
+
+	// Survey start / end time are optional: blank is stored as NULL, not as midnight
+	private function _schedule_time($field)
+	{
+		$value = trim((string) $this->input->post($field));
+		return $value === '' ? null : date('H:i:s', strtotime($value));
+	}
+
 	/********** Sub-function: Prepare enquiry data*********/
 	private function _prepare_enquiry_data()
 	{
@@ -246,6 +348,7 @@ class CRM extends CI_Controller
 			'project_name'      => $this->input->post('project_name', TRUE),
 			'project_subject'   => $this->input->post('project_subject', TRUE),
 			'project_location'  => $this->input->post('project_location', TRUE),
+			'location_link'     => trim((string) $this->input->post('location_link')) ?: null,
 			'branch_id'         => $this->input->post('branch'),
 			'enquiry_code'      => trim($this->input->post('enquiry_code')),
 			'enquiry_date'      => $this->input->post('enquiry_date'),
@@ -286,6 +389,8 @@ class CRM extends CI_Controller
     $des_id = 2; // DESIGNATION SITE ENGINEER
     $data['employee_list'] = $this->Company_model->get_all_employees_designation_id($des_id, $branch_id);
     $data['enquiry_data'] = $enquiry_details;
+    $data['enquiry_files'] = $this->Crm_model->get_enquiry_files($enquiry);
+    $data['estimation_created'] = $this->Crm_model->has_estimation($enquiry);
 
     $enquiry_revision = $enquiry_details['enquiry_revision'];
     if ($enquiry_revision == 1) {
@@ -400,13 +505,17 @@ exit;
         return;
     }
 
+    $this->_stop_if_estimated($enquiry_id, 'CRM/view_enquiry/' . (int) $enquiry_id . '/edit/2');
+
     // =========================
-    // 1. UPDATE ENQUIRY STATUS
+    // 1. UPDATE ENQUIRY STATUS (a plain save leaves the status as it is)
     // =========================
-    $this->db->where('enquiry_id', $enquiry_id);
-    $this->db->update('enquiry_master', [
-        'enquiry_status' => 3
-    ]);
+    if ($re_survey == 1) {
+        $this->db->where('enquiry_id', $enquiry_id);
+        $this->db->update('enquiry_master', [
+            'enquiry_status' => 3
+        ]);
+    }
 
     // ======================================
     // 2. RESCHEDULE LOGIC (IMPORTANT FIX)
@@ -427,10 +536,10 @@ exit;
     'scheduled_date'      => $this->input->post('survey_date'),
 
     // ✅ correct DB columns
-    'start_time' => date('Y-m-d H:i:s', strtotime($this->input->post('survey_start_datetime'))),
-    'end_time'   => date('Y-m-d H:i:s', strtotime($this->input->post('survey_end_datetime'))),
+    'start_time' => $this->_schedule_time('survey_start_datetime'),
+    'end_time'   => $this->_schedule_time('survey_end_datetime'),
 
-    'scheduled_hours'   => $this->input->post('total_hours'),
+    'scheduled_hours'   => $this->input->post('total_hours') ?: null,
     'remarks'           => $this->input->post('remarks'),
 
     'active'            => 1,
@@ -451,6 +560,11 @@ exit;
             $this->db->where('survey_id', $survey_id);
             $this->db->update('site_survey_master', [
                 'assigned_person_id' => $assigned_person_id,
+                'scheduled_date'     => $this->input->post('survey_date'),
+                'start_time'         => $this->_schedule_time('survey_start_datetime'),
+                'end_time'           => $this->_schedule_time('survey_end_datetime'),
+                'scheduled_hours'    => $this->input->post('total_hours') ?: null,
+                'remarks'            => (string) $this->input->post('remarks'),
                 'actual_date'        => $this->input->post('actual_date'),
                 'actual_start_time'  => $this->input->post('actual_start_time'),
                 'actual_end_time'    => $this->input->post('actual_end_time'),
@@ -1075,8 +1189,9 @@ public function save_estimation()
 		// echo $this->db->last_query();exit();
 		if (!empty($user_data)) {
 			// Technician (has employee_id): only own surveys. Admin/office user (no employee_id): all surveys.
-			$data['title']			= "Enquiry for survey";
-			$data['enquiry_list']   = $this->Crm_model->get_enquiry_for_survey($user_data['employee_id'] ?? null);
+			$data['title']			= $this->input->get('view') === 'list' ? "Survey Enquiry List" : "Enquiry for survey";
+			$data['enquiry_list']   = $this->Crm_model->get_enquiry_for_survey($user_data['employee_id'] ?? null, (int) $this->input->get('enquiry'));
+			$data['survey_rows']    = $this->Crm_model->get_survey_edit_list($user_data['employee_id'] ?? null);
 			//echo $this->db->last_query();exit();
 			$data['main_content']   = 'crm/technicianapp/list_survey_enquiry.php';
 			$this->load->view('includes/template', $data);
@@ -1084,6 +1199,13 @@ public function save_estimation()
 			$data['title']			= 'Access Denied';
 			$data['main_content']	= 'errors/access_control.php';
 			$this->load->view('includes/template', $data);
+		}
+	}
+	private function _stop_if_estimated($enquiry_id, $back)
+	{
+		if ($this->Crm_model->has_estimation($enquiry_id)) {
+			$this->session->set_flashdata('error', 'Site survey cannot be changed: the estimation is already created.');
+			redirect($back);
 		}
 	}
 	public function save_survey_details()
@@ -1096,15 +1218,31 @@ public function save_estimation()
 		$actual_hours     = $this->input->post('actual_hours');
 		$survey_comments  = $this->input->post('survey_comments');
 		$material_details = $this->input->post('material_details');
-		$visit_type       = $this->input->post('visit_type');
-		$payment_status   = $this->input->post('payment_status');
+		$this->_stop_if_estimated($enquiry_id, 'CRM/list_site_survey');
+		$visit_type       = (string) $this->input->post('visit_type');       // optional
+		$payment_status   = (string) $this->input->post('payment_status');   // optional
 
-		$allowed_visit_types = ['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project'];
+		$allowed_visit_types = ['PPM', 'Sales Survey', 'Callout', 'Service Visit', 'Warranty Visit', 'AMC Visit', 'Project', 'Installation'];
 		$allowed_payment     = ['Collected', 'FOC', 'Pending'];
-		if (!in_array($visit_type, $allowed_visit_types, true) || !in_array($payment_status, $allowed_payment, true)) {
-			$this->session->set_flashdata('error', 'Please select the Type of Visit and Payment Status.');
+		$technician_status   = (string) $this->input->post('technician_status');   // optional
+		$allowed_status      = ['Pending', 'Quote to be Done', 'Reschedule', 'Cancel', 'Completed', 'Completed Not Paid'];
+		if (($visit_type !== '' && !in_array($visit_type, $allowed_visit_types, true)) || ($payment_status !== '' && !in_array($payment_status, $allowed_payment, true))
+			|| ($technician_status !== '' && !in_array($technician_status, $allowed_status, true))) {
+			$this->session->set_flashdata('error', 'Invalid Type of Visit, Status or Payment Status.');
 			redirect('CRM/list_site_survey');
 			return;
+		}
+
+		// Start / End Date are kept only for Callout and Installation visits
+		$visit_start = $visit_end = null;
+		if (in_array($visit_type, ['Callout', 'Installation'], true)) {
+			$visit_start = $this->input->post('visit_start_date') ?: null;
+			$visit_end   = $this->input->post('visit_end_date') ?: null;
+			if ($visit_start && $visit_end && $visit_end < $visit_start) {
+				$this->session->set_flashdata('error', 'End Date cannot be before Start Date.');
+				redirect('CRM/list_site_survey');
+				return;
+			}
 		}
 
 		$uploadPath = './public/survey_files/';
@@ -1123,8 +1261,13 @@ public function save_estimation()
 			'actual_hours'     => $actual_hours,
 			'survey_comments'  => $survey_comments,
 			'material_details' => $material_details,
-			'visit_type'       => $visit_type,
-			'payment_status'   => $payment_status,
+			'visit_type'       => $visit_type ?: null,
+			'visit_start_date' => $visit_start,
+			'visit_end_date'   => $visit_end,
+			'technician_status' => $technician_status ?: null,
+			'payment_status'   => $payment_status ?: null,
+			'payment_remark'   => $payment_status === 'Pending' ? (mb_substr(trim((string) $this->input->post('payment_remark')), 0, 500) ?: null) : null,
+			'technician_comments' => trim((string) $this->input->post('technician_comments')) ?: null,
 			'active'		   => 1
 		];
 
@@ -1152,7 +1295,7 @@ public function save_estimation()
 		}
 
 		// Handle multiple attachments (array: attachment[])
-		if (!empty($_FILES['attachment']['name'][0])) {
+		if (!empty(array_filter((array)($_FILES['attachment']['name'] ?? array())))) {
 			$files = $_FILES['attachment'];
 
 			for ($i = 0; $i < count($files['name']); $i++) {
@@ -1213,7 +1356,8 @@ public function save_estimation()
 	public function list_technicians_surveys()
 	{
 		$data['title'] = "Survey Reports";
-		$user = $this->session->userdata('employee_id');
+		// a surveyor sees only their own records; a login with no employee link sees all
+		$user = $this->session->userdata('employee_id') ?: null;
 		$data['survey_list'] = $this->Crm_model->list_survey_reports_by_technicians_id($user);
 		$data['main_content'] = 'crm/list_technicians_reports.php';
 		$this->load->view('includes/template', $data);
@@ -1314,6 +1458,10 @@ public function save_estimation()
 		$this->form_validation->set_rules('enquiry_date', 'Enquiry Date', 'required');
 		$this->form_validation->set_rules('enquiry_source', 'Enquiry Source', 'required');
 		$this->form_validation->set_rules('customer_id', 'Customer', 'required');
+		if (trim((string) $this->input->post('location_link')) !== '') {
+			$this->form_validation->set_rules('location_link', 'Location Link', array('trim', array('valid_location_link', array($this, 'valid_location_link'))));
+			$this->form_validation->set_message('valid_location_link', 'Location Link must start with http:// or https://');
+		}
 
 		return $this->form_validation->run();
 	}

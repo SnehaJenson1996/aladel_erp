@@ -34,7 +34,7 @@ class Ppm_portal_model extends CI_Model
         return "
             SELECT ps.ppm_master_id, ps.ppm_num, ps.ppm_sch_date, ps.ppm_status, ps.ppm_finish_date,
                    ps.technician_id, em.employee_name AS technician_name,
-                   pm.ppm_code, pm.quote_id,
+                   pm.ppm_code, pm.quote_id, pm.location_link,
                    qm.project_name, qm.quotation_code, c.customer_name,
                    (SELECT COUNT(*) FROM ppm_reports r
                       WHERE r.ppm_master_id = ps.ppm_master_id AND r.ppm_num = ps.ppm_num
@@ -69,11 +69,43 @@ class Ppm_portal_model extends CI_Model
         return $this->db->query($sql, array((int)$master_id, $ppm_num))->row();
     }
 
+    /** AMC contracts (PPM schedules) that have at least one visit assigned to the employee */
+    public function get_my_contracts($employee_id)
+    {
+        return $this->db->query("
+            SELECT * FROM (
+            SELECT pm.ppm_id, pm.ppm_code, qm.project_name, c.customer_name,
+                   i.invoice_code AS contract_code,
+                   COALESCE(i.amc_start_date, qm.amc_start_date) AS amc_start_date,
+                   COALESCE(i.amc_end_date, qm.amc_end_date) AS amc_end_date,
+                   MIN(CASE WHEN ps.ppm_status != 'Finished' AND ps.ppm_sch_date != '0000-00-00' THEN ps.ppm_sch_date END) AS next_visit
+            FROM amc_ppm_summary ps
+            JOIN amc_ppm_master pm ON pm.ppm_id = ps.ppm_master_id
+            LEFT JOIN amc_quotation_master qm ON qm.quote_id = pm.quote_id
+            LEFT JOIN customer_master c ON c.customer_id = qm.customer_id
+            LEFT JOIN amc_invoice_master i ON i.invoice_id = (SELECT MAX(x.invoice_id) FROM amc_invoice_master x WHERE x.quote_id = pm.quote_id)
+            WHERE ps.technician_id = ?
+            GROUP BY pm.ppm_id
+            ) t ORDER BY next_visit IS NULL, next_visit", array((int)$employee_id))->result();
+    }
+
+    /** Site surveys assigned to the employee: status 1 = pending, 2 = completed */
+    public function get_my_surveys($employee_id, $status = 1)
+    {
+        return $this->db->query("
+            SELECT s.survey_id, s.scheduled_date, e.enquiry_id, e.enquiry_code, e.project_name, e.project_location, c.customer_name
+            FROM site_survey_master s
+            JOIN enquiry_master e ON e.enquiry_id = s.enquiry_id
+            LEFT JOIN customer_master c ON c.customer_id = e.enquiry_customer
+            WHERE s.assigned_person_id = ? AND s.active = 1 AND s.survey_status = ?
+            ORDER BY s.scheduled_date", array((int)$employee_id, (int)$status))->result();
+    }
+
     /** Counts used for the notification badge */
     public function count_alerts($employee_id)
     {
         $out = array('overdue' => 0, 'due_soon' => 0);
-        $today = date('Y-m-d'); $soon = date('Y-m-d', strtotime('+3 days'));
+        $today = date('Y-m-d'); $soon = date('Y-m-d', strtotime('+7 days'));   // same window as the dashboard
         foreach ($this->get_visits($employee_id) as $v) {
             if ($v->ppm_status === 'Finished') continue;
             if ($v->ppm_sch_date < $today) $out['overdue']++;
@@ -234,7 +266,12 @@ class Ppm_portal_model extends CI_Model
             $this->db->insert('ppm_reports', $head);
             $report_id = $this->db->insert_id();
         }
-        foreach ($rows as $row) { $row['report_id'] = $report_id; $this->db->insert('ppm_report_answers', $row); }
+        foreach ($rows as $row) {
+            // an activity typed on the visit is also added to this equipment's checklist master
+            if (!$row['checklist_item_id']) $row['checklist_item_id'] = $this->add_to_checklist($equip_id, $row['activity']);
+            $row['report_id'] = $report_id;
+            $this->db->insert('ppm_report_answers', $row);
+        }
         // a submitted report moves the visit on; 'Finished' is still set by Mark Visit Finished
         if ($head['status'] === 'Submitted') {
             $this->db->where(array('ppm_master_id' => $master, 'ppm_num' => $num))->where('ppm_status !=', 'Finished')
@@ -245,6 +282,19 @@ class Ppm_portal_model extends CI_Model
         if (!$this->db->trans_status()) return array(false, 'Could not save the report.', 0);
         $msg = $was_done ? 'Changes saved successfully.' : ($submit ? 'Visit Checklist Submitted Successfully' : 'Draft saved successfully.');
         return array(true, $msg, $report_id);
+    }
+
+    /** Id of the checklist item with this text, creating it at the end of the list if it is new */
+    private function add_to_checklist($equipment_type_id, $activity)
+    {
+        $have = $this->db->where('equipment_id', (int)$equipment_type_id)->where('activity', $activity)
+            ->get('ppm_checklist_items')->row();
+        if ($have) return (int)$have->id;   // never duplicated; one switched off in the master stays off
+        $last = $this->db->select_max('sort_order')->where('equipment_id', (int)$equipment_type_id)
+            ->get('ppm_checklist_items')->row();
+        $this->db->insert('ppm_checklist_items', array('equipment_id' => (int)$equipment_type_id, 'activity' => $activity,
+            'sort_order' => (int)($last->sort_order ?? 0) + 1, 'frequency' => 'Every Visit', 'status' => 'Active'));
+        return (int)$this->db->insert_id();
     }
 
     /** Technician marks the whole visit finished (needs at least one submitted report) */

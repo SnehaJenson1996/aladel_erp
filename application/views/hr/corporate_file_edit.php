@@ -116,3 +116,5 @@
         });
     });
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'corporate_file', 'dup_id' => $this->uri->segment(3))); ?>
+<?php $this->load->view('includes/upload_check'); ?>

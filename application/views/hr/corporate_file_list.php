@@ -20,22 +20,27 @@
 
     #datatable th:nth-child(2),
     #datatable td:nth-child(2) {
-        width: 32% !important;
+        width: 24% !important;
     }
 
     #datatable th:nth-child(3),
     #datatable td:nth-child(3) {
-        width: 22% !important;
+        width: 18% !important;
     }
 
     #datatable th:nth-child(4),
     #datatable td:nth-child(4) {
-        width: 20% !important;
+        width: 14% !important;
     }
 
     #datatable th:nth-child(5),
     #datatable td:nth-child(5) {
-        width: 18% !important;
+        width: 22% !important;
+    }
+
+    #datatable th:nth-child(6),
+    #datatable td:nth-child(6) {
+        width: 14% !important;
         white-space: nowrap;
         text-align: center;
     }
@@ -85,8 +90,30 @@
         background-color: #f5f5f5 !important;
     }
 </style>
+<?php
+// Days until expiry; negative means already expired
+$days_left = function ($date) {
+    return (int) round((strtotime($date) - strtotime(date('Y-m-d'))) / 86400);
+};
+$expired = $due = 0;
+foreach ($records as $row) {
+    $d = $days_left($row->expiry_date);
+    if ($d < 0) {
+        $expired++;
+    } elseif ($d <= 30) {
+        $due++;
+    }
+}
+?>
 <div class="x_panel">
   <div class="x_content">
+
+    <?php if ($expired || $due) { ?>
+        <div class="alert alert-danger">
+            <i class="fa fa-exclamation-triangle"></i>
+            <?= $expired ?> document(s) expired, <?= $due ?> expiring within 30 days.
+        </div>
+    <?php } ?>
 
     <!-- <div class="dt-responsive table-responsive"> -->
         <table id="datatable" class="table table-striped" data-toggle="data-table">
@@ -96,6 +123,7 @@
                     <th>Document Name</th>
                     <th>Document No</th>
                     <th>Expiry Date</th>
+                    <th>Status</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -108,6 +136,16 @@
                         <td><?php echo $row->document_name; ?></td>
                         <td><?php echo $row->card_no; ?></td>
                         <td><?php echo date('d-M-Y', strtotime($row->expiry_date)); ?></td>
+                        <td>
+                            <?php $d = $days_left($row->expiry_date);
+                            if ($d < 0) { ?>
+                                <span class="label label-danger">Expired</span>
+                            <?php } elseif ($d <= 30) { ?>
+                                <span class="label label-warning"><?= $d === 0 ? 'Expires today' : 'Expires in ' . $d . ' day(s)' ?></span>
+                            <?php } else { ?>
+                                <span class="label label-success">Valid</span>
+                            <?php } ?>
+                        </td>
 
                         <td class="action-column">
                             <div class="dropdown action-dropdown">

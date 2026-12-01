@@ -166,3 +166,4 @@
     document.getElementById('start_date').addEventListener('input', calculate_total_days);
     document.getElementById('end_date').addEventListener('input', calculate_total_days);
 </script>
+<?php $this->load->view('includes/resignation_form_rules'); ?>

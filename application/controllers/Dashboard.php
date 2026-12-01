@@ -42,6 +42,10 @@ class Dashboard extends CI_Controller
                     $this->management_dashboard();
                     return;
 
+                case 'technician':
+                    redirect('Ppm_portal/dashboard');
+                    return;
+
                 case 'complaints':
                     $this->complaints_dashboard();
                     return;
@@ -224,6 +228,8 @@ class Dashboard extends CI_Controller
     public function hr_dashboard()
     {
         $data['page_title'] = 'HR Dashboard';
+        $this->load->model('Hr_model');
+        $data['expiring_documents'] = $this->Hr_model->get_expiring_documents(30);
         $data['kpi'] = $this->Dashboard_model->get_hr_dashboard_kpis();
         $data['attendance_today'] = $this->Dashboard_model->get_hr_attendance_today();
         $data['pending_leave_requests'] = $this->Dashboard_model->get_hr_pending_leave_requests();

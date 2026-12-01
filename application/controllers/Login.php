@@ -109,6 +109,10 @@ class Login extends CI_Controller {
                     $this->management_dashboard();
                     return;
 
+                case 'technician':
+                    redirect('Ppm_portal/dashboard');
+                    return;
+
                 case 'complaints':
                     $this->complaints_dashboard();
                     return;

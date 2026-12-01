@@ -43,7 +43,7 @@
 
        <!-- Resignation Date -->
 <div class="form-group row">
-    <label class="control-label col-md-3 col-sm-3 col-xs-12">Resignation Date:</label>
+    <label class="control-label col-md-3 col-sm-3 col-xs-12">Resignation Date: <span class="text-danger">*</span></label>
 
     <div class="col-md-6 col-sm-6 col-xs-12">
 
@@ -59,7 +59,7 @@
 
 <!-- Last Working Date -->
 <div class="form-group row">
-    <label class="control-label col-md-3 col-sm-3 col-xs-12">Effective Last Working Date:</label>
+    <label class="control-label col-md-3 col-sm-3 col-xs-12">Effective Last Working Date: <span class="text-danger">*</span></label>
 
     <div class="col-md-6 col-sm-6 col-xs-12">
         
@@ -137,7 +137,7 @@
                 } ?>
 
                 <!-- New file row -->
-                <tr id="addr0">
+                <tr id="addr0" class="doc-row">
                     <td>1</td>
 
                     <td>
@@ -159,17 +159,10 @@
                     </td>
 
                     <td>
-                        <button type="button" id="add_row" class="btn btn-sm btn-success">
-                            <i class="fa fa-plus"></i>
-                        </button>
-
-                        <button type="button" id="delete_row" class="btn btn-sm btn-danger">
-                            <i class="fa fa-trash"></i>
-                        </button>
+                        <button type="button" title="Add" class="btn btn-sm btn-success add-doc-row"><i class="fa fa-plus"></i></button>
+                                    <button type="button" title="Delete" class="btn btn-sm btn-danger delete-doc-row"><i class="fa fa-trash"></i></button>
                     </td>
                 </tr>
-
-                <tr id="addr1"></tr>
 
             </tbody>
         </table>
@@ -194,42 +187,28 @@
 
 <script>
     $(document).ready(function() {
-        var i = 1;
-        $("#add_row").click(function() {
-            $('#addr' + i).html("<td>" + (i + 1) + "</td><td><div class='col-sm-8'><input class='form-control' id='documents" + i + "' name='documents[]' type='file'></div></td><td><div class='col-sm-10'><select class='form-select form-control-sm' name='document_types[]' id='document_types'><option value='' selected disabled>Please select document type</option><option value='Resignation Letter'>Resignation Letter</option><option value='Resignation Form'>Resignation Form</option><option value='MOHRE Cancellation Paper'>MOHRE Cancellation Paper</option><option value='Clearance Paper'>Clearance Paper</option><option value='Final Settlement Letter'>Final Settlement Letter</option><option value='Labor Cancellation'>Labor Cancellation</option><option value='Visa Cancellation'>Visa Cancellation</option><option value='Other'>Other</option></select></div></td><td></td>");
-            $('#tab_logic').append('<tr id="addr' + (i + 1) + '"></tr>');
-            i++;
-        });
-
-        $("#delete_row").click(function() {
-            if (i > 1) {
-                $("#addr" + (i - 1)).html('');
-                i--;
-            }
-        });
+        // every row carries its own add and delete buttons
+    $('#tab_logic').on('click', '.add-doc-row', function() {
+        var $row = $(this).closest('tr').clone();
+        $row.removeAttr('id').find('input, select').removeAttr('id').val('');
+        $('#tab_logic tbody').append($row);
+        renumber();
+    }).on('click', '.delete-doc-row', function() {
+        var $row = $(this).closest('tr');
+        if ($('#tab_logic tr.doc-row').length > 1) {
+            $row.remove();
+        } else {
+            $row.find('input, select').val(''); // keep one row, just empty it
+        }
+        renumber();
     });
-
-    function calculate_total_days() {
-        var startDateStr = document.getElementById('start_date').value;
-        var endDateStr = document.getElementById('end_date').value;
-
-        // Parse start date and end date in d-m-Y format
-        var startDateArr = startDateStr.split('-');
-        var endDateArr = endDateStr.split('-');
-
-        var startDate = new Date(startDateArr[2], startDateArr[1] - 1, startDateArr[0]);
-        var endDate = new Date(endDateArr[2], endDateArr[1] - 1, endDateArr[0]);
-
-        const time = Math.abs(endDate - startDate);
-
-        const days = Math.ceil(time / (1000 * 60 * 60 * 24));
-
-        document.getElementById("total_date").value = days;
+    renumber();
+    function renumber() {
+        $('#tab_logic tbody tr').each(function(i) {
+            $(this).children('td:first').text(i + 1);
+        });
     }
-
-    // Call calculate_total_days() when there is a change in start_date or end_date fields
-    document.getElementById('start_date').addEventListener('input', calculate_total_days);
-    document.getElementById('end_date').addEventListener('input', calculate_total_days);
+    });
 
 function delete_doc(doc_id) {
 
@@ -247,3 +226,5 @@ function delete_doc(doc_id) {
     }
 }
 </script>
+<?php $this->load->view('includes/resignation_form_rules'); ?>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'resignation', 'dup_id' => $record->resig_id)); ?>

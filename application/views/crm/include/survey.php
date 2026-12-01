@@ -1,6 +1,10 @@
-<?php 
-$survey_readonly = true; // Admin view - cannot edit survey data
+<?php
+// editable until the estimation is created
+$locked = !empty($estimation_created);
 ?>
+<?php if ($locked): ?>
+    <div class="alert alert-info">The estimation is already created, so the site survey can no longer be changed.</div>
+<?php endif; ?>
 
 <?php if (isset($Resurvey) && !empty($Resurvey)) : ?>
     <form method="post" action="<?= base_url() ?>index.php/CRM/save_survey/<?= $enquiry_data['enquiry_id'] ?>">
@@ -9,6 +13,7 @@ $survey_readonly = true; // Admin view - cannot edit survey data
 <?php endif; ?>
 
     <input type="hidden" name="enquiry_id" value="<?= isset($enquiryid) ? $enquiryid : "" ?>">
+    <fieldset <?= $locked ? 'disabled' : '' ?>>
 
     <!-- Surveyor Selection -->
     <div class="form-group">
@@ -55,22 +60,20 @@ elseif (!empty($old_survey_data)) {
         <!-- Start Date & Time -->
         <div class="col-md-4 form-group">
             <div class="col-md-6 col-sm-6 form-group">
-                <label for="survey_start_datetime">Start Date & Time <span class="required">*</span></label>
+                <label for="survey_start_datetime">Start Date & Time</label>
                 <input type="datetime-local" name="survey_start_datetime" id="survey_start_datetime"
                        class="form-control"
-                       value="<?= isset($enquiry_data['enquiry_date']) ? date('Y-m-d\TH:i', strtotime($enquiry_data['enquiry_date'])) : date('Y-m-d\TH:i') ?>"
-                       required>
+                       value="<?= !empty($survey_data['start_time']) ? date('Y-m-d\TH:i', strtotime($survey_data['scheduled_date'] . ' ' . $survey_data['start_time'])) : '' ?>">
             </div>
         </div>
 
         <!-- End Date & Time -->
         <div class="col-md-4 form-group">
             <div class="col-md-6 col-sm-6 form-group">
-                <label for="survey_end_datetime">End Date & Time <span class="required">*</span></label>
+                <label for="survey_end_datetime">End Date & Time</label>
                 <input type="datetime-local" name="survey_end_datetime" id="survey_end_datetime"
                        class="form-control"
-                       value="<?= isset($enquiry_data['enquiry_date']) ? date('Y-m-d\TH:i', strtotime($enquiry_data['enquiry_date'])) : date('Y-m-d\TH:i') ?>"
-                       required>
+                       value="<?= !empty($survey_data['end_time']) ? date('Y-m-d\TH:i', strtotime($survey_data['scheduled_date'] . ' ' . $survey_data['end_time'])) : '' ?>">
             </div>
         </div>
 
@@ -98,7 +101,7 @@ elseif (!empty($old_survey_data)) {
         <div class="col-md-2 form-group">
             <label for="actual_date">Actual Date</label>
             <input type="date" name="actual_date" id="actual_date" 
-                   value="<?= !empty($survey_data['actual_date']) ? date('Y-m-d', strtotime($survey_data['actual_date'])) : '' ?>" 
+                   value="<?= (int) ($survey_data['actual_date'] ?? 0) ? date('Y-m-d', strtotime($survey_data['actual_date'])) : '' ?>" 
                    class="form-control">
         </div>
 
@@ -108,7 +111,7 @@ elseif (!empty($old_survey_data)) {
                 <label for="actual_start_time">Actual Start Date & Time</label>
                 <input type="datetime-local" name="actual_start_time" id="actual_start_time"
                        class="form-control"
-                       value="<?= !empty($survey_data['actual_start_time']) ? date('Y-m-d\TH:i', strtotime($survey_data['actual_start_time'])) : '' ?>">
+                       value="<?= (int) ($survey_data['actual_start_time'] ?? 0) ? date('Y-m-d\TH:i', strtotime($survey_data['actual_start_time'])) : '' ?>">
             </div>
         </div>
 
@@ -118,7 +121,7 @@ elseif (!empty($old_survey_data)) {
                 <label for="actual_end_time">Actual End Date & Time</label>
                 <input type="datetime-local" name="actual_end_time" id="actual_end_time"
                        class="form-control"
-                       value="<?= !empty($survey_data['actual_end_time']) ? date('Y-m-d\TH:i', strtotime($survey_data['actual_end_time'])) : '' ?>">
+                       value="<?= (int) ($survey_data['actual_end_time'] ?? 0) ? date('Y-m-d\TH:i', strtotime($survey_data['actual_end_time'])) : '' ?>">
             </div>
         </div>
 
@@ -160,7 +163,9 @@ elseif (!empty($old_survey_data)) {
             <?php endif; ?>
 
             <!-- Add Attachment -->
+            <?php if (!$locked): ?>
             <button type="button" id="add-attachment" class="btn btn-sm btn-primary mt-2">+ Upload Attachment</button>
+            <?php endif; ?>
             <div id="attachments-wrapper" class="mt-2"></div>
         </div>
     </div>
@@ -169,10 +174,15 @@ elseif (!empty($old_survey_data)) {
    <!-- Action Buttons -->
 <div class="row mt-3">
     <div class="col-md-12">
+        <?php if (!$locked): ?>
+            <button type="submit" class="btn btn-primary">Save Survey</button>
+        <?php endif; ?>
         <?php if ($survey_data['survey_status'] ==2) : // Not completed ?>
+        <?php if (!$locked): ?>
 <button type="submit" name="re_survey" value="1" class="btn btn-primary">
     Re Schedule Survey
 </button>
+        <?php endif; ?>
             <a href="<?= base_url('index.php/CRM/view_enquiry/' . $enquiry_data['enquiry_id'] . '/edit/3') ?>" class="btn btn-success">Go To Estimation</a>
         <?php endif; ?>
     </div>
@@ -183,9 +193,12 @@ elseif (!empty($old_survey_data)) {
 <?php else : ?>
     <input type="hidden" name="re_survey_id" value="<?= isset($Resurvey) ? $Resurvey : "" ?>">
     <input type="hidden" name="enquiry_id" value="<?= $enquiry_data['enquiry_id'] ?>">
+    <?php if (!$locked): ?>
     <button type="submit" class="btn btn-primary">Schedule Survey</button>
+    <?php endif; ?>
 <?php endif; ?>
 
+    </fieldset>
 </form>
 
 <!-- Survey History -->

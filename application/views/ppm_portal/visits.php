@@ -1,6 +1,6 @@
 <?php
 $today = date('Y-m-d');
-$days  = $days ?? 3;
+$days  = $days ?? 7;
 $soon  = date('Y-m-d', strtotime("+$days days"));
 $groups = array('overdue' => array(), 'due' => array(), 'upcoming' => array(), 'done' => array());
 foreach ($visits as $v) {
@@ -53,7 +53,7 @@ if (!empty($tab) && isset($groups[$tab])) $first = $tab;
       <table class="table table-striped table-bordered ppm-list" style="width:100%;">
         <thead>
           <tr>
-            <th>#</th><th>Scheduled</th><th>PPM</th><th>Customer</th><th>Project</th>
+            <th>#</th><th>Scheduled</th><th>PPM</th><th>Customer</th><th>Project</th><th>Location</th>
             <?php if (!$is_technician) echo '<th>Technician</th>'; ?>
             <th>Reports</th><th>Status</th><th>Action</th>
           </tr>
@@ -68,8 +68,13 @@ if (!empty($tab) && isset($groups[$tab])) $first = $tab;
             <td data-label="Scheduled"><?php echo date('d-m-Y', strtotime($v->ppm_sch_date)); ?>
               <?php if ($k === 'overdue') echo '<br><small style="color:#d9534f;">' . $days . ' day(s) late</small>'; ?></td>
             <td data-label="PPM"><?php echo htmlspecialchars($v->ppm_code . ' / ' . $v->ppm_num); ?></td>
-            <td data-label="Customer"><?php echo htmlspecialchars($v->customer_name); ?></td>
-            <td data-label="Project"><?php echo htmlspecialchars($v->project_name); ?></td>
+            <td data-label="Customer"><?php echo htmlspecialchars((string)$v->customer_name); ?></td>
+            <td data-label="Project"><?php echo htmlspecialchars((string)$v->project_name); ?></td>
+            <td data-label="Location">
+              <?php if ($v->location_link) { ?>
+                <a href="<?php echo htmlspecialchars($v->location_link); ?>" target="_blank" rel="noopener noreferrer" style="color:#007bff; text-decoration:underline;"><i class="fa fa-map-marker"></i> Open Map</a>
+              <?php } else echo '-'; ?>
+            </td>
             <?php if (!$is_technician) echo '<td data-label="Technician">' . htmlspecialchars($v->technician_name ?: '-') . '</td>'; ?>
             <td data-label="Reports"><?php echo (int)$v->submitted_count . ' submitted'; ?>
               <?php if ($v->draft_count) echo '<br><small>' . (int)$v->draft_count . ' draft</small>'; ?></td>

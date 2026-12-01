@@ -81,34 +81,46 @@
     width: 8%;
 }
 
-/* Name column */
+/* Code column */
 .table.table-bordered.table-striped th:nth-child(3),
 .table.table-bordered.table-striped td:nth-child(3) {
-    width: 20%;
+    width: 10%;
+}
+
+/* Name column */
+.table.table-bordered.table-striped th:nth-child(4),
+.table.table-bordered.table-striped td:nth-child(4) {
+    width: 17%;
 }
 
 /* Branch column */
-.table.table-bordered.table-striped th:nth-child(4),
-.table.table-bordered.table-striped td:nth-child(4) {
-    width: 18%;
-}
-
-/* Mobile column */
 .table.table-bordered.table-striped th:nth-child(5),
 .table.table-bordered.table-striped td:nth-child(5) {
     width: 15%;
 }
 
-/* Joining Date column */
+/* Mobile column */
 .table.table-bordered.table-striped th:nth-child(6),
 .table.table-bordered.table-striped td:nth-child(6) {
     width: 15%;
 }
 
-/* Action column */
+/* Joining Date column */
 .table.table-bordered.table-striped th:nth-child(7),
 .table.table-bordered.table-striped td:nth-child(7) {
-    width: 19%;
+    width: 15%;
+}
+
+/* Status column */
+.table.table-bordered.table-striped th:nth-child(8),
+.table.table-bordered.table-striped td:nth-child(8) {
+    width: 9%;
+}
+
+/* Action column */
+.table.table-bordered.table-striped th:nth-child(9),
+.table.table-bordered.table-striped td:nth-child(9) {
+    width: 8%;
     white-space: nowrap;
 }
 </style>
@@ -148,11 +160,13 @@
                 <tr>
                     <th>#</th>
                     <th>Photo</th>
+                    <th>Code</th>
                     <th>Name</th>
                     <th>Branch</th>
                     <!-- <th>Designation</th> -->
                     <th>Mobile</th>
                     <th>Joining Date</th>
+                    <th>Status</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -162,11 +176,19 @@
                         <td><?= $i++ ?></td>
                         <td>
                             <?php if ($emp->employee_photo): ?>
-                                <img src="<?= base_url('public/employee/' . $emp->employee_photo) ?>" width="50" height="50" style="object-fit: cover;">
+                                <?php $photo = base_url('public/employee/' . $emp->employee_photo); ?>
+                                <a href="<?= $photo ?>" target="_blank" title="Open photo">
+                                    <?php if (strtolower(pathinfo($emp->employee_photo, PATHINFO_EXTENSION)) === 'pdf'): ?>
+                                        <i class="fa fa-file-pdf-o"></i> View
+                                    <?php else: ?>
+                                        <img src="<?= $photo ?>" width="50" height="50" style="object-fit: cover;">
+                                    <?php endif; ?>
+                                </a>
                             <?php else: ?>
                                 <span>No Photo</span>
                             <?php endif; ?>
                         </td>
+                        <td><?= html_escape($emp->user_code) ?></td>
                         <td><?= $emp->employee_name ?></td>
                         <td><?= $emp->branch_name ?></td>
                         <!-- <td><?= $emp->designation_name ?></td> -->
@@ -176,6 +198,13 @@
                                 ? date('d-M-Y', strtotime($emp->joining_date))
                                 : '' ?>
                         </td>                   
+                        <td>
+                            <?php if (in_array((int) $emp->employee_id, $on_leave, true)): ?>
+                                <span class="label label-warning">On Leave</span>
+                            <?php else: ?>
+                                <span class="label label-success">Active</span>
+                            <?php endif; ?>
+                        </td>
                         <td class="action-column">
                             <?php if (has_access($user, $page_name, 'E')): ?>
                                 <a href="<?= base_url('index.php/Company/edit_employee/' . $emp->employee_id); ?>" title="Edit">
@@ -258,7 +287,7 @@ $(document).ready(function () {
         columnDefs: [
             {
                 orderable: false,
-                targets: [1, 6]  
+                targets: [1, 8]  
             }
         ]
     });

@@ -88,10 +88,10 @@
             <!-- Overtime Hours -->
             <div class="form-group row">
                 <label class="col-md-3 col-sm-3 col-xs-12 col-form-label">
-                    Overtime (Hours)
+                    Overtime (Hours) <span class="text-danger">*</span>
                 </label>
                 <div class="col-md-5 col-sm-9 col-xs-12">
-                    <input type="number" step="0.01" min="1"
+                    <input type="number" step="0.01" min="0" required
                            class="form-control form-control-sm" 
                            id="ot" name="ot" placeholder="Enter hours"
                            oninput="this.value = this.value < 0 ? 0 : this.value">
@@ -134,3 +134,4 @@
     });
     });
     </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'overtime', 'dup_id' => '')); ?>

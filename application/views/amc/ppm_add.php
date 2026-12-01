@@ -48,6 +48,13 @@
 		     </div>	
 			 
         </div>
+		<div class="form-group row">
+			<label class="col-xs-12 col-sm-1 col-md-2 col-lg-2 col-form-label">Location Link</label>
+			<div class="col-xs-12 col-sm-11 col-md-10 col-lg-9">
+				<input type="url" name="location_link" class="form-control" maxlength="1000" pattern="https?://.+"
+				       placeholder="Paste the Google Maps link" title="A link starting with http:// or https://">
+			</div>
+		</div>
 		<div class="form-group row">	
 		<h6>PPM Schedule Summary</h6>	
 		<div style="overflow:auto; width:100%;">	          	

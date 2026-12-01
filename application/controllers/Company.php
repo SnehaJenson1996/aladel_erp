@@ -725,6 +725,11 @@ public function save_supplier() {
         redirect('Company/add_supplier');
     }
 
+    if ($errors = $this->Company_model->duplicate_errors('supplier', $this->input->post())) {
+        $this->session->set_flashdata('error', implode(' ', $errors));
+        redirect('Company/add_supplier');
+    }
+
     // Validate required fields
     // $this->load->library('form_validation');
     // $this->form_validation->set_rules('currency', 'Currency', 'required');
@@ -879,6 +884,11 @@ public function update_supplier() {
 
     if (trim((string) $this->input->post('supplier_name')) === '' || trim((string) $this->input->post('supplier_contact')) === '') {
         $this->session->set_flashdata('error', 'Supplier Name and Contact Number are required.');
+        redirect('Company/edit_supplier/' . $supplier_id);
+    }
+
+    if ($errors = $this->Company_model->duplicate_errors('supplier', $this->input->post(), $supplier_id)) {
+        $this->session->set_flashdata('error', implode(' ', $errors));
         redirect('Company/edit_supplier/' . $supplier_id);
     }
 
@@ -1052,6 +1062,8 @@ public function list_employee() {
 
         $data['filter'] = $raw_input;
         $data['employee_list'] = $this->Company_model->search_employees($field, $term);
+        $this->load->model('Hr_model');
+        $data['on_leave'] = $this->Hr_model->get_on_leave_employee_ids();
 
         $data['main_content']='company/list_employees.php';
     }
@@ -1069,18 +1081,56 @@ public function add_employee(){
             $data['branch_list']=$this->Company_model->get_all_branches();
             $data['designation_list']=$this->Company_model->get_all_designations();
              // Generate user code automatically
-            $last_id = $this->Company_model->get_last_employee_id(); // create this method
-            $next_id = $last_id + 1;
-            $data['user_code'] = 'EMP'.str_pad($next_id, 4, '0', STR_PAD_LEFT); // Example: EMP0001
+            $data['user_code'] = $this->Company_model->next_employee_code();
 
         	$data['main_content']='company/add_employee.php';
 		}
 		
 		$this->load->view('includes/template',$data);
 }
+// Called by the add/edit pages before they submit
+public function check_duplicates($type = '') {
+    $post = $this->input->post();
+    $id = $this->input->post('record_id');
+    if ($type === 'employee') {
+        if (!$id) {
+            unset($post['employee_code']); // assigned on save
+        }
+        $result = $this->Company_model->employee_errors($post, $id);
+    } elseif ($type === 'passport_release') {
+        $this->load->model('Hr_model');
+        $result = array('errors' => $this->Hr_model->passport_release_errors($post, $id));
+    } elseif ($type === 'resignation') {
+        $this->load->model('Hr_model');
+        $result = array('errors' => $this->Hr_model->resignation_errors($post, $id));
+    } elseif ($type === 'overtime') {
+        $this->load->model('Hr_model');
+        $result = array('errors' => $this->Hr_model->overtime_errors($post, $id));
+    } elseif ($type === 'attendance') {
+        $this->load->model('Hr_model');
+        $result = array('errors' => $this->Hr_model->attendance_errors($post, $id));
+    } elseif ($type === 'salary_structure') {
+        $this->load->model('Hr_model');
+        $result = array('errors' => $this->Hr_model->salary_errors($post, $id));
+    } else {
+        $result = array('errors' => $this->Company_model->duplicate_errors($type, $post, $id));
+    }
+    $this->output->set_content_type('application/json')->set_output(json_encode($result));
+}
+
 public function save_employee()
 {
     $post = $this->input->post();    
+
+    $post['employee_code'] = $this->Company_model->next_employee_code();
+    $files = array(
+        'labor_card_image' => !empty($_FILES['labor_card_image']['name']),
+        'eid_image'        => !empty($_FILES['eid_image']['name']),
+    );
+    if ($errors = $this->Company_model->employee_errors($post, null, $files)['errors']) {
+        $this->session->set_flashdata('error', implode(' ', $errors) . ' Employee was not created.');
+        redirect('Company/add_employee');
+    }
 
     if (!empty($post['software_access']) && ($field = $this->Company_model->duplicate_user_field($post['employee_name'], $this->input->post('user_login')))) {
         $this->session->set_flashdata('error', $field . ' already exists. Employee was not created.');
@@ -1231,6 +1281,9 @@ public function edit_employee($id){
             $data['employee_id']=$id;
             //$data['branch_list']=$this->Company_model->get_all_branches();
             $employee = $this->Company_model->get_employee_by_id($id);
+            if ($employee) {
+                $employee->user_code = $this->Company_model->employee_code_for($employee);
+            }
             $data['employee'] = $employee ;
             $data['branch_list'] = $this->Company_model->get_all_branches();
             $data['designation_list']=$this->Company_model->get_all_designations();
@@ -1240,6 +1293,21 @@ public function edit_employee($id){
     
 }
 public function update_employee($id){
+
+    $employee = $this->Company_model->get_employee_by_id($id);
+    if (!$employee) {
+        show_404();
+    }
+    $post = $this->input->post();
+    $post['employee_code'] = $this->Company_model->employee_code_for($employee);
+    $files = array(
+        'labor_card_image' => !empty($_FILES['labor_card_image']['name']) || !empty($employee->labor_card_image),
+        'eid_image'        => !empty($_FILES['eid_image']['name']) || !empty($employee->eid_image),
+    );
+    if ($errors = $this->Company_model->employee_errors($post, $id, $files)['errors']) {
+        $this->session->set_flashdata('error', implode(' ', $errors) . ' Employee was not updated.');
+        redirect('Company/edit_employee/' . $id);
+    }
 
     $data = [
         'employee_name'         => $this->input->post('employee_name'),
@@ -1318,6 +1386,14 @@ public function delete_employee() {
                 echo json_encode([
                     'status' => 0,
                     'message' => 'Invalid employee ID or employee does not exist.'
+                ]);
+                return;
+            }
+
+            if ($used = $this->Company_model->employee_usage($id)) {
+                echo json_encode([
+                    'status' => 0,
+                    'message' => 'Employee already used in ' . implode(', ', $used) . '. Cannot delete.'
                 ]);
                 return;
             }

@@ -1,5 +1,5 @@
 <?php
-// Success / error toast and confirm dialog for the PPM visit screens
+// Success / error toast and confirmation for the PPM visit screens
 $ok  = $this->session->flashdata('success');
 $err = $this->session->flashdata('error');
 if ($ok)  echo '<div class="alert alert-success no-print ppm-flash">' . htmlspecialchars($ok) . '</div>';
@@ -7,11 +7,9 @@ if ($err) echo '<div class="alert alert-danger no-print ppm-flash">' . htmlspeci
 ?>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-// if the library cannot be loaded, the plain message and the browser's confirm box are used
+// same browser confirmation box as the other pages (OK / Cancel)
 function ppmConfirm(text, yesLabel, onYes) {
-  if (!window.Swal) { if (confirm(text)) onYes(); return; }
-  Swal.fire({ title: text, icon: 'question', showCancelButton: true, confirmButtonText: yesLabel, cancelButtonText: 'Cancel' })
-    .then(function (r) { if (r.isConfirmed) onYes(); });
+  if (confirm(text)) onYes();
 }
 (function () {
   var ok = <?php echo json_encode((string)$ok, JSON_HEX_TAG); ?>, err = <?php echo json_encode((string)$err, JSON_HEX_TAG); ?>;

@@ -20,6 +20,9 @@ class Ajax extends CI_Controller
          $this->load->model('Sales_model');
          $data = $this->Sales_model->get_enquiry_for_survey_by_id($enquiry_id);
     if ($data) {
+        $this->load->model('Crm_model');
+        $data['attachments'] = $this->Crm_model->get_enquiry_files($enquiry_id);
+        $data['estimation_created'] = $this->Crm_model->has_estimation($enquiry_id);
         echo json_encode([
             'success' => true,
             'data' => $data
@@ -912,6 +915,11 @@ public function get_grn_list()
 
 function delete_record()
     	{
+		// these are deleted through Hr controller actions, which protect approved leave, used salary and used masters
+		if (in_array(strtolower(trim((string) $this->input->post('table_name'), " `")), array('employee_leave', 'salary_structure', 'allowance_master'), true)) {
+			echo 0;
+			return;
+		}
 		$this->load->model('Ajax_model');
 		$res = $this->Ajax_model->delete_record();
 		

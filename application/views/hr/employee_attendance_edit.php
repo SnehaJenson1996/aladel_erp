@@ -129,3 +129,4 @@ function showFields() {
     }
 }
 </script>
+<?php $this->load->view('includes/duplicate_check', array('dup_form' => '#main', 'dup_type' => 'attendance', 'dup_id' => $record1->emp_aId)); ?>

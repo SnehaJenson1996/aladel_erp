@@ -13,7 +13,7 @@
         </tr>
         <tr>
             <td class="w-50">
-                <strong>Scheduled Start Time:</strong> <?= date('H:i', strtotime($survey['start_time'])) ?>
+                <strong>Scheduled Start Time:</strong> <?= !empty($survey['start_time']) ? date('h:i A', strtotime($survey['start_time'])) : '-' ?>
             </td>
             <td class="w-50 text-right">
                 <strong>Actual start Time:</strong> <?= date('h:i A', strtotime($survey['actual_start_time'])) ?>
@@ -21,7 +21,7 @@
         </tr>
         <tr>
             <td class="w-50">
-                <strong>Scheduled End Time:</strong> <?= date('h:i A', strtotime($survey['end_time'])) ?>
+                <strong>Scheduled End Time:</strong> <?= !empty($survey['end_time']) ? date('h:i A', strtotime($survey['end_time'])) : '-' ?>
             </td>
             <td class="w-50 text-right">
                 <strong>Actual End Time:</strong> <?= date('h:i A',strtotime($survey['actual_end_time'])) ?>
